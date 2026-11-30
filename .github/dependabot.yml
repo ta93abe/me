@@ -11,6 +11,8 @@ updates:
       - dependency-name: "alchemy"
       - dependency-name: "effect"
       - dependency-name: "@effect/*"
+    # minor/patch の group PR が開いている間、同じ依存の major は個別 PR にも出ない
+    # （dependabot-core#14202。group PR をマージした次の週次で立つ）
     groups:
       production:
         dependency-type: production
@@ -27,6 +29,7 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # npm と同じく、group PR が開いている間は major が個別 PR に出ない
     groups:
       github-actions:
         patterns:
