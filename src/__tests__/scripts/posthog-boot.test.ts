@@ -222,7 +222,7 @@ describe("createDeferredSessionRecording", () => {
 		const recorder = { startSessionRecording: vi.fn() };
 		const deferred = createDeferredSessionRecording(host);
 
-		listeners.get("scroll")?.forEach((listener) => listener());
+		listeners.get("wheel")?.forEach((listener) => listener());
 		expect(recorder.startSessionRecording).not.toHaveBeenCalled();
 
 		deferred.attach(recorder);
@@ -230,6 +230,17 @@ describe("createDeferredSessionRecording", () => {
 
 		listeners.get("keydown")?.forEach((listener) => listener());
 		expect(recorder.startSessionRecording).toHaveBeenCalledTimes(1);
+	});
+
+	it("does not treat hash-target auto-scroll as interaction", () => {
+		const { host, listeners } = createHost();
+		const recorder = { startSessionRecording: vi.fn() };
+		const deferred = createDeferredSessionRecording(host);
+
+		deferred.attach(recorder);
+		listeners.get("scroll")?.forEach((listener) => listener());
+
+		expect(recorder.startSessionRecording).not.toHaveBeenCalled();
 	});
 });
 

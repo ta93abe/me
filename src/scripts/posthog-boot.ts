@@ -15,7 +15,7 @@ const INTERACTION_EVENTS = ["pointerdown", "keydown", "touchstart"] as const;
 const RECORDING_INTERACTION_EVENTS = [
 	"pointerdown",
 	"keydown",
-	"scroll",
+	"wheel",
 ] as const;
 
 export type IdleSchedulerHost = {
@@ -143,7 +143,10 @@ export function scheduleAfterLoadThenIdle(
 }
 
 /**
- * recorder は最初の pointerdown / keydown / scroll まで読まない。
+ * recorder は最初の pointerdown / keydown / wheel まで読まない。
+ * `scroll` は使わない。`/slides/#slide-group-…` のような見出し直リンクで
+ * ブラウザーが自動スクロールすると、操作なしに発火する。
+ * キーボード操作は keydown、タッチは pointerdown で拾う。
  * 操作が boot より先でも、attach 時にまとめて開始する。
  */
 export function createDeferredSessionRecording(host: IdleSchedulerHost) {
