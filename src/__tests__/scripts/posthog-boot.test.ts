@@ -8,16 +8,21 @@ import {
 	POSTHOG_INIT_OPTIONS,
 	bootPostHog,
 	createCaptureQueue,
+	createDeferredSessionRecording,
+	scheduleAfterLoadThenIdle,
 	scheduleWhenIdleOrInteractive,
-	type IdleSchedulerHost,
+	type LoadSchedulerHost,
 	type PostHogClient,
-	type PostHogRecorder,
+	type PostHogInitConfig,
 } from "@/scripts/posthog-boot";
 
-function createHost(overrides: Partial<IdleSchedulerHost> = {}) {
+function createHost(overrides: Partial<LoadSchedulerHost> = {}): {
+	host: LoadSchedulerHost;
+	listeners: Map<string, Set<() => void>>;
+} {
 	const listeners = new Map<string, Set<() => void>>();
 
-	const host: IdleSchedulerHost = {
+	const host: LoadSchedulerHost = {
 		setTimeout: vi.fn((callback: () => void, _ms: number) => {
 			callback();
 			return 1;
@@ -38,9 +43,10 @@ function createHost(overrides: Partial<IdleSchedulerHost> = {}) {
 }
 
 describe("POSTHOG_INIT_OPTIONS", () => {
-	it("disables surveys and defers session recording while keeping web vitals", () => {
+	it("disables surveys, recorder, and dead-clicks while keeping web vitals", () => {
 		expect(POSTHOG_INIT_OPTIONS.disable_surveys).toBe(true);
 		expect(POSTHOG_INIT_OPTIONS.disable_session_recording).toBe(true);
+		expect(POSTHOG_INIT_OPTIONS.capture_dead_clicks).toBe(false);
 		expect(POSTHOG_INIT_OPTIONS.capture_performance).toEqual({
 			web_vitals: true,
 			network_timing: true,
@@ -138,12 +144,112 @@ describe("scheduleWhenIdleOrInteractive", () => {
 	});
 });
 
+describe("scheduleAfterLoadThenIdle", () => {
+	it("does not idle until the load event when the document is still loading", () => {
+		let idleCallback: (() => void) | undefined;
+		const { host, listeners } = createHost({
+			document: { readyState: "loading" },
+			requestIdleCallback: vi.fn((callback: () => void) => {
+				idleCallback = callback;
+				return 4;
+			}),
+			cancelIdleCallback: vi.fn(),
+			setTimeout: vi.fn(() => 1),
+		});
+		const run = vi.fn();
+
+		scheduleAfterLoadThenIdle(run, host);
+
+		expect(host.requestIdleCallback).not.toHaveBeenCalled();
+		expect(run).not.toHaveBeenCalled();
+
+		listeners.get("load")?.forEach((listener) => listener());
+		expect(host.requestIdleCallback).toHaveBeenCalledTimes(1);
+		expect(run).not.toHaveBeenCalled();
+
+		idleCallback?.();
+		expect(run).toHaveBeenCalledTimes(1);
+	});
+
+	it("idles immediately when the document is already complete", () => {
+		let idleCallback: (() => void) | undefined;
+		const { host } = createHost({
+			document: { readyState: "complete" },
+			requestIdleCallback: vi.fn((callback: () => void) => {
+				idleCallback = callback;
+				return 6;
+			}),
+			cancelIdleCallback: vi.fn(),
+			setTimeout: vi.fn(() => 1),
+		});
+		const run = vi.fn();
+
+		scheduleAfterLoadThenIdle(run, host);
+
+		expect(host.addEventListener).not.toHaveBeenCalledWith(
+			"load",
+			expect.any(Function),
+			expect.anything(),
+		);
+		idleCallback?.();
+		expect(run).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("createDeferredSessionRecording", () => {
+	it("does not start recording until the first user interaction", () => {
+		const { host } = createHost();
+		const recorder = { startSessionRecording: vi.fn() };
+		const deferred = createDeferredSessionRecording(host);
+
+		deferred.attach(recorder);
+		expect(recorder.startSessionRecording).not.toHaveBeenCalled();
+	});
+
+	it("starts recording on pointerdown after attach", () => {
+		const { host, listeners } = createHost();
+		const recorder = { startSessionRecording: vi.fn() };
+		const deferred = createDeferredSessionRecording(host);
+
+		deferred.attach(recorder);
+		listeners.get("pointerdown")?.forEach((listener) => listener());
+
+		expect(recorder.startSessionRecording).toHaveBeenCalledTimes(1);
+	});
+
+	it("starts recording on attach when the user already interacted", () => {
+		const { host, listeners } = createHost();
+		const recorder = { startSessionRecording: vi.fn() };
+		const deferred = createDeferredSessionRecording(host);
+
+		listeners.get("wheel")?.forEach((listener) => listener());
+		expect(recorder.startSessionRecording).not.toHaveBeenCalled();
+
+		deferred.attach(recorder);
+		expect(recorder.startSessionRecording).toHaveBeenCalledTimes(1);
+
+		listeners.get("keydown")?.forEach((listener) => listener());
+		expect(recorder.startSessionRecording).toHaveBeenCalledTimes(1);
+	});
+
+	it("does not treat hash-target auto-scroll as interaction", () => {
+		const { host, listeners } = createHost();
+		const recorder = { startSessionRecording: vi.fn() };
+		const deferred = createDeferredSessionRecording(host);
+
+		deferred.attach(recorder);
+		listeners.get("scroll")?.forEach((listener) => listener());
+
+		expect(recorder.startSessionRecording).not.toHaveBeenCalled();
+	});
+});
+
 describe("bootPostHog", () => {
-	it("inits with the deferred config and starts recording only after loaded", async () => {
-		let loaded: ((client: PostHogRecorder) => void) | undefined;
+	it("inits without starting session recording", async () => {
+		let config: PostHogInitConfig | undefined;
 		const posthog: PostHogClient = {
-			init: vi.fn((_apiKey, config) => {
-				loaded = config.loaded;
+			init: vi.fn((_apiKey, nextConfig) => {
+				config = nextConfig;
 			}),
 			capture: vi.fn(),
 			startSessionRecording: vi.fn(),
@@ -151,6 +257,7 @@ describe("bootPostHog", () => {
 		const queue = createCaptureQueue();
 		queue.capture("blog_post_viewed", { post_url: "/blog/hello" });
 		const assignWindow = vi.fn();
+		const onReady = vi.fn();
 
 		await bootPostHog({
 			apiKey: "phc_test",
@@ -158,25 +265,24 @@ describe("bootPostHog", () => {
 			load: async () => ({ posthog }),
 			assignWindow,
 			queue,
+			onReady,
 		});
 
-		expect(posthog.init).toHaveBeenCalledWith(
-			"phc_test",
-			expect.objectContaining({
-				api_host: "https://us.i.posthog.com",
-				disable_surveys: true,
-				disable_session_recording: true,
-				capture_performance: { web_vitals: true, network_timing: true },
-			}),
-		);
+		expect(posthog.init).toHaveBeenCalledWith("phc_test", {
+			api_host: "https://us.i.posthog.com",
+			defaults: "2026-08-30",
+			disable_surveys: true,
+			disable_session_recording: true,
+			capture_dead_clicks: false,
+			capture_performance: { web_vitals: true, network_timing: true },
+		});
+		expect(config).not.toHaveProperty("loaded");
 		expect(posthog.startSessionRecording).not.toHaveBeenCalled();
 		expect(assignWindow).toHaveBeenCalledWith(posthog);
 		expect(posthog.capture).toHaveBeenCalledWith("blog_post_viewed", {
 			post_url: "/blog/hello",
 		});
-
-		loaded?.(posthog);
-		expect(posthog.startSessionRecording).toHaveBeenCalledTimes(1);
+		expect(onReady).toHaveBeenCalledWith(posthog);
 	});
 });
 
@@ -191,6 +297,9 @@ describe("posthog entry script", () => {
 			/import\s+\{[^}]*posthog[^}]*\}\s+from\s+["']posthog-js["']/,
 		);
 		expect(source).toMatch(/import\(\s*["']posthog-js["']\s*\)/);
-		expect(source).toContain("scheduleWhenIdleOrInteractive");
+		expect(source).toContain("scheduleAfterLoadThenIdle");
+		expect(source).toContain("createDeferredSessionRecording");
+		expect(source).not.toContain("scheduleWhenIdleOrInteractive");
+		expect(source).not.toMatch(/startSessionRecording\(\)/);
 	});
 });
