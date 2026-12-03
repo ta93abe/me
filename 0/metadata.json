@@ -1,0 +1,53 @@
+{
+  "cli_version": "0.13.5",
+  "checkpoint_id": "01M8XZEWZ1XFXE4AXMW1BXKGWD",
+  "session_id": "01a23b43-330a-741b-804c-e2bb32520826",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-03T12:53:22.942696Z",
+  "branch": "test/e2e-framework-smoke",
+  "checkpoints_count": 4,
+  "save_step_count": 3,
+  "files_touched": [
+    ".gitignore",
+    "CONTRIBUTING.md",
+    "e2e.config.ts",
+    "package.json",
+    "pnpm-lock.yaml",
+    "tests/home.e2e.ts"
+  ],
+  "agent": "Pi",
+  "model": "gpt-6.1-sol",
+  "turn_id": "694df3905e8c",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 66391,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 808960,
+    "output_tokens": 5162,
+    "api_call_count": 21
+  },
+  "session_token_usage": {
+    "input_tokens": 66391,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 808960,
+    "output_tokens": 5162,
+    "api_call_count": 21
+  },
+  "redaction": {
+    "replacements": 1,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 1,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 4
+  }
+}
