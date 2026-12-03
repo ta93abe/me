@@ -1,7 +1,6 @@
 {
 	"name": "me",
 	"version": "0.0.1",
-	"packageManager": "pnpm@12.4.2",
 	"type": "module",
 	"scripts": {
 		"dev": "astro dev",
@@ -23,6 +22,7 @@
 		"test:run": "vitest run",
 		"test:coverage": "vitest run --coverage",
 		"test:e2e": "playwright test",
+		"test:e2e:framework": "pnpm build && e2e run",
 		"test:e2e:smoke": "playwright test --project=chromium --grep @smoke",
 		"test:e2e:ui": "playwright test --ui",
 		"test:e2e:report": "playwright show-report",
@@ -81,6 +81,7 @@
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "^4.14.0",
+		"@e2e-dev/web": "^0.17.1",
 		"@effect/platform-node": "4.0.0-rc.115",
 		"@playwright/test": "^1.65.1",
 		"@types/hast": "^3.0.5",
@@ -93,6 +94,7 @@
 		"@vitest/ui": "^5.1.0",
 		"alchemy": "2.0.0-beta.79",
 		"chrome-launcher": "^1.2.3",
+		"e2e": "^0.26.0",
 		"effect": "4.0.0-rc.117",
 		"happy-dom": "^21.0.4",
 		"lighthouse": "^13.6.0",
@@ -105,5 +107,6 @@
 		"vite": "8.3.8",
 		"vitest": "^5.1.0",
 		"wrangler": "^4.163.0"
-	}
+	},
+	"packageManager": "pnpm@12.4.2"
 }
