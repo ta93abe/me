@@ -70,28 +70,35 @@ test.describe("Published content", () => {
 		await expect(page.getByRole("link", { name: "Gallery" })).toHaveCount(0);
 	});
 
-	test("rss and blog sitemap stay valid without leftover Git posts", async ({
-		request,
-	}) => {
-		const rss = await request.get("/rss.xml");
-		expect(rss.ok()).toBeTruthy();
-		expect(rss.headers()["content-type"]).toContain("application/rss+xml");
-		expect(rss.headers()["content-signal"]).toBe(
-			"ai-train=no, search=yes, ai-input=yes",
-		);
-		expect(rss.headers().link).toContain('</llms.txt>; rel="describedby"');
-		const rssBody = await rss.text();
-		expect(rssBody).toContain("<language>ja</language>");
-		expect(rssBody).toMatch(/<lastBuildDate>.+GMT<\/lastBuildDate>/);
-		expect(rssBody).not.toContain("dbt-jobs");
+	test(
+		"rss and blog sitemap stay valid without leftover Git posts",
+		{ tag: "@smoke" },
+		async ({ request }) => {
+			const rss = await request.get("/rss.xml");
+			expect(rss.ok()).toBeTruthy();
+			expect(rss.headers()["content-type"]).toBe(
+				"application/rss+xml; charset=utf-8",
+			);
+			expect(rss.headers()["content-signal"]).toBe(
+				"ai-train=no, search=yes, ai-input=yes",
+			);
+			expect(rss.headers().link).toContain('</llms.txt>; rel="describedby"');
+			const rssBody = await rss.text();
+			expect(rssBody).toContain('<rss version="2.0"');
+			expect(rssBody).toContain("<language>ja</language>");
+			expect(rssBody).toContain("https://ta93abe.com/blog/hello-world/");
+			expect(rssBody).toContain("ブログを始めようじゃないか。");
+			expect(rssBody).toMatch(/<lastBuildDate>.+GMT<\/lastBuildDate>/);
+			expect(rssBody).not.toContain("dbt-jobs");
 
-		const sitemap = await request.get("/sitemap-blog.xml");
-		expect(sitemap.ok()).toBeTruthy();
-		const sitemapBody = await sitemap.text();
-		expect(sitemapBody).toContain("<urlset");
-		expect(sitemapBody).not.toContain("dbt-jobs");
-		expect(sitemapBody).not.toMatch(/gallery|atelier|bookshelf/);
-	});
+			const sitemap = await request.get("/sitemap-blog.xml");
+			expect(sitemap.ok()).toBeTruthy();
+			const sitemapBody = await sitemap.text();
+			expect(sitemapBody).toContain("<urlset");
+			expect(sitemapBody).not.toContain("dbt-jobs");
+			expect(sitemapBody).not.toMatch(/gallery|atelier|bookshelf/);
+		},
+	);
 
 	test(
 		"conventional sitemap URLs serve the sitemap index without redirect",
