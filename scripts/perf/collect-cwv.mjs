@@ -11,7 +11,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import puppeteer from "puppeteer-core";
+import { connect } from "puppeteer-core";
 
 const root = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
@@ -46,7 +46,7 @@ async function loadBudgets() {
 function installVitalsObservers() {
 	// cls stays null unless the layout-shift observer could be installed.
 	const vitals = { lcp: null, cls: null };
-	window.__cwv = vitals;
+	window.cwvMetrics = vitals;
 	try {
 		new PerformanceObserver((list) => {
 			const last = list.getEntries().at(-1);
@@ -95,7 +95,7 @@ async function collectPageMetrics(page, settleMs) {
 
 		const nav = performance.getEntriesByType("navigation")[0];
 		const paints = performance.getEntriesByType("paint");
-		const vitals = window.__cwv ?? { lcp: null, cls: null };
+		const vitals = window.cwvMetrics ?? { lcp: null, cls: null };
 
 		const fcp = paints.find(
 			(p) => p.name === "first-contentful-paint",
@@ -150,7 +150,7 @@ async function main() {
 	const browserWSEndpoint = `wss://api.cloudflare.com/client/v4/accounts/${accountId}/browser-rendering/devtools/browser?keep_alive=600000`;
 
 	console.log(`[cwv] Connecting Browser Run CDP…`);
-	const browser = await puppeteer.connect({
+	const browser = await connect({
 		browserWSEndpoint,
 		headers: {
 			Authorization: `Bearer ${apiToken}`,

@@ -75,16 +75,16 @@ describe("text-muted contrast (TA-1482)", () => {
 	});
 });
 
-describe("monochrome palette", () => {
-	// 無彩色（R=G=B）か、紫（青と赤が緑より強い）だけを許す
-	function isNeutralOrPurple(hex: string): boolean {
-		const [r, g, b] = hexToRgb(hex);
-		if (r === g && g === b) {
-			return true;
-		}
-		return b > g && r > g;
+// 無彩色（R=G=B）か、紫（青と赤が緑より強い）だけを許す
+function isNeutralOrPurple(hex: string): boolean {
+	const [r, g, b] = hexToRgb(hex);
+	if (r === g && g === b) {
+		return true;
 	}
+	return b > g && r > g;
+}
 
+describe("monochrome palette", () => {
 	it("uses only grays and purple in the site and home tokens", () => {
 		const tokens = [block(":root"), block('body[data-theme="home"]')].join(
 			"\n",
