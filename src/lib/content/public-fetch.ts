@@ -1,16 +1,49 @@
 import { isPublicHttpUrl } from "./link-url.ts";
 
+export const EMBED_USER_AGENT =
+	"Mozilla/5.0 (compatible; ta93abe-ogp/1.0; +https://ta93abe.com)";
+
 const DEFAULT_MAX_REDIRECTS = 5;
 
-export type SafeFetchOptions = {
+export type FetchPublicOptions = {
 	httpsOnly?: boolean;
 	maxRedirects?: number;
 };
 
-export type SafeFetchResult = {
+export type PublicFetchResult = {
 	response: Response;
-	finalUrl: string;
+	url: string;
 };
+
+export function publicHttpHref(
+	value: string,
+	base?: string,
+): string | undefined {
+	try {
+		const url = new URL(value, base);
+		if (!isPublicHttpUrl(url)) {
+			return undefined;
+		}
+		return url.href;
+	} catch {
+		return undefined;
+	}
+}
+
+export function publicHttpsHref(
+	value: string,
+	base?: string,
+): string | undefined {
+	try {
+		const url = new URL(value, base);
+		if (url.protocol !== "https:" || !isPublicHttpUrl(url)) {
+			return undefined;
+		}
+		return url.href;
+	} catch {
+		return undefined;
+	}
+}
 
 function isRedirectStatus(status: number): boolean {
 	return (
@@ -22,39 +55,23 @@ function isRedirectStatus(status: number): boolean {
 	);
 }
 
-export function resolvePublicUrl(
-	value: string,
-	base?: string,
-	httpsOnly = false,
-): string | undefined {
-	try {
-		const url = new URL(value, base);
-		if (httpsOnly && url.protocol !== "https:") {
-			return undefined;
-		}
-		if (!isPublicHttpUrl(url)) {
-			return undefined;
-		}
-		return url.href;
-	} catch {
-		return undefined;
-	}
-}
-
+/**
+ * 公開 URL（デフォルトは HTTPS のみ）へ redirect: "manual" でアクセスし、
+ * 各ホップのリダイレクト先も公開 URL であることを検証する。
+ */
 export async function fetchPublicUrl(
 	url: string,
 	fetchImpl: typeof fetch,
 	init: RequestInit,
-	options: SafeFetchOptions = {},
-): Promise<SafeFetchResult | undefined> {
-	const httpsOnly = options.httpsOnly ?? false;
+	options: FetchPublicOptions = {},
+): Promise<PublicFetchResult | undefined> {
+	const validate =
+		options.httpsOnly === false ? publicHttpHref : publicHttpsHref;
 	const maxRedirects = options.maxRedirects ?? DEFAULT_MAX_REDIRECTS;
 	let href: string | undefined = url;
 
 	for (let hop = 0; hop <= maxRedirects; hop += 1) {
-		const parsed = href
-			? resolvePublicUrl(href, undefined, httpsOnly)
-			: undefined;
+		const parsed = href ? validate(href) : undefined;
 		if (!parsed) {
 			return undefined;
 		}
@@ -63,18 +80,21 @@ export async function fetchPublicUrl(
 			redirect: "manual",
 		});
 		if (!isRedirectStatus(response.status)) {
-			return { response, finalUrl: parsed };
+			return { response, url: response.url || parsed };
 		}
 		const location = response.headers.get("location");
 		await response.body?.cancel();
 		if (!location || hop === maxRedirects) {
 			return undefined;
 		}
-		href = resolvePublicUrl(location, parsed, httpsOnly);
+		href = validate(location, parsed);
 	}
 	return undefined;
 }
 
+/**
+ * レスポンス本文を maxBytes 上限で読み取る。上限超過・空本文は undefined を返す。
+ */
 export async function readLimitedBody(
 	response: Response,
 	maxBytes: number,
@@ -134,23 +154,22 @@ export async function readLimitedBody(
 }
 
 /**
- * HTML 等の先頭 maxBytes だけを読み取り、超過分はストリームをキャンセルする。
- * 巨大なページでも `<head>` の OGP を取りつつメモリ消費を抑える。
+ * レスポンス本文の先頭最大 maxBytes だけをストリームから読み取り、残りは破棄する。
  */
-export async function readTextPrefix(
+export async function readLimitedPrefix(
 	response: Response,
 	maxBytes: number,
-): Promise<string> {
+): Promise<Uint8Array> {
 	if (!response.body) {
-		return (await response.text()).slice(0, maxBytes);
+		const bytes = new Uint8Array(await response.arrayBuffer());
+		return bytes.byteLength > maxBytes ? bytes.subarray(0, maxBytes) : bytes;
 	}
 
 	const reader = response.body.getReader();
-	const decoder = new TextDecoder();
+	const chunks: Uint8Array[] = [];
 	let total = 0;
-	let out = "";
 	try {
-		while (true) {
+		while (total < maxBytes) {
 			const { done, value } = await reader.read();
 			if (done) {
 				break;
@@ -160,17 +179,23 @@ export async function readTextPrefix(
 			}
 			const remaining = maxBytes - total;
 			if (value.byteLength >= remaining) {
-				out += decoder.decode(value.subarray(0, remaining), { stream: false });
+				chunks.push(value.subarray(0, remaining));
+				total += remaining;
 				await reader.cancel();
-				return out;
+				break;
 			}
-			out += decoder.decode(value, { stream: true });
+			chunks.push(value);
 			total += value.byteLength;
 		}
-		out += decoder.decode();
-		return out;
 	} catch {
 		await reader.cancel().catch(() => undefined);
-		return "";
 	}
+
+	const bytes = new Uint8Array(total);
+	let offset = 0;
+	for (const chunk of chunks) {
+		bytes.set(chunk, offset);
+		offset += chunk.byteLength;
+	}
+	return bytes;
 }

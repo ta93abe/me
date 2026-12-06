@@ -1,10 +1,11 @@
 import sharp from "sharp";
 
 import {
+	EMBED_USER_AGENT,
 	fetchPublicUrl,
+	publicHttpsHref,
 	readLimitedBody,
-	resolvePublicUrl,
-} from "./safe-fetch.ts";
+} from "./public-fetch.ts";
 
 export type OgImageCache = Map<string, Promise<string | undefined>>;
 
@@ -21,8 +22,6 @@ const MAX_DATA_URI_BYTES = 48_000;
 const THUMB_WIDTH = 480;
 const MAX_ATTEMPTS = 3;
 const DEFAULT_RETRY_DELAY_MS = 400;
-const USER_AGENT =
-	"Mozilla/5.0 (compatible; ta93abe-ogp/1.0; +https://ta93abe.com)";
 
 const RASTER_DATA_URI =
 	/^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/]+=*$/;
@@ -74,18 +73,13 @@ async function downloadOgImage(
 ): Promise<string | undefined> {
 	for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
 		try {
-			const fetched = await fetchPublicUrl(
-				url,
-				fetchImpl,
-				{
-					headers: {
-						accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-						"user-agent": USER_AGENT,
-					},
-					signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+			const fetched = await fetchPublicUrl(url, fetchImpl, {
+				headers: {
+					accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+					"user-agent": EMBED_USER_AGENT,
 				},
-				{ httpsOnly: true },
-			);
+				signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+			});
 			if (!fetched) {
 				return undefined;
 			}
@@ -119,7 +113,7 @@ export async function resolveOgImage(
 	url: string,
 	options: OgImageResolveOptions = {},
 ): Promise<string | undefined> {
-	const href = resolvePublicUrl(url, undefined, true);
+	const href = publicHttpsHref(url);
 	if (!href) {
 		return undefined;
 	}

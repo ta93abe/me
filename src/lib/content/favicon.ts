@@ -1,8 +1,9 @@
 import {
+	EMBED_USER_AGENT,
 	fetchPublicUrl,
+	publicHttpsHref,
 	readLimitedBody,
-	resolvePublicUrl,
-} from "./safe-fetch.ts";
+} from "./public-fetch.ts";
 
 export const DEFAULT_EMBED_FAVICON = "/icons/embed/default.svg";
 
@@ -24,8 +25,6 @@ export type FaviconResolveOptions = {
 
 const FETCH_TIMEOUT_MS = 2500;
 const MAX_FAVICON_BYTES = 32_768;
-const USER_AGENT =
-	"Mozilla/5.0 (compatible; ta93abe-ogp/1.0; +https://ta93abe.com)";
 
 const EMBED_ICON_PATH = /^\/icons\/embed\/[a-z0-9][a-z0-9.-]*\.(svg|png)$/;
 const RASTER_DATA_URI =
@@ -84,10 +83,6 @@ export function firstPartyFaviconSrc(favicon: string, domain: string): string {
 		return favicon;
 	}
 	return staticFaviconForDomain(domain);
-}
-
-function publicHttpsHref(value: string): string | undefined {
-	return resolvePublicUrl(value, undefined, true);
 }
 
 function pageOrigin(
@@ -186,18 +181,13 @@ async function downloadFavicon(
 	fetchImpl: typeof fetch,
 ): Promise<string | undefined> {
 	try {
-		const fetched = await fetchPublicUrl(
-			url,
-			fetchImpl,
-			{
-				headers: {
-					accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-					"user-agent": USER_AGENT,
-				},
-				signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+		const fetched = await fetchPublicUrl(url, fetchImpl, {
+			headers: {
+				accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+				"user-agent": EMBED_USER_AGENT,
 			},
-			{ httpsOnly: true },
-		);
+			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+		});
 		if (!fetched) {
 			return undefined;
 		}

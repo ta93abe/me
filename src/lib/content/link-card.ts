@@ -14,15 +14,14 @@ import {
 	type OgImageCache,
 } from "./og-image.ts";
 import {
+	EMBED_USER_AGENT,
 	fetchPublicUrl,
-	readTextPrefix,
-	resolvePublicUrl,
-} from "./safe-fetch.ts";
+	publicHttpsHref,
+	readLimitedPrefix,
+} from "./public-fetch.ts";
 
 const FETCH_TIMEOUT_MS = 2500;
 const MAX_HTML_BYTES = 512_000;
-const USER_AGENT =
-	"Mozilla/5.0 (compatible; ta93abe-ogp/1.0; +https://ta93abe.com)";
 
 export type LinkCardData = {
 	href: string;
@@ -73,7 +72,7 @@ function publicHttpsUrl(
 	if (!value) {
 		return undefined;
 	}
-	return resolvePublicUrl(value, base, true);
+	return publicHttpsHref(value, base);
 }
 
 function metaContent(root: HTMLElement, property: string): string {
@@ -160,18 +159,23 @@ export async function fetchLinkCard(
 
 	const fetchImpl = options.fetch ?? fetch;
 	try {
-		const fetched = await fetchPublicUrl(href, fetchImpl, {
-			headers: {
-				accept: "text/html,application/xhtml+xml",
-				"accept-language": "ja,en;q=0.8",
-				"user-agent": USER_AGENT,
+		const fetched = await fetchPublicUrl(
+			href,
+			fetchImpl,
+			{
+				headers: {
+					accept: "text/html,application/xhtml+xml",
+					"accept-language": "ja,en;q=0.8",
+					"user-agent": EMBED_USER_AGENT,
+				},
+				signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
 			},
-			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-		});
+			{ httpsOnly: false },
+		);
 		if (!fetched) {
 			return fallback;
 		}
-		const { response, finalUrl } = fetched;
+		const { response, url: base } = fetched;
 		if (!response.ok) {
 			await response.body?.cancel();
 			return fallback;
@@ -181,8 +185,9 @@ export async function fetchLinkCard(
 			await response.body?.cancel();
 			return fallback;
 		}
-		const html = await readTextPrefix(response, MAX_HTML_BYTES);
-		const base = response.url || finalUrl;
+		const html = new TextDecoder().decode(
+			await readLimitedPrefix(response, MAX_HTML_BYTES),
+		);
 		const card = fromHtml(href, html, base);
 		const [image, favicon] = await Promise.all([
 			card.image

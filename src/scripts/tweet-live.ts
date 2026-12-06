@@ -59,7 +59,7 @@ async function mount(frame: HTMLElement): Promise<void> {
 	}
 }
 
-function startMount(frame: HTMLElement): void {
+function startLiveTweet(frame: HTMLElement): void {
 	mount(frame).catch(() => {
 		// 静的カードを残す
 	});
@@ -75,7 +75,7 @@ export function mountLiveTweets(root: ParentNode = document): void {
 		return;
 	}
 	if (typeof window.IntersectionObserver !== "function") {
-		frames.forEach(startMount);
+		frames.forEach(startLiveTweet);
 		return;
 	}
 	const observer = new IntersectionObserver(
@@ -83,7 +83,7 @@ export function mountLiveTweets(root: ParentNode = document): void {
 			for (const entry of entries) {
 				if (entry.isIntersecting) {
 					observer.unobserve(entry.target);
-					startMount(entry.target as HTMLElement);
+					startLiveTweet(entry.target as HTMLElement);
 				}
 			}
 		},
