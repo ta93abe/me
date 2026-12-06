@@ -42,7 +42,7 @@ export function flattenChecks(checks, prefix = "") {
 
 /**
  * @param {{ checks?: Record<string, unknown>, url?: string, targetUrl?: string, scannedAt?: string, level?: number, levelName?: string }} scan
- * @param {{ knownFailChecks?: string[], ignoreGroups?: string[] }} baseline
+ * @param {{ knownFailChecks?: string[], knownFailIssues?: Record<string, string>, ignoreGroups?: string[] }} baseline
  */
 export function evaluateScan(scan, baseline) {
 	const knownFailChecks = new Set(baseline.knownFailChecks ?? []);
@@ -94,6 +94,7 @@ export function evaluateScan(scan, baseline) {
 		scannedAt: scan.scannedAt ?? "",
 		level: scan.level ?? null,
 		levelName: scan.levelName ?? "",
+		knownFailIssues: baseline.knownFailIssues ?? {},
 		checks,
 		knownFails,
 		unexpectedFails,
@@ -105,8 +106,7 @@ export function evaluateScan(scan, baseline) {
 }
 
 /**
- * @param {{ path: string, status: number, contentType?: string | null }} probe
- * @param {boolean} expectMarkdown
+ * @param {{ path?: string, status: number, contentType?: string | null }} probe
  */
 export function evaluateAgentAuthProbe(probe) {
 	const contentType = probe.contentType ?? "";
@@ -120,6 +120,10 @@ export function evaluateAgentAuthProbe(probe) {
 	};
 }
 
+/**
+ * @param {{ path: string, status: number, contentType?: string | null }} probe
+ * @param {boolean} expectMarkdown
+ */
 export function evaluateMarkdownProbe(probe, expectMarkdown) {
 	const contentType = probe.contentType ?? "";
 	const ok =
@@ -174,8 +178,9 @@ function statusLabel(row) {
 
 /**
  * @param {{
- *   scan: ReturnType<typeof evaluateScan> & { knownFailIssues?: Record<string, string> },
+ *   scan: ReturnType<typeof evaluateScan>,
  *   markdown: ReturnType<typeof evaluateMarkdownProbe>[],
+ *   agentAuth?: ReturnType<typeof evaluateAgentAuthProbe>,
  *   uiUrl: string,
  *   gateRegressions?: boolean,
  *   gateKnownFails?: boolean,
@@ -201,8 +206,8 @@ export function renderSummary({
 
 	const checkRows = [...scan.knownFails, ...scan.unexpectedFails]
 		.map((row) => {
-			const issue = issues[row.id] ? ` (${issues[row.id]})` : "";
-			return `| \`${row.id}\` | ${statusLabel(row)} | ${escapeTable(row.message)}${issue} |`;
+			const issue = issues[row.id] ? ` (${escapeTable(issues[row.id])})` : "";
+			return `| \`${escapeCode(row.id)}\` | ${escapeTable(statusLabel(row))} | ${escapeTable(row.message)}${issue} |`;
 		})
 		.join("\n");
 
@@ -216,21 +221,24 @@ export function renderSummary({
 					: row.ok
 						? "pass"
 						: "known miss";
-			return `| \`${row.path}\` | ${expected} | \`${row.contentType || "(none)"}\` | ${result} |`;
+			return `| \`${escapeCode(row.path)}\` | ${expected} | \`${escapeCode(row.contentType || "(none)")}\` | ${result} |`;
 		})
 		.join("\n");
 
 	const newlyPassing = scan.newlyPassing
-		.map((row) => `- \`${row.id}\` が pass になった。baseline を更新できる`)
+		.map(
+			(row) =>
+				`- \`${escapeCode(row.id)}\` が pass になった。baseline を更新できる`,
+		)
 		.join("\n");
 
 	return `${SUMMARY_MARKER}
 ## isitagentready
 
-- 対象: ${scan.url}
-- UI: ${uiUrl}
-- scannedAt: ${scan.scannedAt || "(unknown)"}
-- **Level ${scan.level ?? "?"} ${scan.levelName || ""}**
+- 対象: ${escapeTable(scan.url)}
+- UI: ${escapeTable(uiUrl)}
+- scannedAt: ${escapeTable(scan.scannedAt || "(unknown)")}
+- **Level ${scan.level ?? "?"} ${escapeTable(scan.levelName || "")}**
 
 ### スキャナ（トップ URL）
 
@@ -251,7 +259,7 @@ ${markdownRows}
 | 項目 | 値 |
 | --- | --- |
 | status | ${agentAuth?.status ?? "(not probed)"} |
-| content-type | \`${agentAuth?.contentType || "(none)"}\` |
+| content-type | \`${escapeCode(agentAuth?.contentType || "(none)")}\` |
 | 結果 | ${agentAuth?.regression ? "regression" : agentAuth?.ok ? "pass" : "fail"} |
 
 ### 判定
@@ -266,57 +274,81 @@ ${markdownRows}
  * @param {string} value
  */
 function escapeTable(value) {
-	return value.replaceAll("|", "\\|").replaceAll("\n", " ");
+	return value
+		.replaceAll("|", "\\|")
+		.replaceAll("\r\n", " ")
+		.replaceAll("\r", " ")
+		.replaceAll("\n", " ");
+}
+
+/**
+ * @param {string} value
+ */
+function escapeCode(value) {
+	return escapeTable(value).replaceAll("`", "'");
+}
+
+/**
+ * Escape GitHub Actions workflow command data (`%`, `\r`, `\n`).
+ *
+ * @param {string} value
+ */
+function escapeWorkflowCommand(value) {
+	return value
+		.replaceAll("%", "%25")
+		.replaceAll("\r", "%0D")
+		.replaceAll("\n", "%0A");
 }
 
 /**
  * @param {{
  *   scan: ReturnType<typeof evaluateScan>,
  *   markdown: ReturnType<typeof evaluateMarkdownProbe>[],
+ *   agentAuth?: ReturnType<typeof evaluateAgentAuthProbe>,
  * }} input
  */
 export function renderGithubAnnotations({ scan, markdown, agentAuth }) {
 	/** @type {string[]} */
 	const lines = [];
 	lines.push(
-		`::notice title=isitagentready::Level ${scan.level ?? "?"} ${scan.levelName} (${scan.scannedAt})`,
+		`::notice title=isitagentready::${escapeWorkflowCommand(`Level ${scan.level ?? "?"} ${scan.levelName} (${scan.scannedAt})`)}`,
 	);
 
 	for (const row of scan.knownFails) {
 		lines.push(
-			`::warning title=isitagentready::${row.id} failed: ${row.message}`,
+			`::warning title=isitagentready::${escapeWorkflowCommand(`${row.id} failed: ${row.message}`)}`,
 		);
 	}
 	for (const row of scan.newlyPassing) {
 		lines.push(
-			`::notice title=isitagentready::${row.id} started passing; update baseline.json`,
+			`::notice title=isitagentready::${escapeWorkflowCommand(`${row.id} started passing; update baseline.json`)}`,
 		);
 	}
 	for (const row of scan.unexpectedFails) {
 		lines.push(
-			`::error title=isitagentready::${row.id} failed: ${row.message}`,
+			`::error title=isitagentready::${escapeWorkflowCommand(`${row.id} failed: ${row.message}`)}`,
 		);
 	}
 	if (agentAuth?.regression) {
 		lines.push(
-			`::error title=isitagentready::POST /agent/auth が ${agentAuth.status} ${agentAuth.contentType || "(none)"} を返した`,
+			`::error title=isitagentready::${escapeWorkflowCommand(`POST /agent/auth が ${agentAuth.status} ${agentAuth.contentType || "(none)"} を返した`)}`,
 		);
 	}
 	for (const row of markdown) {
 		if (row.regression) {
 			lines.push(
-				`::error title=isitagentready::GET ${row.path} markdown が ${row.contentType || "(none)"} を返した`,
+				`::error title=isitagentready::${escapeWorkflowCommand(`GET ${row.path} markdown が ${row.contentType || "(none)"} を返した`)}`,
 			);
 			continue;
 		}
 		if (!row.expectMarkdown && !row.ok) {
 			lines.push(
-				`::warning title=isitagentready::GET ${row.path} markdown は ${row.contentType || "(none)"}（TA-892）`,
+				`::warning title=isitagentready::${escapeWorkflowCommand(`GET ${row.path} markdown は ${row.contentType || "(none)"}（TA-892）`)}`,
 			);
 		}
 		if (row.unexpectedPass) {
 			lines.push(
-				`::notice title=isitagentready::GET ${row.path} が markdown を返し始めた。baseline を更新できる`,
+				`::notice title=isitagentready::${escapeWorkflowCommand(`GET ${row.path} が markdown を返し始めた。baseline を更新できる`)}`,
 			);
 		}
 	}
