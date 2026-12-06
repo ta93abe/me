@@ -172,7 +172,8 @@ describe("generateContactPageSchema", () => {
 		expect(schema.url).toBe("https://example.com/contact/");
 		expect(schema.mainEntity.name).toBe("Takumi Abe");
 		expect(schema.description.length).toBeGreaterThanOrEqual(50);
-		expect(schema.description).toContain("@ta93abe");
+		expect(schema.description).toMatch(/X（@ta93abe）/);
+		expect(schema.description).not.toContain("@ta93abe_");
 	});
 });
 

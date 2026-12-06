@@ -92,6 +92,7 @@ describe("listing meta descriptions", () => {
 			for (const needle of needles) {
 				expect(description).toContain(needle);
 			}
+			expect(description).not.toContain("@ta93abe_");
 		},
 	);
 
