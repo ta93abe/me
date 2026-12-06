@@ -1,4 +1,4 @@
-import gsap from "gsap";
+import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 
@@ -51,104 +51,104 @@ export function initHomeScroll(): HomeScrollHandle | null {
 
 	ScrollTrigger.defaults({ scroller });
 
-	// TA-2241: ヒーローのタグラインは SSR テキストのまま初回から見せる。
-	// splitWords + opacity:0 は LCP の Render Delay になるので対象にしない。
+	const ctx = gsap.context(() => {
+		// TA-2241: ヒーローのタグラインは SSR テキストのまま初回から見せる。
+		// splitWords + opacity:0 は LCP の Render Delay になるので対象にしない。
 
-	const stage = root.querySelector<HTMLElement>(".home-stage");
-	const stageScreen = root.querySelector<HTMLElement>(".home-stage-screen");
-	if (stage && stageScreen) {
-		gsap.fromTo(
-			stageScreen,
-			{ y: 32, opacity: 0.85 },
-			{
-				y: -28,
-				opacity: 1,
-				ease: "none",
-				scrollTrigger: {
-					trigger: stage,
-					start: "top bottom",
-					end: "bottom top",
-					scrub: true,
-				},
-			},
-		);
-
-		const bars = root.querySelectorAll<HTMLElement>(".home-stage-bar");
-		if (bars.length) {
+		const stage = root.querySelector<HTMLElement>(".home-stage");
+		const stageScreen = root.querySelector<HTMLElement>(".home-stage-screen");
+		if (stage && stageScreen) {
 			gsap.fromTo(
-				bars,
-				{ x: -20, opacity: 0.35 },
+				stageScreen,
+				{ y: 32, opacity: 0.85 },
 				{
-					x: 24,
-					opacity: 0.65,
+					y: -28,
+					opacity: 1,
 					ease: "none",
-					stagger: 0.08,
 					scrollTrigger: {
 						trigger: stage,
-						start: "top 65%",
-						end: "bottom 35%",
+						start: "top bottom",
+						end: "bottom top",
 						scrub: true,
 					},
 				},
 			);
+
+			const bars = root.querySelectorAll<HTMLElement>(".home-stage-bar");
+			if (bars.length) {
+				gsap.fromTo(
+					bars,
+					{ x: -20, opacity: 0.35 },
+					{
+						x: 24,
+						opacity: 0.65,
+						ease: "none",
+						stagger: 0.08,
+						scrollTrigger: {
+							trigger: stage,
+							start: "top 65%",
+							end: "bottom 35%",
+							scrub: true,
+						},
+					},
+				);
+			}
+
+			ScrollTrigger.create({
+				trigger: stage,
+				start: "top top+=4.5rem",
+				end: "+=45%",
+				pin: true,
+				// ピン距離は .home-stage-slot の padding-bottom: 45vh で先に確保する
+				pinSpacing: false,
+				anticipatePin: 1,
+			});
 		}
 
-		ScrollTrigger.create({
-			trigger: stage,
-			start: "top top+=4.5rem",
-			end: "+=45%",
-			pin: true,
-			// ピン距離は .home-stage-slot の padding-bottom: 45vh で先に確保する
-			pinSpacing: false,
-			anticipatePin: 1,
-		});
-	}
-
-	const manifestoInner = root.querySelector<HTMLElement>(
-		".home-manifesto-inner",
-	);
-	if (manifestoInner) {
-		const heading = manifestoInner.querySelector<HTMLElement>(
-			".home-manifesto-heading",
+		const manifestoInner = root.querySelector<HTMLElement>(
+			".home-manifesto-inner",
 		);
-		if (heading) splitWords(heading);
+		if (manifestoInner) {
+			const heading = manifestoInner.querySelector<HTMLElement>(
+				".home-manifesto-heading",
+			);
+			if (heading) splitWords(heading);
 
-		gsap.from(manifestoInner.children, {
-			opacity: 0,
-			y: 24,
-			duration: 0.85,
-			stagger: 0.1,
-			ease: "power2.out",
-			scrollTrigger: {
-				trigger: manifestoInner,
-				start: "top 80%",
-				toggleActions: "play none none none",
-			},
-		});
-	}
+			gsap.from(manifestoInner.children, {
+				opacity: 0,
+				y: 24,
+				duration: 0.85,
+				stagger: 0.1,
+				ease: "power2.out",
+				scrollTrigger: {
+					trigger: manifestoInner,
+					start: "top 80%",
+					toggleActions: "play none none none",
+				},
+			});
+		}
 
-	const ctaSection = root.querySelector<HTMLElement>(".home-cta-section");
-	if (ctaSection) {
-		gsap.from(ctaSection, {
-			opacity: 0,
-			y: 20,
-			duration: 0.7,
-			ease: "power2.out",
-			scrollTrigger: {
-				trigger: ctaSection,
-				start: "top 88%",
-				toggleActions: "play none none none",
-			},
-		});
-	}
+		const ctaSection = root.querySelector<HTMLElement>(".home-cta-section");
+		if (ctaSection) {
+			gsap.from(ctaSection, {
+				opacity: 0,
+				y: 20,
+				duration: 0.7,
+				ease: "power2.out",
+				scrollTrigger: {
+					trigger: ctaSection,
+					start: "top 88%",
+					toggleActions: "play none none none",
+				},
+			});
+		}
+	}, root);
 
 	return {
 		destroy: () => {
+			ctx.revert();
 			lenis.destroy();
 			gsap.ticker.remove(onTick);
-			for (const trigger of ScrollTrigger.getAll()) {
-				trigger.kill();
-			}
 		},
 	};
 }
