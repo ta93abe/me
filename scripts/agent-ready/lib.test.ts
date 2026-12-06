@@ -67,8 +67,11 @@ const sampleScan = {
 };
 
 describe("baseline.json", () => {
-	it("tracks only the still-open isitagentready fail (DNS-AID)", () => {
-		expect(shippedBaseline.knownFailChecks).toEqual(["discoverability.dnsAid"]);
+	it("tracks only the still-open isitagentready fails (DNS-AID and Search for Agents)", () => {
+		expect(shippedBaseline.knownFailChecks).toEqual([
+			"discoverability.dnsAid",
+			"contentAccessibility.searchForAgents",
+		]);
 		expect(shippedBaseline.markdownPaths.map((row) => row.path)).toEqual([
 			"/",
 			"/about/",
