@@ -575,3 +575,105 @@ describe("MCP CORS and preflight", () => {
 		expect(json.error).toMatchObject({ code: -32700 });
 	});
 });
+
+describe("MCP protocol hardening and JSON-RPC 2.0 validation", () => {
+	it("answers ping with an empty result object", async () => {
+		const response = await postMcp("ping", undefined, 7);
+		expect(response.status).toBe(200);
+		expect(response.headers.get("Cache-Control")).toBe("no-store");
+		expect(response.headers.get("MCP-Protocol-Version")).toBe("2025-06-18");
+		expect(await readJson(response)).toEqual({
+			jsonrpc: "2.0",
+			id: 7,
+			result: {},
+		});
+	});
+
+	it("returns 415 for non-JSON Content-Type POSTs", async () => {
+		const request = new Request("https://ta93abe.com/mcp", {
+			method: "POST",
+			headers: { "Content-Type": "text/plain" },
+			body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+		});
+		const response = await handleMcp(request, content, (value, init) =>
+			jsonResponse(value, init),
+		);
+		expect(response.status).toBe(415);
+		expectMcpCors(response);
+	});
+
+	it("returns 413 for oversized JSON bodies", async () => {
+		const request = new Request("https://ta93abe.com/mcp", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				jsonrpc: "2.0",
+				id: 1,
+				method: "ping",
+				params: { pad: "x".repeat(70_000) },
+			}),
+		});
+		const response = await handleMcp(request, content, (value, init) =>
+			jsonResponse(value, init),
+		);
+		expect(response.status).toBe(413);
+		expectMcpCors(response);
+	});
+
+	it("rejects invalid jsonrpc version, missing method, invalid id, and empty object", async () => {
+		const cases = [
+			{ id: 1, method: "ping" },
+			{ jsonrpc: "1.0", id: 1, method: "ping" },
+			{ jsonrpc: "2.0", id: 1 },
+			{ jsonrpc: "2.0", id: {}, method: "ping" },
+			{},
+		];
+		for (const payload of cases) {
+			const request = new Request("https://ta93abe.com/mcp", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(payload),
+			});
+			const response = await handleMcp(request, content, (value, init) =>
+				jsonResponse(value, init),
+			);
+			expect(response.status, JSON.stringify(payload)).toBe(400);
+			const body = await readJson(response);
+			expect(body.error).toMatchObject({ code: -32600 });
+		}
+	});
+
+	it("rejects unexpected arguments on get_site_overview", async () => {
+		const response = await postMcp("tools/call", {
+			name: "get_site_overview",
+			arguments: { unexpected: true },
+		});
+		expect(response.status).toBe(200);
+		expect((await readJson(response)).error).toMatchObject({ code: -32602 });
+	});
+
+	it("does not echo invalid Mcp-Session-Id headers", async () => {
+		const invalid = await postMcp("tools/list", undefined, 1, {
+			"Mcp-Session-Id": "bad session\u007fvalue",
+		});
+		expect(invalid.headers.get("Mcp-Session-Id")).toBeNull();
+
+		const initialized = await postMcp("initialize", undefined, 1, {
+			"Mcp-Session-Id": "bad session",
+		});
+		expect(initialized.headers.get("Mcp-Session-Id")).toMatch(
+			/^[0-9a-f-]{36}$/i,
+		);
+	});
+
+	it("omits body on HEAD /mcp 405 and respects text/event-stream;q=0", async () => {
+		const head = await mcpHttp("HEAD");
+		expect(head.status).toBe(405);
+		expect(await head.text()).toBe("");
+
+		const jsonOnly = await postMcp("ping", undefined, 2, {
+			Accept: "text/event-stream;q=0, application/json",
+		});
+		expect(jsonOnly.headers.get("Content-Type")).toMatch(/application\/json/);
+	});
+});
