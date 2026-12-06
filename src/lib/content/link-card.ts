@@ -12,11 +12,14 @@ import {
 	resolveOgImage,
 	type OgImageCache,
 } from "./og-image.ts";
+import {
+	EMBED_USER_AGENT,
+	fetchPublicUrl,
+	readLimitedPrefix,
+} from "./public-fetch.ts";
 
 const FETCH_TIMEOUT_MS = 2500;
 const MAX_HTML_BYTES = 512_000;
-const USER_AGENT =
-	"Mozilla/5.0 (compatible; ta93abe-ogp/1.0; +https://ta93abe.com)";
 
 export type LinkCardData = {
 	href: string;
@@ -165,24 +168,35 @@ export async function fetchLinkCard(
 
 	const fetchImpl = options.fetch ?? fetch;
 	try {
-		const response = await fetchImpl(href, {
-			headers: {
-				accept: "text/html,application/xhtml+xml",
-				"accept-language": "ja,en;q=0.8",
-				"user-agent": USER_AGENT,
+		const fetched = await fetchPublicUrl(
+			href,
+			fetchImpl,
+			{
+				headers: {
+					accept: "text/html,application/xhtml+xml",
+					"accept-language": "ja,en;q=0.8",
+					"user-agent": EMBED_USER_AGENT,
+				},
+				signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
 			},
-			redirect: "follow",
-			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-		});
+			{ httpsOnly: false },
+		);
+		if (!fetched) {
+			return fallback;
+		}
+		const { response, url: base } = fetched;
 		if (!response.ok) {
+			await response.body?.cancel();
 			return fallback;
 		}
 		const contentType = response.headers.get("content-type") ?? "";
 		if (contentType && !contentType.includes("html")) {
+			await response.body?.cancel();
 			return fallback;
 		}
-		const html = (await response.text()).slice(0, MAX_HTML_BYTES);
-		const base = response.url || href;
+		const html = new TextDecoder().decode(
+			await readLimitedPrefix(response, MAX_HTML_BYTES),
+		);
 		const card = fromHtml(href, html, base);
 		return {
 			...card,
