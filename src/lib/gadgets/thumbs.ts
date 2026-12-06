@@ -1,6 +1,7 @@
 import sharp from "sharp";
 
-import { GADGET_SOURCE_WIDTH, gadgetImageBytes } from "./images.ts";
+import { gadgetImageBytes } from "./images-binary.ts";
+import { GADGET_SOURCE_WIDTH } from "./images.ts";
 
 export async function resizeGadgetThumb(
 	slug: string,

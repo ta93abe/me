@@ -275,4 +275,12 @@ describe("htmlToAgentMarkdown", () => {
 		expect(markdown).not.toContain("---");
 		expect(markdown).toContain("Hello");
 	});
+
+	it("quotes YAML keywords in frontmatter and extends code fences containing backticks", () => {
+		const html = `<html><head><title>true</title><meta name="description" content="2026-01-01"></head><body><main><pre><code class="language-md">\`\`\`ts\nconst x = 1;\n\`\`\`</code></pre></main></body></html>`;
+		const { markdown } = htmlToAgentMarkdown(html);
+		expect(markdown).toContain('title: "true"');
+		expect(markdown).toContain('description: "2026-01-01"');
+		expect(markdown).toContain("````md\n```ts\nconst x = 1;\n```\n````");
+	});
 });

@@ -1,3 +1,5 @@
+import { isHead } from "./http-utils.ts";
+
 export const DISCOVERY_CACHE_CONTROL =
 	"public, max-age=300, s-maxage=300, stale-while-revalidate=86400";
 
@@ -39,15 +41,17 @@ export function ifNoneMatchHits(header: string | null, etag: string): boolean {
 	return false;
 }
 
-export async function discoveryResponse(
+export function discoveryResponseWithEtag(
 	request: Request,
 	body: string,
 	contentType: string,
+	etag: string,
 	init: ResponseInit = {},
-): Promise<Response> {
-	const etag = etagFromHex(await sha256Hex(body));
+): Response {
 	const headers = new Headers(init.headers);
-	headers.set("Cache-Control", DISCOVERY_CACHE_CONTROL);
+	if (!headers.has("Cache-Control")) {
+		headers.set("Cache-Control", DISCOVERY_CACHE_CONTROL);
+	}
 	headers.set("ETag", etag);
 
 	if (ifNoneMatchHits(request.headers.get("If-None-Match"), etag)) {
@@ -65,8 +69,45 @@ export async function discoveryResponse(
 	});
 }
 
-function isHead(request: Request): boolean {
-	return request.method.toUpperCase() === "HEAD";
+export async function discoveryResponse(
+	request: Request,
+	body: string,
+	contentType: string,
+	init: ResponseInit = {},
+): Promise<Response> {
+	const etag = etagFromHex(await sha256Hex(body));
+	return discoveryResponseWithEtag(request, body, contentType, etag, init);
+}
+
+/**
+ * Lazily memoize the immutable body + ETag hash for static discovery documents
+ * so repeat requests skip `JSON.stringify` and WebCrypto SHA-256.
+ */
+export function createStaticDiscoveryResponder(
+	loadBody: () => string | Promise<string>,
+	contentType: string,
+): (request: Request, init?: ResponseInit) => Promise<Response> {
+	let cached: Promise<{ body: string; etag: string }> | undefined;
+
+	const resolve = (): Promise<{ body: string; etag: string }> => {
+		if (!cached) {
+			cached = Promise.resolve(loadBody())
+				.then(async (body) => ({
+					body,
+					etag: etagFromHex(await sha256Hex(body)),
+				}))
+				.catch((error) => {
+					cached = undefined;
+					throw error;
+				});
+		}
+		return cached;
+	};
+
+	return async (request: Request, init: ResponseInit = {}) => {
+		const { body, etag } = await resolve();
+		return discoveryResponseWithEtag(request, body, contentType, etag, init);
+	};
 }
 
 function stripWeak(tag: string): string {

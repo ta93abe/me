@@ -3,9 +3,8 @@ import { getEntry, render } from "astro:content";
 
 import PostHog from "@/components/posthog.astro";
 import { SITE } from "@/config/site";
-import { getTalk } from "@/lib/content/site-collections";
+import { getProfileUrls, getTalk } from "@/lib/content/site-collections";
 import { talkYoutubeUrl } from "@/lib/talks/talks";
-import { getProfileUrls } from "@/lib/content/site-collections";
 import { talkAnchorPath } from "@/lib/slides/paths";
 import { getSeriesNeighbors } from "@/lib/slides/series-neighbors";
 import { slideDeckRobotsContent } from "@/lib/slides/visibility";
@@ -255,10 +254,20 @@ const linkedTalk = deck.frontmatter.talkSlug
 		}
 		{
 			!print && (
-				<aside class="presenter" hidden data-presenter>
+				<aside
+					class="presenter"
+					hidden
+					data-presenter
+					aria-label="発表者ビュー"
+				>
 					<header class="presenter-head">
 						<p class="presenter-head-label">発表者ビュー</p>
-						<p class="presenter-clock" data-presenter-timer aria-live="polite">
+						<p
+							class="presenter-clock"
+							data-presenter-timer
+							role="timer"
+							aria-label="経過時間"
+						>
 							00:00
 						</p>
 					</header>
@@ -283,8 +292,23 @@ const linkedTalk = deck.frontmatter.talkSlug
 		}
 		{
 			!print && (
-				<dialog class="player-help" data-help>
-					<h2>操作</h2>
+				<dialog
+					class="player-help"
+					data-help
+					aria-labelledby="player-help-title"
+				>
+					<div class="player-help-head">
+						<h2 id="player-help-title">操作</h2>
+						<form method="dialog">
+							<button
+								type="submit"
+								class="player-help-close"
+								aria-label="操作一覧を閉じる"
+							>
+								×
+							</button>
+						</form>
+					</div>
 					<dl>
 						<dt>→ Space</dt>
 						<dd>次のクリック、なければ次の枚</dd>
@@ -313,3 +337,39 @@ const linkedTalk = deck.frontmatter.talkSlug
 		}
 	</body>
 </html>
+
+<style>
+	.player-help-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		margin-bottom: 0.8rem;
+	}
+
+	.player-help-head h2 {
+		margin: 0;
+	}
+
+	.player-help-close {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 1.75rem;
+		min-height: 1.75rem;
+		padding: 0;
+		border: 1px solid var(--color-line);
+		border-radius: 0.25rem;
+		background: transparent;
+		color: var(--color-ink);
+		font-size: 1rem;
+		line-height: 1;
+		cursor: pointer;
+	}
+
+	.player-help-close:hover,
+	.player-help-close:focus-visible {
+		border-color: var(--color-accent);
+		color: var(--color-accent);
+	}
+</style>

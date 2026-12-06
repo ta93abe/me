@@ -67,8 +67,11 @@ const sampleScan = {
 };
 
 describe("baseline.json", () => {
-	it("tracks only the still-open isitagentready fail (DNS-AID)", () => {
-		expect(shippedBaseline.knownFailChecks).toEqual(["discoverability.dnsAid"]);
+	it("tracks only the still-open isitagentready fails (DNS-AID and Search for Agents)", () => {
+		expect(shippedBaseline.knownFailChecks).toEqual([
+			"discoverability.dnsAid",
+			"contentAccessibility.searchForAgents",
+		]);
 		expect(shippedBaseline.markdownPaths.map((row) => row.path)).toEqual([
 			"/",
 			"/about/",
@@ -295,6 +298,26 @@ describe("renderSummary", () => {
 		});
 		expect(summary).toContain("もゲートします");
 	});
+
+	it("escapes pipes, newlines, and backticks in content-type cells", () => {
+		const scan = evaluateScan(sampleScan, baseline);
+		const markdown = [
+			evaluateMarkdownProbe(
+				{
+					path: "/",
+					status: 200,
+					contentType: "text/html|bad\n`inject`",
+				},
+				true,
+			),
+		];
+		const summary = renderSummary({
+			scan,
+			markdown,
+			uiUrl: "https://isitagentready.com/ta93abe.com",
+		});
+		expect(summary).toContain("`text/html\\|bad 'inject'`");
+	});
 });
 
 describe("renderGithubAnnotations", () => {
@@ -320,5 +343,23 @@ describe("renderGithubAnnotations", () => {
 		);
 		expect(lines.some((line) => line.startsWith("::error "))).toBe(true);
 		expect(lines.some((line) => line.includes("GET / markdown"))).toBe(true);
+	});
+
+	it("escapes workflow command metacharacters in external messages", () => {
+		const scan = evaluateScan(sampleScan, baseline);
+		scan.unexpectedFails = [
+			{
+				id: "discovery.apiCatalog",
+				status: "fail",
+				message: "100% broken\r\n::add-mask::secret",
+			},
+		];
+		const lines = renderGithubAnnotations({ scan, markdown: [] });
+		const errorLine = lines.find((line) =>
+			line.includes("discovery.apiCatalog"),
+		);
+		expect(errorLine).toBe(
+			"::error title=isitagentready::discovery.apiCatalog failed: 100%25 broken%0D%0A::add-mask::secret",
+		);
 	});
 });

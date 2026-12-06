@@ -1,9 +1,21 @@
-const SITE_URL = "https://ta93abe.com";
-const SITE_HOST = "ta93abe.com";
+import {
+	acceptsMediaType,
+	DEFAULT_MAX_JSON_BODY_BYTES,
+	isHead,
+	isPlainObject,
+	isValidJsonRpcId,
+	readBoundedJsonBody,
+	type JsonRpcId,
+} from "./http-utils.ts";
+import { CONTENT_SIGNAL, SITE_HOST, SITE_URL } from "./site-constants.ts";
+
 const SESSION_HEADER = "Mcp-Session-Id";
+// MCP 2025-06-18 §Session Management: visible ASCII (0x21..0x7E) only.
+const SESSION_ID_PATTERN = /^[\x21-\x7E]{1,128}$/;
 
 export const MCP_ENDPOINT = `${SITE_URL}/mcp`;
 export const MCP_PROTOCOL_VERSION = "2025-06-18";
+export const MCP_MAX_BODY_BYTES = DEFAULT_MAX_JSON_BODY_BYTES;
 
 export const MCP_CORS_ALLOW_ORIGIN = "*";
 export const MCP_CORS_ALLOW_METHODS = "POST, GET, OPTIONS";
@@ -11,6 +23,7 @@ export const MCP_CORS_ALLOW_HEADERS =
 	"Content-Type, MCP-Protocol-Version, MCP-Session-Id, Last-Event-ID";
 export const MCP_CORS_EXPOSE_HEADERS =
 	"Allow, Accept-Post, MCP-Protocol-Version, MCP-Session-Id, Last-Event-ID";
+export const MCP_CORS_MAX_AGE = "86400";
 
 export function applyMcpCorsHeaders(headers: Headers): void {
 	headers.set("Access-Control-Allow-Origin", MCP_CORS_ALLOW_ORIGIN);
@@ -40,7 +53,10 @@ function applyMcpDiscoveryHeaders(headers: Headers): void {
 }
 
 export function mcpPreflightResponse(): Response {
-	const headers = new Headers();
+	const headers = new Headers({
+		"Access-Control-Max-Age": MCP_CORS_MAX_AGE,
+		"Content-Signal": CONTENT_SIGNAL,
+	});
 	applyMcpCorsHeaders(headers);
 	applyMcpDiscoveryHeaders(headers);
 	return new Response(null, {
@@ -55,8 +71,6 @@ export type McpSiteContent = {
 	siteOverviewMarkdown: () => Promise<string>;
 	llmsFullText: () => Promise<string>;
 };
-
-type JsonRpcId = string | number | null;
 
 type McpResource = {
 	name: string;
@@ -166,21 +180,8 @@ export function mcpGetSiteOverviewResult(markdown: string) {
 	};
 }
 
-function mediaTypes(header: string | null): string[] {
-	if (!header) {
-		return [];
-	}
-
-	return header
-		.split(",")
-		.map((part) => part.split(";")[0]?.trim().toLowerCase() ?? "")
-		.filter(Boolean);
-}
-
 function acceptsEventStream(request: Request): boolean {
-	return mediaTypes(request.headers.get("Accept")).includes(
-		"text/event-stream",
-	);
+	return acceptsMediaType(request.headers.get("Accept"), "text/event-stream");
 }
 
 function sseMessage(value: unknown): string {
@@ -192,6 +193,8 @@ function withSession(
 	sessionId: string | null,
 ): Headers {
 	const next = new Headers(headers);
+	next.set("MCP-Protocol-Version", MCP_PROTOCOL_VERSION);
+	next.set("Content-Signal", CONTENT_SIGNAL);
 	if (sessionId) {
 		next.set(SESSION_HEADER, sessionId);
 	}
@@ -209,7 +212,7 @@ function withSessionAndVary(
 
 function sessionIdFor(request: Request, isInitialize: boolean): string | null {
 	const existing = request.headers.get(SESSION_HEADER)?.trim();
-	if (existing) {
+	if (existing && SESSION_ID_PATTERN.test(existing)) {
 		return existing;
 	}
 	if (isInitialize) {
@@ -228,7 +231,7 @@ function rpcResponse(
 	const headers = withSessionAndVary(init?.headers, sessionId);
 
 	if (acceptsEventStream(request)) {
-		headers.set("Content-Type", "text/event-stream");
+		headers.set("Content-Type", "text/event-stream; charset=utf-8");
 		headers.set("Cache-Control", "no-cache");
 		return withMcpCors(
 			new Response(sseMessage(payload), {
@@ -238,6 +241,7 @@ function rpcResponse(
 		);
 	}
 
+	headers.set("Cache-Control", "no-store");
 	return withMcpCors(jsonResponse(payload, { ...init, headers }));
 }
 
@@ -297,7 +301,13 @@ function transportError(
 				id,
 				error: { code, message },
 			},
-			status === undefined ? undefined : { status },
+			{
+				...(status === undefined ? {} : { status }),
+				headers: {
+					"Cache-Control": "no-store",
+					"MCP-Protocol-Version": MCP_PROTOCOL_VERSION,
+				},
+			},
 		),
 	);
 }
@@ -335,45 +345,93 @@ export async function handleMcp(
 		// stream, so unsupported methods (including GET) are 405.
 		const headers = new Headers({
 			"Content-Type": "text/plain; charset=utf-8",
+			"Cache-Control": "no-store",
+			"Content-Signal": CONTENT_SIGNAL,
 		});
 		applyMcpDiscoveryHeaders(headers);
 		return withMcpCors(
-			new Response("Method Not Allowed", { status: 405, headers }),
-		);
-	}
-
-	let raw: unknown;
-
-	try {
-		raw = await request.json();
-	} catch {
-		return transportError(jsonResponse, null, -32700, "Parse error", 400);
-	}
-
-	if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
-		return transportError(jsonResponse, null, -32600, "Invalid Request", 400);
-	}
-
-	const payload = raw as {
-		id?: JsonRpcId;
-		method?: string;
-		params?: Record<string, unknown>;
-		jsonrpc?: string;
-	};
-
-	if (!Object.hasOwn(payload, "id")) {
-		return withMcpCors(
-			new Response(null, {
-				status: 202,
-				headers: withSession(undefined, sessionIdFor(request, false)),
+			new Response(isHead(request) ? null : "Method Not Allowed", {
+				status: 405,
+				headers,
 			}),
 		);
 	}
 
-	const id = payload.id ?? null;
-	const sessionId = sessionIdFor(request, payload.method === "initialize");
+	const parsed = await readBoundedJsonBody(request, MCP_MAX_BODY_BYTES);
+	if (!parsed.ok) {
+		if (parsed.reason === "unsupported_media_type") {
+			return transportError(
+				jsonResponse,
+				null,
+				-32600,
+				"Unsupported Media Type",
+				415,
+			);
+		}
+		if (parsed.reason === "payload_too_large") {
+			return transportError(
+				jsonResponse,
+				null,
+				-32600,
+				"Payload Too Large",
+				413,
+			);
+		}
+		return transportError(jsonResponse, null, -32700, "Parse error", 400);
+	}
 
-	if (payload.method === "initialize") {
+	const raw = parsed.value;
+	if (!isPlainObject(raw)) {
+		return transportError(jsonResponse, null, -32600, "Invalid Request", 400);
+	}
+
+	const hasId = Object.hasOwn(raw, "id");
+	if (hasId && !isValidJsonRpcId(raw.id)) {
+		return transportError(jsonResponse, null, -32600, "Invalid Request", 400);
+	}
+	const id: JsonRpcId = hasId ? (raw.id as JsonRpcId) : null;
+
+	if (
+		raw.jsonrpc !== "2.0" ||
+		typeof raw.method !== "string" ||
+		raw.method.length === 0
+	) {
+		return transportError(jsonResponse, id, -32600, "Invalid Request", 400);
+	}
+
+	if (!hasId) {
+		const headers = withSession(
+			{ "Cache-Control": "no-store" },
+			sessionIdFor(request, false),
+		);
+		return withMcpCors(
+			new Response(null, {
+				status: 202,
+				headers,
+			}),
+		);
+	}
+
+	const rpcMethod = raw.method;
+	const sessionId = sessionIdFor(request, rpcMethod === "initialize");
+
+	if (raw.params !== undefined && !isPlainObject(raw.params)) {
+		return jsonRpcError(
+			request,
+			jsonResponse,
+			id,
+			-32602,
+			"Invalid params",
+			sessionId,
+		);
+	}
+	const params = raw.params as Record<string, unknown> | undefined;
+
+	if (rpcMethod === "ping") {
+		return jsonRpcResult(request, jsonResponse, id, {}, sessionId);
+	}
+
+	if (rpcMethod === "initialize") {
 		return jsonRpcResult(
 			request,
 			jsonResponse,
@@ -393,7 +451,7 @@ export async function handleMcp(
 		);
 	}
 
-	if (payload.method === "tools/list") {
+	if (rpcMethod === "tools/list") {
 		return jsonRpcResult(
 			request,
 			jsonResponse,
@@ -405,8 +463,8 @@ export async function handleMcp(
 		);
 	}
 
-	if (payload.method === "tools/call") {
-		const toolName = payload.params?.name;
+	if (rpcMethod === "tools/call") {
+		const toolName = params?.name;
 		if (toolName !== "get_site_overview") {
 			return jsonRpcError(
 				request,
@@ -415,6 +473,22 @@ export async function handleMcp(
 				-32602,
 				"Unknown tool",
 				sessionId,
+			);
+		}
+
+		const toolArgs = params?.arguments;
+		if (
+			toolArgs !== undefined &&
+			(!isPlainObject(toolArgs) || Object.keys(toolArgs).length > 0)
+		) {
+			return jsonRpcError(
+				request,
+				jsonResponse,
+				id,
+				-32602,
+				"Invalid params",
+				sessionId,
+				{ reason: "get_site_overview takes no arguments" },
 			);
 		}
 
@@ -427,7 +501,7 @@ export async function handleMcp(
 		);
 	}
 
-	if (payload.method === "resources/list") {
+	if (rpcMethod === "resources/list") {
 		return jsonRpcResult(
 			request,
 			jsonResponse,
@@ -439,7 +513,7 @@ export async function handleMcp(
 		);
 	}
 
-	if (payload.method === "resources/templates/list") {
+	if (rpcMethod === "resources/templates/list") {
 		return jsonRpcResult(
 			request,
 			jsonResponse,
@@ -451,8 +525,8 @@ export async function handleMcp(
 		);
 	}
 
-	if (payload.method === "resources/read") {
-		const uri = payload.params?.uri;
+	if (rpcMethod === "resources/read") {
+		const uri = params?.uri;
 		if (typeof uri !== "string" || uri.trim() === "") {
 			return jsonRpcError(
 				request,

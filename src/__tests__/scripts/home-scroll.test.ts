@@ -83,4 +83,15 @@ describe("home scroll story (TA-1109 stage 2)", () => {
 		expect(paper).toMatch(/const HERO_SHADER_SPEED = 0;/);
 		expect(paper).toMatch(/new ShaderMount\([\s\S]*?HERO_SHADER_SPEED,/);
 	});
+
+	it("reverts GSAP tweens on teardown and re-initializes on bfcache pageshow", () => {
+		const scroll = readSrc("scripts/home/scroll.ts");
+		expect(scroll).toMatch(/gsap\.context\(/);
+		expect(scroll).toMatch(/ctx\.revert\(\)/);
+		const mount = readSrc("scripts/home/mount.ts");
+		expect(mount).toMatch(/bootGeneration/);
+		expect(mount).toMatch(/addEventListener\(\s*"pagehide"/);
+		expect(mount).toMatch(/addEventListener\(\s*"pageshow"/);
+		expect(mount).toMatch(/event\.persisted/);
+	});
 });

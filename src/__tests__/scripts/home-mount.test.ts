@@ -68,6 +68,7 @@ describe("scheduleAfterLcpOrIdle", () => {
 			getEntries: () => [{ startTime: 180 } as PerformanceEntry],
 		} as PerformanceObserverEntryList);
 		expect(disconnect).toHaveBeenCalledTimes(1);
+		expect(host.clearTimeout).toHaveBeenCalledWith(9);
 		expect(run).not.toHaveBeenCalled();
 
 		idleCallback?.();

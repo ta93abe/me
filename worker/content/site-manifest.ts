@@ -2,6 +2,7 @@ import type {
 	FeaturedWork,
 	SiteLink,
 } from "../../src/lib/content/site-data.ts";
+import { cancelBody, logStructuredError } from "../http-utils.ts";
 
 /**
  * ビルド時に `src/pages/site.json.ts` が出すサイトのデータ（正は `src/content/` の MDX、TA-2152）。
@@ -82,10 +83,15 @@ export async function loadSiteManifest(
 			new Request(new URL(SITE_MANIFEST_PATH, origin)),
 		);
 		if (!response.ok) {
+			await cancelBody(response);
 			return EMPTY_SITE_MANIFEST;
 		}
 		return siteManifestFromJson(await response.json());
-	} catch {
+	} catch (error) {
+		logStructuredError("site_manifest_load_failed", {
+			path: SITE_MANIFEST_PATH,
+			error: error instanceof Error ? error.message : String(error),
+		});
 		return EMPTY_SITE_MANIFEST;
 	}
 }

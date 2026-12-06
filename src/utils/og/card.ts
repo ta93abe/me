@@ -90,14 +90,20 @@ export function ellipsizeOgLine(line: string, maxUnits: number): string {
 	return `${out.trimEnd()}${ellipsis}`;
 }
 
-export function wrapOgTitle(title: string, fontSize?: number): string[] {
+const DEFAULT_OG_HOSTNAME = new URL(SITE.url).hostname;
+
+export function wrapOgTitle(
+	title: string,
+	fontSize?: number,
+	maxWidth: number = OG_WIDTH - OG_PADDING * 2,
+): string[] {
 	const normalized = title.replace(/\s+/g, " ").trim();
 	if (normalized.length === 0) {
 		return [""];
 	}
 
 	const size = fontSize ?? ogTitleFontSize(normalized);
-	const maxUnits = (OG_WIDTH - OG_PADDING * 2) / size;
+	const maxUnits = maxWidth / size;
 	const chars = [...normalized];
 	const lines: string[] = [];
 	let line = "";
@@ -105,7 +111,10 @@ export function wrapOgTitle(title: string, fontSize?: number): string[] {
 	let index = 0;
 
 	while (index < chars.length) {
-		const char = chars[index]!;
+		const char = chars[index];
+		if (char === undefined) {
+			break;
+		}
 		const charUnits = charOgUnit(char);
 
 		if (line.length === 0 && char === " ") {
@@ -157,7 +166,7 @@ export function buildOgCardElement(options: OgCardOptions): OgCardNode {
 		subtitle = SITE.author,
 		type = "default",
 		siteName = SITE.name,
-		hostname = new URL(SITE.url).hostname,
+		hostname = DEFAULT_OG_HOSTNAME,
 	} = options;
 
 	const colors = OG_COLOR_SCHEMES[type];

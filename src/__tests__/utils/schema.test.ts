@@ -659,3 +659,17 @@ describe("stringifySchema", () => {
 		expect(result).toContain("\\u003c");
 	});
 });
+
+describe("generateWorksCollectionSchema relative hrefs", () => {
+	it("resolves site-internal work paths against siteUrl", () => {
+		const schema = generateWorksCollectionSchema(
+			"https://example.com/",
+			[{ title: "Note", href: "/blog/note/", excerpt: "internal work" }],
+			"desc",
+		);
+		expect(schema.hasPart[0]?.url).toBe("https://example.com/blog/note/");
+		expect(schema.hasPart[0]?.codeRepository).toBe(
+			"https://example.com/blog/note/",
+		);
+	});
+});

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
 	A2A_ENDPOINT,
@@ -6,6 +6,7 @@ import {
 	A2A_PREFERRED_TRANSPORT,
 	A2A_PROTOCOL_VERSION,
 	a2aAgentCard,
+	handleA2a,
 	handleA2aRpc,
 } from "../agent-card.ts";
 
@@ -112,5 +113,112 @@ describe("handleA2aRpc", () => {
 			id: "mcp",
 			error: { code: -32601, message: "Method not found" },
 		});
+	});
+
+	it("rejects malformed JSON-RPC payloads with 400 Invalid Request", () => {
+		for (const payload of [
+			null,
+			[],
+			{ id: 1, method: "message/send" },
+			{ jsonrpc: "2.0", id: 1 },
+			{ jsonrpc: "2.0", id: { bad: true }, method: "message/send" },
+		]) {
+			const result = handleA2aRpc(payload, "# overview");
+			expect(result.status).toBe(400);
+			expect(result.body).toMatchObject({
+				jsonrpc: "2.0",
+				error: { code: -32600, message: "Invalid Request" },
+			});
+		}
+	});
+});
+
+function jsonResponder(request: Request, value: unknown, init?: ResponseInit) {
+	const headers = new Headers(init?.headers);
+	headers.set("Content-Type", "application/json; charset=utf-8");
+	return new Response(
+		request.method.toUpperCase() === "HEAD" ? null : JSON.stringify(value),
+		{ ...init, headers },
+	);
+}
+
+describe("handleA2a HTTP endpoint", () => {
+	it("answers OPTIONS preflight with 204 CORS without loading site overview", async () => {
+		const loader = vi.fn(async () => "# overview");
+		const request = new Request(A2A_ENDPOINT, { method: "OPTIONS" });
+		const response = await handleA2a(request, loader, (value, init) =>
+			jsonResponder(request, value, init),
+		);
+		expect(response.status).toBe(204);
+		expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
+		expect(response.headers.get("Allow")).toContain("POST");
+		expect(loader).not.toHaveBeenCalled();
+	});
+
+	it("returns 405 with CORS for GET/HEAD without loading site overview", async () => {
+		const loader = vi.fn(async () => "# overview");
+		const headReq = new Request(A2A_ENDPOINT, { method: "HEAD" });
+		const headRes = await handleA2a(headReq, loader, (value, init) =>
+			jsonResponder(headReq, value, init),
+		);
+		expect(headRes.status).toBe(405);
+		expect(headRes.headers.get("Access-Control-Allow-Origin")).toBe("*");
+		expect(await headRes.text()).toBe("");
+		expect(loader).not.toHaveBeenCalled();
+	});
+
+	it("enforces Content-Type and body size limits and loads overview lazily", async () => {
+		const loader = vi.fn(async () => "# overview");
+		const badType = new Request(A2A_ENDPOINT, {
+			method: "POST",
+			headers: { "Content-Type": "text/plain" },
+			body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "message/send" }),
+		});
+		const res415 = await handleA2a(badType, loader, (value, init) =>
+			jsonResponder(badType, value, init),
+		);
+		expect(res415.status).toBe(415);
+		expect(res415.headers.get("Access-Control-Allow-Origin")).toBe("*");
+		expect(loader).not.toHaveBeenCalled();
+
+		const huge = new Request(A2A_ENDPOINT, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				jsonrpc: "2.0",
+				id: 1,
+				method: "message/send",
+				params: { pad: "a".repeat(70_000) },
+			}),
+		});
+		const res413 = await handleA2a(huge, loader, (value, init) =>
+			jsonResponder(huge, value, init),
+		);
+		expect(res413.status).toBe(413);
+		expect(loader).not.toHaveBeenCalled();
+
+		const unknownMethod = new Request(A2A_ENDPOINT, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tasks/get" }),
+		});
+		const resUnknown = await handleA2a(unknownMethod, loader, (value, init) =>
+			jsonResponder(unknownMethod, value, init),
+		);
+		expect(resUnknown.status).toBe(200);
+		expect(loader).not.toHaveBeenCalled();
+
+		const valid = new Request(A2A_ENDPOINT, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "message/send" }),
+		});
+		const resOk = await handleA2a(valid, loader, (value, init) =>
+			jsonResponder(valid, value, init),
+		);
+		expect(resOk.status).toBe(200);
+		expect(resOk.headers.get("Access-Control-Allow-Origin")).toBe("*");
+		expect(resOk.headers.get("Cache-Control")).toBe("no-store");
+		expect(loader).toHaveBeenCalledTimes(1);
 	});
 });

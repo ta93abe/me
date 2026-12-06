@@ -101,14 +101,24 @@ function extractFrontmatter(root: HTMLElement): string {
 	return `---\n${lines.join("\n")}\n---`;
 }
 
+const YAML_RESERVED_SCALAR =
+	/^(?:true|false|null|yes|no|on|off|~|[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|\d{4}-\d{2}-\d{2}(?:[T\s].*)?)$/i;
+
 function yamlScalar(value: string): string {
-	if (value === "") {
-		return '""';
+	if (value === "" || YAML_RESERVED_SCALAR.test(value)) {
+		return JSON.stringify(value);
 	}
 	if (/^[A-Za-z0-9][A-Za-z0-9 .,_/-]*$/.test(value) && !value.includes(":")) {
 		return value;
 	}
 	return JSON.stringify(value);
+}
+
+function codeFenceFor(content: string): string {
+	const longest = content.match(/`+/g)?.reduce((max, ticks) => {
+		return ticks.length > max ? ticks.length : max;
+	}, 0);
+	return "`".repeat(Math.max(3, (longest ?? 0) + 1));
 }
 
 function extractJsonLd(root: HTMLElement): string {
@@ -132,7 +142,9 @@ function extractJsonLd(root: HTMLElement): string {
 	const lines = values.map((value) =>
 		typeof value === "string" ? value : JSON.stringify(value),
 	);
-	return `\`\`\`json\n${lines.join("\n")}\n\`\`\``;
+	const body = lines.join("\n");
+	const fence = codeFenceFor(body);
+	return `${fence}json\n${body}\n${fence}`;
 }
 
 function convertContent(root: HTMLElement): string {
@@ -214,7 +226,8 @@ function convertPre(node: HTMLElement): string {
 	const className = `${node.getAttribute("class") ?? ""} ${code?.getAttribute("class") ?? ""}`;
 	const language = className.match(/language-([a-z0-9_+-]+)/i)?.[1] ?? "";
 	const text = source.textContent.replace(/\n$/, "");
-	return `\`\`\`${language}\n${text}\n\`\`\`\n\n`;
+	const fence = codeFenceFor(text);
+	return `${fence}${language}\n${text}\n${fence}\n\n`;
 }
 
 function convertList(node: HTMLElement, type: "ul" | "ol"): string {

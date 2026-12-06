@@ -41,16 +41,22 @@ export function scheduleAfterLcpOrIdle(
 	}
 
 	try {
+		let fallbackTimer: ReturnType<LcpSchedulerHost["setTimeout"]> | undefined;
 		const observer = new Observer((list) => {
 			if (list.getEntries().length === 0) return;
 			observer.disconnect();
+			if (fallbackTimer !== undefined) {
+				host.clearTimeout(fallbackTimer);
+				fallbackTimer = undefined;
+			}
 			arm();
 		});
 		observer.observe({
 			type: "largest-contentful-paint",
 			buffered: true,
 		});
-		host.setTimeout(() => {
+		fallbackTimer = host.setTimeout(() => {
+			fallbackTimer = undefined;
 			observer.disconnect();
 			arm();
 		}, fallbackMs);
@@ -59,49 +65,76 @@ export function scheduleAfterLcpOrIdle(
 	}
 }
 
+let lifecycleBound = false;
+let bootGeneration = 0;
+let activeTeardown: (() => void) | null = null;
+
+function teardownHomeMotion(): void {
+	bootGeneration += 1;
+	const teardown = activeTeardown;
+	activeTeardown = null;
+	teardown?.();
+}
+
 export function initHomeExperience(): void {
 	if (!document.querySelector(".home-scroll")) return;
 	if (prefersReducedMotion()) return;
 
+	if (!lifecycleBound) {
+		lifecycleBound = true;
+		window.addEventListener("pagehide", teardownHomeMotion);
+		window.addEventListener("pageshow", (event) => {
+			if (event.persisted) {
+				initHomeExperience();
+			}
+		});
+	}
+
+	teardownHomeMotion();
+	const generation = bootGeneration;
+
 	scheduleWhenIdleOrInteractive(
 		() => {
-			void bootHomeMotion();
+			if (generation !== bootGeneration) return;
+			void bootHomeMotion(generation).catch(() => {
+				// 動的チャンク読み込みに失敗しても SSR コンテンツはそのまま見せる
+			});
 		},
 		window as unknown as IdleSchedulerHost,
 		HOME_MOTION_IDLE_TIMEOUT_MS,
 	);
 }
 
-async function bootHomeMotion(): Promise<void> {
+async function bootHomeMotion(generation: number): Promise<void> {
 	const { initHomeScroll } = await import("./scroll.ts");
-	const scroll = initHomeScroll();
+	if (generation !== bootGeneration) return;
 
+	const scroll = initHomeScroll();
 	let bloom: { destroy: () => void } | null = null;
-	let cancelled = false;
+
+	activeTeardown = () => {
+		bloom?.destroy();
+		bloom = null;
+		scroll?.destroy();
+		document.documentElement.classList.remove("home-motion-ready");
+	};
 
 	scheduleAfterLcpOrIdle(
 		() => {
-			if (cancelled) return;
-			void import("./bloom.ts").then(({ initHomeBloom }) => {
-				if (cancelled) return;
-				bloom = initHomeBloom();
-				if (bloom) {
-					document.documentElement.classList.add("home-motion-ready");
-				}
-			});
+			if (generation !== bootGeneration) return;
+			void import("./bloom.ts")
+				.then(({ initHomeBloom }) => {
+					if (generation !== bootGeneration) return;
+					bloom = initHomeBloom();
+					if (bloom) {
+						document.documentElement.classList.add("home-motion-ready");
+					}
+				})
+				.catch(() => {
+					// シェーダーの読み込み失敗時は静的 CSS ブルームを残す
+				});
 		},
 		window as unknown as LcpSchedulerHost,
 		HOME_BLOOM_IDLE_TIMEOUT_MS,
-	);
-
-	window.addEventListener(
-		"pagehide",
-		() => {
-			cancelled = true;
-			bloom?.destroy();
-			scroll?.destroy();
-			document.documentElement.classList.remove("home-motion-ready");
-		},
-		{ once: true },
 	);
 }

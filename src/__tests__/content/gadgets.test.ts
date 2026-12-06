@@ -19,11 +19,11 @@ import {
 import {
 	GADGET_THUMB_SIZES,
 	GADGET_THUMB_WIDTHS,
-	gadgetImageBytes,
 	gadgetImageUrl,
 	gadgetThumbSrcset,
 	gadgetThumbUrl,
 } from "@/lib/gadgets/images";
+import { gadgetImageBytes } from "@/lib/gadgets/images-binary";
 import { resizeGadgetThumb } from "@/lib/gadgets/thumbs";
 
 import { readGadgets } from "../helpers/site-content.ts";

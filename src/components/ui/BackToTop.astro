@@ -8,21 +8,24 @@ interface Props {
 const { class: className = "" } = Astro.props as Props;
 const classes = cn(
 	"fixed bottom-6 right-6 z-40 flex size-12 items-center justify-center rounded-full bg-(--bg-elevated) text-(--text-primary) shadow-lg transition-all duration-200 ease-out hover:bg-(--bg-tertiary) hover:text-(--primary-color) motion-reduce:transition-none",
-	"pointer-events-none translate-y-4 opacity-0",
+	"invisible pointer-events-none translate-y-4 opacity-0",
 	className,
 );
 ---
 
 <button
 	id="back-to-top"
+	type="button"
 	class={classes}
 	aria-label="ページトップへ戻る"
+	aria-hidden="true"
 >
 	<svg
 		xmlns="http://www.w3.org/2000/svg"
 		viewBox="0 0 20 20"
 		fill="currentColor"
 		class="size-5"
+		aria-hidden="true"
 	>
 		<path
 			fill-rule="evenodd"
@@ -37,22 +40,38 @@ const classes = cn(
 
 	if (backToTopBtn) {
 		const showThreshold = 300;
+		let isVisible: boolean | null = null;
 
 		const toggleVisibility = () => {
-			if (window.scrollY > showThreshold) {
-				backToTopBtn.classList.remove("opacity-0", "pointer-events-none", "translate-y-4");
-				backToTopBtn.classList.add("opacity-100", "pointer-events-auto", "translate-y-0");
-			} else {
-				backToTopBtn.classList.add("opacity-0", "pointer-events-none", "translate-y-4");
-				backToTopBtn.classList.remove("opacity-100", "pointer-events-auto", "translate-y-0");
+			const shouldShow = window.scrollY > showThreshold;
+			if (shouldShow === isVisible) {
+				return;
 			}
+			isVisible = shouldShow;
+			if (!shouldShow && document.activeElement === backToTopBtn) {
+				backToTopBtn.blur();
+			}
+			backToTopBtn.classList.toggle("invisible", !shouldShow);
+			backToTopBtn.classList.toggle("opacity-0", !shouldShow);
+			backToTopBtn.classList.toggle("pointer-events-none", !shouldShow);
+			backToTopBtn.classList.toggle("translate-y-4", !shouldShow);
+			backToTopBtn.classList.toggle("opacity-100", shouldShow);
+			backToTopBtn.classList.toggle("pointer-events-auto", shouldShow);
+			backToTopBtn.classList.toggle("translate-y-0", shouldShow);
+			backToTopBtn.setAttribute("aria-hidden", shouldShow ? "false" : "true");
 		};
 
 		window.addEventListener("scroll", toggleVisibility, { passive: true });
 		toggleVisibility();
 
 		backToTopBtn.addEventListener("click", () => {
-			window.scrollTo({ top: 0, behavior: "smooth" });
+			const reducedMotion = window.matchMedia(
+				"(prefers-reduced-motion: reduce)",
+			).matches;
+			window.scrollTo({
+				top: 0,
+				behavior: reducedMotion ? "auto" : "smooth",
+			});
 		});
 	}
 </script>
