@@ -11,7 +11,7 @@ export const SITE = {
 	locale: "ja_JP",
 	lang: "ja",
 	/** X (Twitter) @handle — meta twitter:site / creator 用 */
-	twitter: "@ta93abe_",
+	twitter: "@ta93abe",
 	/** Newsletter（Substack）。Links エントリと同じ公開 URL */
 	substackUrl: "https://ta93abe.substack.com",
 	/** 購読導線のリンク先。埋め込みウィジェットは使わない */

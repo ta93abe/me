@@ -154,7 +154,7 @@ const contactHtml = pageHtml({
 		<h1>Contact</h1>
 		<p>連絡は SNS からどうぞ。</p>
 		<ul>
-			<li><a href="https://x.com/ta93abe_">X</a></li>
+			<li><a href="https://x.com/ta93abe">X</a></li>
 		</ul>
 	</main>`,
 });

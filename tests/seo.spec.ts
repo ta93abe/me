@@ -162,7 +162,7 @@ test.describe("Sitewide SEO", () => {
 			},
 			{
 				path: "/contact/",
-				needles: ["@ta93abe_", "GitHub"],
+				needles: ["@ta93abe", "GitHub"],
 			},
 			{
 				path: "/slides/",
