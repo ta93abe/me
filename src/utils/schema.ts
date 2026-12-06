@@ -519,13 +519,16 @@ export const generateWorksCollectionSchema = (
 		url: `${origin}/works/`,
 		inLanguage: SITE.lang,
 		isPartOf: websitePart(origin),
-		hasPart: works.map((work) => ({
-			"@type": "SoftwareSourceCode",
-			name: work.title,
-			description: work.excerpt,
-			url: work.href,
-			codeRepository: work.href,
-		})),
+		hasPart: works.map((work) => {
+			const url = new URL(work.href, `${origin}/`).href;
+			return {
+				"@type": "SoftwareSourceCode",
+				name: work.title,
+				description: work.excerpt,
+				url,
+				codeRepository: url,
+			};
+		}),
 	};
 };
 

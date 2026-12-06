@@ -256,6 +256,52 @@ unlisted: true
 		).toBe(true);
 	});
 
+	it("only reads YAML frontmatter and strips quotes from slide slugs", () => {
+		const rootDir = fixtureRoot();
+		writeFixture(
+			rootDir,
+			"src/content/gadgets/body-mention.mdx",
+			`---
+name: "Body Mention"
+order: 30
+---
+
+\`\`\`yaml
+indexable: true
+\`\`\`
+`,
+		);
+		writeFixture(
+			rootDir,
+			"src/slides/decks/quoted.mdx",
+			`---
+slug: "quoted"
+date: "2026-05-02"
+---
+
+\`\`\`yaml
+unlisted: true
+\`\`\`
+`,
+		);
+
+		expect(
+			includeInStaticSitemap("https://ta93abe.com/gadgets/body-mention/", {
+				rootDir,
+			}),
+		).toBe(false);
+		expect(
+			includeInStaticSitemap("https://ta93abe.com/slides/quoted/", { rootDir }),
+		).toBe(true);
+		const serialize = createStaticSitemapSerializer({ rootDir });
+		expect(
+			serialize({
+				url: "https://ta93abe.com/slides/quoted/",
+				lastmod: BUILD_TIME,
+			}).lastmod,
+		).toBe("2026-05-02T00:00:00.000Z");
+	});
+
 	it("has no overlap with the blog sitemap", () => {
 		const blogLocs = new Set(
 			sitemapLocs(

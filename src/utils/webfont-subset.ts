@@ -92,7 +92,7 @@ export function baselineChars(): string {
 /** 文字集合を、サブセットに渡す安定した文字列にする（並びを固定してハッシュをぶらさない）。 */
 export function subsetText(chars: Iterable<string>): string {
 	return [...new Set(chars)]
-		.sort((a, b) => (a.codePointAt(0) ?? 0) - (b.codePointAt(0) ?? 0))
+		.toSorted((a, b) => (a.codePointAt(0) ?? 0) - (b.codePointAt(0) ?? 0))
 		.join("");
 }
 
@@ -229,7 +229,7 @@ export async function subsetJapaneseWebfonts(
 
 	const replacements = new Map<string, string>();
 	const fonts: SubsetReport[] = [];
-	for (const url of [...urls].sort()) {
+	for (const url of [...urls].toSorted()) {
 		const source = path.join(clientDir, url);
 		// subset-font（fontverter）は Buffer でないと形式を判定できない
 		const original = await readFile(source);

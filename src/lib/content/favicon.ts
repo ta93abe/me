@@ -1,3 +1,9 @@
+import {
+	fetchPublicUrl,
+	readLimitedBody,
+	resolvePublicUrl,
+} from "./safe-fetch.ts";
+
 export const DEFAULT_EMBED_FAVICON = "/icons/embed/default.svg";
 
 export type RasterFaviconMime =
@@ -80,16 +86,8 @@ export function firstPartyFaviconSrc(favicon: string, domain: string): string {
 	return staticFaviconForDomain(domain);
 }
 
-function httpsHref(value: string): string | undefined {
-	try {
-		const url = new URL(value);
-		if (url.protocol !== "https:") {
-			return undefined;
-		}
-		return url.href;
-	} catch {
-		return undefined;
-	}
+function publicHttpsHref(value: string): string | undefined {
+	return resolvePublicUrl(value, undefined, true);
 }
 
 function pageOrigin(
@@ -97,13 +95,14 @@ function pageOrigin(
 	domain: string,
 ): string | undefined {
 	if (pageUrl) {
-		const href = httpsHref(pageUrl);
+		const href = publicHttpsHref(pageUrl);
 		if (href) {
 			return new URL(href).origin;
 		}
 	}
 	const host = normalizeFaviconDomain(domain);
-	return host ? `https://${host}` : undefined;
+	const candidate = host ? publicHttpsHref(`https://${host}`) : undefined;
+	return candidate ? new URL(candidate).origin : undefined;
 }
 
 function mimeFromBytes(bytes: Uint8Array): RasterFaviconMime | undefined {
@@ -187,19 +186,28 @@ async function downloadFavicon(
 	fetchImpl: typeof fetch,
 ): Promise<string | undefined> {
 	try {
-		const response = await fetchImpl(url, {
-			headers: {
-				accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-				"user-agent": USER_AGENT,
+		const fetched = await fetchPublicUrl(
+			url,
+			fetchImpl,
+			{
+				headers: {
+					accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+					"user-agent": USER_AGENT,
+				},
+				signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
 			},
-			redirect: "follow",
-			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-		});
-		if (!response.ok) {
+			{ httpsOnly: true },
+		);
+		if (!fetched) {
 			return undefined;
 		}
-		const bytes = new Uint8Array(await response.arrayBuffer());
-		if (bytes.byteLength === 0 || bytes.byteLength > MAX_FAVICON_BYTES) {
+		const { response } = fetched;
+		if (!response.ok) {
+			await response.body?.cancel();
+			return undefined;
+		}
+		const bytes = await readLimitedBody(response, MAX_FAVICON_BYTES);
+		if (!bytes) {
 			return undefined;
 		}
 		const mime = mimeFromBytes(bytes);
@@ -219,7 +227,7 @@ function uniqueHttps(urls: Array<string | undefined>): string[] {
 		if (!value) {
 			continue;
 		}
-		const href = httpsHref(value);
+		const href = publicHttpsHref(value);
 		if (!href || seen.has(href)) {
 			continue;
 		}

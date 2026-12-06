@@ -1,17 +1,14 @@
+import { escapeHtml, safeHttpHref } from "./embed-utils.ts";
 import { parseSpotifyUrl, spotifyEmbedSrc } from "./spotify-url.ts";
 
-function escapeHtml(value: string): string {
-	return value
-		.replaceAll("&", "&amp;")
-		.replaceAll("<", "&lt;")
-		.replaceAll(">", "&gt;")
-		.replaceAll('"', "&quot;")
-		.replaceAll("'", "&#39;");
-}
-
 export function spotifyFallbackHtml(href: string): string {
-	const display = href.replace(/^https:\/\//, "");
-	return `<figure class="embed-spotify embed-spotify-fallback"><a class="embed-card embed-spotify-link" href="${escapeHtml(href)}" rel="noopener noreferrer" target="_blank"><span class="embed-card-body"><span class="embed-card-title">Spotifyで聴く</span><span class="embed-card-site"><span class="embed-card-domain">${escapeHtml(display)}</span></span></span></a></figure>\n`;
+	const safeHref = safeHttpHref(href);
+	const display = (safeHref ?? href).replace(/^https:\/\//, "");
+	const body = `<span class="embed-card-body"><span class="embed-card-title">Spotifyで聴く</span><span class="embed-card-site"><span class="embed-card-domain">${escapeHtml(display)}</span></span></span>`;
+	if (!safeHref) {
+		return `<figure class="embed-spotify embed-spotify-fallback"><span class="embed-card embed-spotify-link">${body}</span></figure>\n`;
+	}
+	return `<figure class="embed-spotify embed-spotify-fallback"><a class="embed-card embed-spotify-link" href="${escapeHtml(safeHref)}" rel="noopener noreferrer" target="_blank">${body}</a></figure>\n`;
 }
 
 export function spotifyEmbedHtml(href: string): string {

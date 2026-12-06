@@ -42,11 +42,3 @@ export function parseCodeFenceMeta(meta: string): HighlightMeta {
 	}
 	return { always: parseLineRange(inner), steps: [] };
 }
-
-export function countHighlightClicks(html: string): number {
-	let max = 0;
-	for (const match of html.matchAll(/data-click-highlight="(\d+)"/g)) {
-		max = Math.max(max, Number(match[1]));
-	}
-	return max;
-}
