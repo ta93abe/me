@@ -107,6 +107,7 @@ function formatEditorialDate(date: string): string {
 		background: var(--home-paper, var(--bg-primary));
 		color: var(--home-ink, var(--text-primary));
 		padding-bottom: 5rem;
+		scroll-margin-top: calc(var(--header-height) + 1rem);
 	}
 
 	.home-archive-inner {
@@ -130,6 +131,7 @@ function formatEditorialDate(date: string): string {
 
 	.home-archive-col {
 		min-width: 0;
+		scroll-margin-top: calc(var(--header-height) + 1rem);
 	}
 
 	@media (min-width: 960px) {

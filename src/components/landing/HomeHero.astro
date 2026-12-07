@@ -45,16 +45,22 @@ const issueDate = formatIssueDate(latestDate);
 					<span class="home-toc-sub">今号の目次</span>
 				</div>
 				<ol class="home-toc-list">
-					<li class="home-toc-item">
-						<a href="#journal" class="home-toc-link">
-							<span class="home-toc-num" aria-hidden="true">01</span>
-							<span class="home-toc-copy">
-								<span class="home-toc-title">Journal</span>
-								<span class="home-toc-desc">最新の記事とメモ</span>
-							</span>
-							<span class="home-toc-meta">{postCount} 件</span>
-						</a>
-					</li>
+					{
+						postCount > 0 && (
+							<li class="home-toc-item">
+								<a href="#journal" class="home-toc-link">
+									<span class="home-toc-num" aria-hidden="true">
+										01
+									</span>
+									<span class="home-toc-copy">
+										<span class="home-toc-title">Journal</span>
+										<span class="home-toc-desc">最新の記事とメモ</span>
+									</span>
+									<span class="home-toc-meta">{postCount} 件</span>
+								</a>
+							</li>
+						)
+					}
 					<li class="home-toc-item">
 						<a href="#archive" class="home-toc-link">
 							<span class="home-toc-num" aria-hidden="true">02</span>

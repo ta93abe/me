@@ -29,7 +29,7 @@ const navLabelProps = labelledBy
 >
 	{
 		HOME_CTAS.map((cta, index) => (
-			<a href={cta.href} class="home-cta-link">
+			<a href={cta.href} class="home-cta-link" data-cta-label={cta.label}>
 				<span class="home-cta-index" aria-hidden="true">
 					{String(index + 1).padStart(2, "0")}
 				</span>
@@ -99,7 +99,8 @@ const navLabelProps = labelledBy
 	document.querySelectorAll(".home-cta a[href]").forEach((link) => {
 		link.addEventListener("click", () => {
 			window.posthog?.capture("home_cta_clicked", {
-				label: link.textContent?.trim(),
+				label:
+					link.getAttribute("data-cta-label") ?? link.textContent?.trim(),
 				href: link.getAttribute("href"),
 			});
 		});

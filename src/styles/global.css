@@ -58,11 +58,11 @@ body[data-theme="home"] {
 	--primary-hover: var(--home-primary-hover);
 }
 
-body[data-theme="home"]::before {
+body[data-theme="home"]:not(.lock-viewport)::before {
 	opacity: 0.14;
 }
 
-body[data-theme="home"]::after {
+body[data-theme="home"]:not(.lock-viewport)::after {
 	opacity: 0.06;
 }
 
