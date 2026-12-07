@@ -36,18 +36,18 @@
 	--font-display: "Shippori Mincho", "Georgia", serif;
 }
 
-/* Top `/` only — 雑誌のような目に優しい紙地と墨インキのエディトリアルパレット */
+/* Top `/` only — 生成りの書籍用紙と墨インキ、古代紫の差し色 */
 body[data-theme="home"] {
-	--home-paper: #f8f7f9;
-	--home-paper-elevated: #fdfcfd;
-	--home-paper-tint: #f2f1f4;
-	--home-rule: #dcdade;
-	--home-rule-strong: #262626;
-	--home-ink: #1e1e1e;
-	--home-ink-soft: #525252;
-	--home-ink-muted: #616161;
-	--home-primary: #5e4487;
-	--home-primary-hover: #473269;
+	--home-paper: #f5f1e8;
+	--home-paper-elevated: #faf7f0;
+	--home-paper-tint: #ece6da;
+	--home-rule: #d8d0c2;
+	--home-rule-strong: #2c2822;
+	--home-ink: #24211c;
+	--home-ink-soft: #544e45;
+	--home-ink-muted: #665f55;
+	--home-primary: #6b4358;
+	--home-primary-hover: #4f2f40;
 
 	--bg-primary: var(--home-paper);
 	--text-primary: var(--home-ink);

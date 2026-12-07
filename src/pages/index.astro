@@ -40,12 +40,7 @@ const personSchema = generatePersonSchema(
 		/>
 	</Fragment>
 	<main class="home-editorial">
-		<HomeHero
-			postCount={posts.length}
-			workCount={works.length}
-			talkCount={talks.length}
-			latestDate={posts[0]?.publish_date}
-		/>
+		<HomeHero />
 		<HomeJournal posts={posts} />
 		<HomeArchive works={works} talks={talks} />
 		<HomeColophon />
