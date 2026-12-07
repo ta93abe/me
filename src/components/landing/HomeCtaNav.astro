@@ -28,12 +28,9 @@ const navLabelProps = labelledBy
 	{...(id ? { id } : {})}
 >
 	{
-		HOME_CTAS.map((cta, index) => (
+		HOME_CTAS.map((cta) => (
 			<a href={cta.href} class="home-cta-link" data-cta-label={cta.label}>
-				<span class="home-cta-index" aria-hidden="true">
-					{String(index + 1).padStart(2, "0")}
-				</span>
-				<span>{cta.label}</span>
+				{cta.label}
 			</a>
 		))
 	}
@@ -44,36 +41,26 @@ const navLabelProps = labelledBy
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.5rem 1.75rem;
+		gap: 0.4rem 2rem;
 		margin: 0;
 		padding: 0;
 	}
 
 	.home-cta-link {
 		display: inline-flex;
-		align-items: baseline;
-		gap: 0.45rem;
+		align-items: center;
 		min-height: 2.75rem;
-		padding: 0.45rem 0;
-		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
-		font-size: 0.9375rem;
-		font-weight: 500;
-		letter-spacing: 0.02em;
+		padding: 0.35rem 0;
+		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
+		font-size: 0.96875rem;
+		font-weight: 400;
+		letter-spacing: 0.06em;
 		text-decoration: none;
-		color: var(--home-ink, var(--text-primary));
-		border-bottom: 1px solid var(--home-rule, var(--border-color));
+		color: var(--home-ink-soft, var(--text-secondary));
+		border-bottom: 1px solid transparent;
 		transition:
 			color 0.2s ease,
 			border-color 0.2s ease;
-	}
-
-	.home-cta-index {
-		font-size: 0.6875rem;
-		font-weight: 500;
-		letter-spacing: 0.08em;
-		font-variant-numeric: tabular-nums;
-		color: var(--home-ink-muted, var(--text-muted));
-		transition: color 0.2s ease;
 	}
 
 	.home-cta-link:hover,
@@ -82,14 +69,8 @@ const navLabelProps = labelledBy
 		border-bottom-color: var(--home-primary, var(--primary-color));
 	}
 
-	.home-cta-link:hover .home-cta-index,
-	.home-cta-link:focus-visible .home-cta-index {
-		color: var(--home-primary, var(--primary-color));
-	}
-
 	@media (prefers-reduced-motion: reduce) {
-		.home-cta-link,
-		.home-cta-index {
+		.home-cta-link {
 			transition: none;
 		}
 	}

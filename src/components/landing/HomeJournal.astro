@@ -13,8 +13,10 @@ function toIsoDate(date: Date | string): string {
 	return date instanceof Date ? date.toISOString().slice(0, 10) : date;
 }
 
-function formatEditorialDate(date: Date | string): string {
-	return toIsoDate(date).replaceAll("-", ".");
+function formatJapaneseDate(date: Date | string): string {
+	const [year, month, day] = toIsoDate(date).split("-");
+	if (!year || !month || !day) return toIsoDate(date);
+	return `${year}年${Number(month)}月${Number(day)}日`;
 }
 ---
 
@@ -25,91 +27,60 @@ function formatEditorialDate(date: Date | string): string {
 			class="home-journal"
 			aria-labelledby="home-journal-heading"
 		>
-			<div class="home-section-inner">
-				<header class="home-section-header">
-					<div class="home-section-title-group">
-						<p class="home-section-kicker">01 / JOURNAL</p>
-						<h2 id="home-journal-heading" class="home-section-heading">
-							最新の記事
-						</h2>
-					</div>
-					<a href="/blog/" class="home-section-more">
-						すべての記事を読む
-						<span aria-hidden="true">→</span>
+			<div class="home-journal-inner">
+				<header class="home-chapter-head">
+					<h2 id="home-journal-heading" class="home-chapter-title">
+						最新の記事
+					</h2>
+					<a href="/blog/" class="home-chapter-more">
+						記事一覧へ
 					</a>
 				</header>
 
-				<div class="home-journal-spread">
-					<article class="home-lead-story">
-						<div class="home-story-meta">
-							<span class="home-story-badge">FEATURE</span>
-							<time
-								datetime={toIsoDate(leadPost.publish_date)}
-								class="home-story-date"
-							>
-								{formatEditorialDate(leadPost.publish_date)}
-							</time>
-							{leadPost.tags.length > 0 && (
-								<ul class="home-story-tags" aria-label="タグ">
-									{leadPost.tags.slice(0, 3).map((tag) => (
-										<li class="home-story-tag">{tag}</li>
-									))}
-								</ul>
-							)}
-						</div>
-
-						<h3 class="home-lead-title">
-							<a href={`/blog/${leadPost.slug}/`} class="home-lead-link">
-								{leadPost.title}
-							</a>
-						</h3>
-
-						{leadPost.excerpt && (
-							<p class="home-lead-excerpt">{leadPost.excerpt}</p>
-						)}
-
-						<a href={`/blog/${leadPost.slug}/`} class="home-read-more">
-							記事を読む
-							<span aria-hidden="true">→</span>
+				<article class="home-lead-essay">
+					<time
+						datetime={toIsoDate(leadPost.publish_date)}
+						class="home-essay-date"
+					>
+						{formatJapaneseDate(leadPost.publish_date)}
+					</time>
+					<h3 class="home-lead-title">
+						<a href={`/blog/${leadPost.slug}/`} class="home-lead-link">
+							{leadPost.title}
 						</a>
-					</article>
-
-					{sidePosts.length > 0 && (
-						<div class="home-dispatches" aria-label="その他の最近の投稿">
-							<p class="home-dispatches-label">RECENT DISPATCHES</p>
-							<ol class="home-dispatches-list">
-								{sidePosts.map((post, index) => (
-									<li class="home-dispatch-item">
-										<article class="home-dispatch-article">
-											<div class="home-dispatch-meta">
-												<span class="home-dispatch-num" aria-hidden="true">
-													{String(index + 2).padStart(2, "0")}
-												</span>
-												<time
-													datetime={toIsoDate(post.publish_date)}
-													class="home-story-date"
-												>
-													{formatEditorialDate(post.publish_date)}
-												</time>
-											</div>
-											<h3 class="home-dispatch-title">
-												<a
-													href={`/blog/${post.slug}/`}
-													class="home-dispatch-link"
-												>
-													{post.title}
-												</a>
-											</h3>
-											{post.excerpt && (
-												<p class="home-dispatch-excerpt">{post.excerpt}</p>
-											)}
-										</article>
-									</li>
-								))}
-							</ol>
-						</div>
+					</h3>
+					{leadPost.excerpt && (
+						<p class="home-lead-excerpt">{leadPost.excerpt}</p>
 					)}
-				</div>
+					<a href={`/blog/${leadPost.slug}/`} class="home-read-link">
+						続きを読む
+					</a>
+				</article>
+
+				{sidePosts.length > 0 && (
+					<ul class="home-essay-list" aria-label="その他の最近の投稿">
+						{sidePosts.map((post) => (
+							<li class="home-essay-row">
+								<a href={`/blog/${post.slug}/`} class="home-essay-link">
+									<time
+										datetime={toIsoDate(post.publish_date)}
+										class="home-essay-row-date"
+									>
+										{formatJapaneseDate(post.publish_date)}
+									</time>
+									<span class="home-essay-row-body">
+										<span class="home-essay-row-title">{post.title}</span>
+										{post.excerpt && (
+											<span class="home-essay-row-excerpt">
+												{post.excerpt}
+											</span>
+										)}
+									</span>
+								</a>
+							</li>
+						))}
+					</ul>
+				)}
 			</div>
 		</section>
 	)
@@ -119,152 +90,78 @@ function formatEditorialDate(date: Date | string): string {
 	.home-journal {
 		background: var(--home-paper, var(--bg-primary));
 		color: var(--home-ink, var(--text-primary));
-		padding-block: 0 4.5rem;
+		padding-bottom: 5.5rem;
 		scroll-margin-top: calc(var(--header-height) + 1rem);
 	}
 
-	.home-section-inner {
-		max-width: 76rem;
+	@media (min-width: 768px) {
+		.home-journal {
+			padding-bottom: 7rem;
+		}
+	}
+
+	.home-journal-inner {
+		max-width: 60rem;
 		margin-inline: auto;
 		padding-inline: 1.5rem;
 	}
 
-	.home-section-header {
+	.home-chapter-head {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
+		align-items: baseline;
 		justify-content: space-between;
-		gap: 0.75rem 1.5rem;
-		padding-top: 1.5rem;
+		gap: 1rem;
+		padding-top: 2rem;
 		padding-bottom: 1.25rem;
-		border-top: 1px solid var(--home-rule-strong, var(--text-primary));
-		border-bottom: 1px solid var(--home-rule, var(--border-color));
+		border-top: 1px solid var(--home-rule, var(--border-color));
 	}
 
-	.home-section-title-group {
-		display: flex;
-		flex-direction: column;
-		gap: 0.35rem;
-	}
-
-	.home-section-kicker {
-		margin: 0;
-		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
-		font-size: 0.75rem;
-		font-weight: 700;
-		letter-spacing: 0.16em;
-		color: var(--home-primary, var(--primary-color));
-	}
-
-	.home-section-heading {
+	.home-chapter-title {
 		margin: 0;
 		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
-		font-size: clamp(1.375rem, 2.4vw, 1.75rem);
-		font-weight: 700;
-		line-height: 1.3;
-		font-feature-settings: "palt";
-		color: var(--home-ink, var(--text-primary));
-	}
-
-	.home-section-more {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-		min-height: 2.5rem;
-		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
-		font-size: 0.875rem;
-		font-weight: 500;
-		text-decoration: none;
-		color: var(--home-ink-soft, var(--text-secondary));
-		border-bottom: 1px solid transparent;
-		transition:
-			color 0.2s ease,
-			border-color 0.2s ease;
-	}
-
-	.home-section-more:hover,
-	.home-section-more:focus-visible {
-		color: var(--home-primary, var(--primary-color));
-		border-bottom-color: var(--home-primary, var(--primary-color));
-	}
-
-	.home-journal-spread {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 2.5rem;
-		margin-top: 2rem;
-	}
-
-	@media (min-width: 960px) {
-		.home-journal-spread {
-			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-			gap: 0;
-			margin-top: 2.5rem;
-		}
-	}
-
-	.home-lead-story {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		min-width: 0;
-	}
-
-	@media (min-width: 960px) {
-		.home-lead-story {
-			padding-right: 3rem;
-		}
-	}
-
-	.home-story-meta {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem 0.9rem;
-		margin-bottom: 1.1rem;
-		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
-		font-size: 0.75rem;
-	}
-
-	.home-story-badge {
-		padding: 0.15rem 0.5rem;
-		border: 1px solid var(--home-primary, var(--primary-color));
-		font-weight: 600;
-		letter-spacing: 0.14em;
-		color: var(--home-primary, var(--primary-color));
-	}
-
-	.home-story-date {
-		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
-		font-size: 0.8125rem;
-		font-variant-numeric: tabular-nums;
-		letter-spacing: 0.06em;
+		font-size: 0.9375rem;
+		font-weight: 400;
+		letter-spacing: 0.16em;
 		color: var(--home-ink-muted, var(--text-muted));
 	}
 
-	.home-story-tags {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
+	.home-chapter-more {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.5rem;
+		font-size: 0.875rem;
+		text-decoration: none;
+		color: var(--home-ink-muted, var(--text-muted));
+		transition: color 0.2s ease;
 	}
 
-	.home-story-tag {
-		padding: 0.1rem 0.5rem;
-		background: var(--home-paper-tint, var(--bg-secondary));
-		font-size: 0.75rem;
-		color: var(--home-ink-soft, var(--text-secondary));
+	.home-chapter-more:hover,
+	.home-chapter-more:focus-visible {
+		color: var(--home-primary, var(--primary-color));
+	}
+
+	.home-lead-essay {
+		max-width: 40rem;
+		padding-top: 1.5rem;
+		padding-bottom: 3rem;
+	}
+
+	.home-essay-date {
+		display: block;
+		margin-bottom: 0.9rem;
+		font-size: 0.8125rem;
+		letter-spacing: 0.06em;
+		font-variant-numeric: tabular-nums;
+		color: var(--home-ink-muted, var(--text-muted));
 	}
 
 	.home-lead-title {
 		margin: 0;
 		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
-		font-size: clamp(1.5rem, 2.8vw, 2.125rem);
-		font-weight: 700;
-		line-height: 1.4;
-		letter-spacing: 0.01em;
+		font-size: clamp(1.5rem, 2.7vw, 2rem);
+		font-weight: 400;
+		line-height: 1.55;
+		letter-spacing: 0.03em;
 		font-feature-settings: "palt";
 	}
 
@@ -280,123 +177,101 @@ function formatEditorialDate(date: Date | string): string {
 	}
 
 	.home-lead-excerpt {
-		margin: 1.25rem 0 0;
-		max-width: 38rem;
+		margin: 1.35rem 0 0;
 		font-size: 0.96875rem;
-		line-height: 1.95;
-		letter-spacing: 0.02em;
+		line-height: 2.05;
+		letter-spacing: 0.03em;
 		color: var(--home-ink-soft, var(--text-secondary));
 	}
 
-	.home-read-more {
+	.home-read-link {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.45rem;
-		margin-top: 1.75rem;
+		margin-top: 1.5rem;
 		min-height: 2.5rem;
-		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
 		font-size: 0.875rem;
-		font-weight: 500;
 		text-decoration: none;
 		color: var(--home-primary, var(--primary-color));
-		border-bottom: 1px solid var(--home-primary, var(--primary-color));
+		border-bottom: 1px solid
+			color-mix(in srgb, var(--home-primary, var(--primary-color)) 45%, transparent);
 		transition:
 			color 0.2s ease,
 			border-color 0.2s ease;
 	}
 
-	.home-read-more:hover,
-	.home-read-more:focus-visible {
+	.home-read-link:hover,
+	.home-read-link:focus-visible {
 		color: var(--home-primary-hover, var(--primary-hover));
 		border-bottom-color: var(--home-primary-hover, var(--primary-hover));
 	}
 
-	.home-dispatches {
-		min-width: 0;
-		padding-top: 2rem;
-		border-top: 1px solid var(--home-rule, var(--border-color));
-	}
-
-	@media (min-width: 960px) {
-		.home-dispatches {
-			padding-top: 0;
-			padding-left: 3rem;
-			border-top: none;
-			border-left: 1px solid var(--home-rule, var(--border-color));
-		}
-	}
-
-	.home-dispatches-label {
-		margin: 0 0 1rem;
-		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
-		font-size: 0.75rem;
-		font-weight: 600;
-		letter-spacing: 0.14em;
-		color: var(--home-ink-muted, var(--text-muted));
-	}
-
-	.home-dispatches-list {
+	.home-essay-list {
 		margin: 0;
 		padding: 0;
 		list-style: none;
-	}
-
-	.home-dispatch-item {
-		padding-block: 1.15rem;
 		border-top: 1px solid var(--home-rule, var(--border-color));
 	}
 
-	.home-dispatch-item:first-child {
-		padding-top: 0.25rem;
-		border-top: none;
+	.home-essay-row {
+		border-bottom: 1px solid var(--home-rule, var(--border-color));
 	}
 
-	.home-dispatch-meta {
-		display: flex;
-		align-items: baseline;
-		gap: 0.65rem;
-		margin-bottom: 0.45rem;
-	}
-
-	.home-dispatch-num {
-		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
-		font-size: 0.75rem;
-		font-weight: 500;
-		font-variant-numeric: tabular-nums;
-		color: var(--home-primary, var(--primary-color));
-	}
-
-	.home-dispatch-title {
-		margin: 0;
-		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
-		font-size: 1.0625rem;
-		font-weight: 700;
-		line-height: 1.5;
-	}
-
-	.home-dispatch-link {
+	.home-essay-link {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.35rem 2rem;
+		padding-block: 1.4rem;
 		text-decoration: none;
+		color: inherit;
+	}
+
+	@media (min-width: 640px) {
+		.home-essay-link {
+			grid-template-columns: 9.5rem minmax(0, 1fr);
+			align-items: baseline;
+		}
+	}
+
+	.home-essay-row-date {
+		font-size: 0.8125rem;
+		letter-spacing: 0.05em;
+		font-variant-numeric: tabular-nums;
+		color: var(--home-ink-muted, var(--text-muted));
+	}
+
+	.home-essay-row-body {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		min-width: 0;
+	}
+
+	.home-essay-row-title {
+		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
+		font-size: 1.09375rem;
+		font-weight: 400;
+		line-height: 1.6;
+		letter-spacing: 0.02em;
 		color: var(--home-ink, var(--text-primary));
 		transition: color 0.2s ease;
 	}
 
-	.home-dispatch-link:hover,
-	.home-dispatch-link:focus-visible {
-		color: var(--home-primary, var(--primary-color));
-	}
-
-	.home-dispatch-excerpt {
-		margin: 0.45rem 0 0;
+	.home-essay-row-excerpt {
 		font-size: 0.875rem;
-		line-height: 1.75;
+		line-height: 1.85;
 		color: var(--home-ink-soft, var(--text-secondary));
 	}
 
+	.home-essay-link:hover .home-essay-row-title,
+	.home-essay-link:focus-visible .home-essay-row-title {
+		color: var(--home-primary, var(--primary-color));
+	}
+
 	@media (prefers-reduced-motion: reduce) {
-		.home-section-more,
+		.home-chapter-more,
 		.home-lead-link,
-		.home-read-more,
-		.home-dispatch-link {
+		.home-read-link,
+		.home-essay-row-title {
 			transition: none;
 		}
 	}
