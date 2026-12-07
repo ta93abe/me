@@ -71,7 +71,12 @@ describe("text-muted contrast (TA-1482)", () => {
 		expect(home).not.toMatch(
 			/--(bg-secondary|bg-tertiary|text-muted|border-color):/,
 		);
-		expect(home).toMatch(/--home-paper:\s*#ffffff/);
+		const paper = home.match(/--home-paper:\s*(#[0-9a-f]{6})/i)?.[1];
+		expect(paper, "--home-paper").toBeTruthy();
+		expect(
+			contrast(hexToRgb(rootToken("text-muted")), hexToRgb(paper ?? "#000000")),
+			"--home-paper",
+		).toBeGreaterThanOrEqual(4.5);
 	});
 });
 

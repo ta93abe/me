@@ -1,0 +1,309 @@
+---
+import type { FeaturedWork } from "@/lib/content/site-data";
+import type { Talk } from "@/lib/talks/talks";
+
+interface Props {
+	works: readonly FeaturedWork[];
+	talks: readonly Talk[];
+}
+
+const { works, talks } = Astro.props;
+
+function formatEditorialDate(date: string): string {
+	return date.replaceAll("-", ".");
+}
+---
+
+<section id="archive" class="home-archive" aria-label="制作物と登壇の抜粋">
+	<div class="home-archive-inner">
+		<div class="home-archive-grid">
+			<div class="home-archive-col" aria-labelledby="home-works-heading">
+				<header class="home-col-header">
+					<div class="home-col-title-group">
+						<p class="home-col-kicker">02 / SELECTED WORKS</p>
+						<h2 id="home-works-heading" class="home-col-heading">つくるもの</h2>
+					</div>
+					<a href="/works/" class="home-col-more">
+						Works 一覧
+						<span aria-hidden="true">→</span>
+					</a>
+				</header>
+
+				<ol class="home-index-list">
+					{
+						works.map((work, index) => (
+							<li class="home-index-item">
+								<a
+									href={work.href}
+									target="_blank"
+									rel="noopener noreferrer"
+									class="home-work-link"
+								>
+									<span class="home-index-num" aria-hidden="true">
+										{String(index + 1).padStart(2, "0")}
+									</span>
+									<span class="home-index-body">
+										<span class="home-index-title">
+											<span>{work.title}</span>
+											<span class="home-external-mark" aria-hidden="true">
+												↗
+											</span>
+										</span>
+										<span class="home-index-excerpt">{work.excerpt}</span>
+									</span>
+								</a>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+
+			<div
+				id="talks"
+				class="home-archive-col home-archive-col--right"
+				aria-labelledby="home-talks-heading"
+			>
+				<header class="home-col-header">
+					<div class="home-col-title-group">
+						<p class="home-col-kicker">03 / TALKS &amp; SESSIONS</p>
+						<h2 id="home-talks-heading" class="home-col-heading">話すこと</h2>
+					</div>
+					<a href="/talks/" class="home-col-more">
+						Talks 一覧
+						<span aria-hidden="true">→</span>
+					</a>
+				</header>
+
+				<ol class="home-index-list">
+					{
+						talks.slice(0, 3).map((talk, index) => (
+							<li class="home-index-item">
+								<a href="/talks/" class="home-talk-link">
+									<span class="home-index-num" aria-hidden="true">
+										{String(index + 1).padStart(2, "0")}
+									</span>
+									<span class="home-index-body">
+										<span class="home-talk-meta">
+											<time datetime={talk.date} class="home-talk-date">
+												{formatEditorialDate(talk.date)}
+											</time>
+											<span class="home-talk-event">{talk.event}</span>
+										</span>
+										<span class="home-index-title">{talk.title}</span>
+										<span class="home-index-excerpt">{talk.excerpt}</span>
+									</span>
+								</a>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</div>
+	</div>
+</section>
+
+<style>
+	.home-archive {
+		background: var(--home-paper, var(--bg-primary));
+		color: var(--home-ink, var(--text-primary));
+		padding-bottom: 5rem;
+	}
+
+	.home-archive-inner {
+		max-width: 76rem;
+		margin-inline: auto;
+		padding-inline: 1.5rem;
+	}
+
+	.home-archive-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 3.5rem;
+	}
+
+	@media (min-width: 960px) {
+		.home-archive-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 0;
+		}
+	}
+
+	.home-archive-col {
+		min-width: 0;
+	}
+
+	@media (min-width: 960px) {
+		.home-archive-col {
+			padding-right: 3rem;
+		}
+
+		.home-archive-col--right {
+			padding-right: 0;
+			padding-left: 3rem;
+			border-left: 1px solid var(--home-rule, var(--border-color));
+		}
+	}
+
+	.home-col-header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 0.75rem 1rem;
+		padding-top: 1.5rem;
+		padding-bottom: 1.25rem;
+		border-top: 1px solid var(--home-rule-strong, var(--text-primary));
+		border-bottom: 1px solid var(--home-rule, var(--border-color));
+	}
+
+	.home-col-title-group {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+	}
+
+	.home-col-kicker {
+		margin: 0;
+		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.16em;
+		color: var(--home-primary, var(--primary-color));
+	}
+
+	.home-col-heading {
+		margin: 0;
+		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
+		font-size: clamp(1.25rem, 2.2vw, 1.625rem);
+		font-weight: 700;
+		line-height: 1.3;
+		font-feature-settings: "palt";
+		color: var(--home-ink, var(--text-primary));
+	}
+
+	.home-col-more {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		min-height: 2.5rem;
+		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+		font-size: 0.875rem;
+		font-weight: 500;
+		text-decoration: none;
+		color: var(--home-ink-soft, var(--text-secondary));
+		border-bottom: 1px solid transparent;
+		transition:
+			color 0.2s ease,
+			border-color 0.2s ease;
+	}
+
+	.home-col-more:hover,
+	.home-col-more:focus-visible {
+		color: var(--home-primary, var(--primary-color));
+		border-bottom-color: var(--home-primary, var(--primary-color));
+	}
+
+	.home-index-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.home-index-item {
+		border-bottom: 1px solid var(--home-rule, var(--border-color));
+	}
+
+	.home-work-link,
+	.home-talk-link {
+		display: grid;
+		grid-template-columns: 2rem minmax(0, 1fr);
+		align-items: baseline;
+		gap: 0.75rem;
+		padding-block: 1.25rem;
+		text-decoration: none;
+		color: inherit;
+	}
+
+	.home-index-num {
+		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+		font-size: 0.75rem;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+		color: var(--home-ink-muted, var(--text-muted));
+		transition: color 0.2s ease;
+	}
+
+	.home-index-body {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		min-width: 0;
+	}
+
+	.home-index-title {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.4rem;
+		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
+		font-size: 1.0625rem;
+		font-weight: 700;
+		line-height: 1.45;
+		color: var(--home-ink, var(--text-primary));
+		transition: color 0.2s ease;
+	}
+
+	.home-external-mark {
+		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+		font-size: 0.8125rem;
+		font-weight: 400;
+		color: var(--home-ink-muted, var(--text-muted));
+	}
+
+	.home-talk-meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.15rem 0.75rem;
+		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+		font-size: 0.75rem;
+		font-variant-numeric: tabular-nums;
+		color: var(--home-ink-muted, var(--text-muted));
+	}
+
+	.home-talk-date {
+		flex-shrink: 0;
+		letter-spacing: 0.06em;
+	}
+
+	.home-talk-event {
+		min-width: 0;
+	}
+
+	.home-index-excerpt {
+		font-size: 0.875rem;
+		line-height: 1.75;
+		color: var(--home-ink-soft, var(--text-secondary));
+	}
+
+	.home-work-link:hover .home-index-title,
+	.home-work-link:focus-visible .home-index-title,
+	.home-talk-link:hover .home-index-title,
+	.home-talk-link:focus-visible .home-index-title {
+		color: var(--home-primary, var(--primary-color));
+	}
+
+	.home-work-link:hover .home-index-num,
+	.home-work-link:focus-visible .home-index-num,
+	.home-talk-link:hover .home-index-num,
+	.home-talk-link:focus-visible .home-index-num {
+		color: var(--home-primary, var(--primary-color));
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.home-col-more,
+		.home-index-title,
+		.home-index-num {
+			transition: none;
+		}
+	}
+</style>
