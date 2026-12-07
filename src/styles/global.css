@@ -197,6 +197,30 @@ body.lock-viewport .footer-docked nav ul {
 	font-family: var(--font-sans);
 }
 
+/* text-wrap: balance は 2026-11-13 に Baseline Widely available（TA-2532）。
+ * 短い見出し・カードタイトル・リード文で、日本語の「1 文字だけ次行」を減らす。
+ * word-break: auto-phrase は Limited availability（Firefox / Safari 非対応、
+ * MDN は experimental）のため入れない。 */
+h1,
+h2,
+h3,
+.featured-works-title,
+.talks-list-title,
+.prose .embed-card-title,
+.prose .youtube-embed-title {
+	text-wrap: balance;
+}
+
+main header p,
+.home-hero-tagline,
+.home-manifesto-lede,
+.talk-card-excerpt,
+.featured-works-excerpt,
+.talks-list-excerpt,
+.slide-deck-card-description {
+	text-wrap: balance;
+}
+
 /* Inline text links outside .prose — WCAG 1.4.1 Use of Color */
 .inline-text-link {
 	color: var(--link-color);
@@ -237,6 +261,7 @@ body.lock-viewport .footer-docked nav ul {
 	line-height: 1.4;
 	color: var(--text-primary);
 	scroll-margin-top: 5rem;
+	text-wrap: balance;
 }
 
 .prose h1 {
@@ -267,6 +292,7 @@ body.lock-viewport .footer-docked nav ul {
 
 .prose p {
 	margin-bottom: 1.5em;
+	text-wrap: pretty;
 }
 
 .prose strong {
