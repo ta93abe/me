@@ -1,16 +1,28 @@
 ---
-import HomeCta from "@/components/landing/HomeCta.astro";
+import HomeArchive from "@/components/landing/HomeArchive.astro";
+import HomeColophon from "@/components/landing/HomeColophon.astro";
 import HomeHero from "@/components/landing/HomeHero.astro";
-import HomeManifesto from "@/components/landing/HomeManifesto.astro";
-import HomeStage from "@/components/landing/HomeStage.astro";
+import HomeJournal from "@/components/landing/HomeJournal.astro";
 import { SITE } from "@/config/site";
 import Layout from "@/layouts/Layout.astro";
-import { getProfileUrls } from "@/lib/content/site-collections";
+import { getBlogList } from "@/lib/content/blog-collection";
+import {
+	getProfileUrls,
+	getTalks,
+	getWorks,
+} from "@/lib/content/site-collections";
 import { generatePersonSchema, stringifySchema } from "@/utils/schema";
+
+const [profileUrls, posts, works, talks] = await Promise.all([
+	getProfileUrls(),
+	getBlogList(),
+	getWorks(),
+	getTalks(),
+]);
 
 const personSchema = generatePersonSchema(
 	Astro.site?.href || SITE.url,
-	await getProfileUrls(),
+	profileUrls,
 );
 ---
 
@@ -27,23 +39,22 @@ const personSchema = generatePersonSchema(
 			set:html={stringifySchema(personSchema)}
 		/>
 	</Fragment>
-	<main class="home-scroll">
-		<HomeHero />
-		<HomeStage />
-		<HomeManifesto />
-		<HomeCta />
+	<main class="home-editorial">
+		<HomeHero
+			postCount={posts.length}
+			workCount={works.length}
+			talkCount={talks.length}
+			latestDate={posts[0]?.publish_date}
+		/>
+		<HomeJournal posts={posts} />
+		<HomeArchive works={works} talks={talks} />
+		<HomeColophon />
 	</main>
 </Layout>
 
 <style>
-	.home-scroll {
+	.home-editorial {
 		display: flex;
 		flex-direction: column;
 	}
 </style>
-
-<script>
-	import { initHomeExperience } from "@/scripts/home/mount.ts";
-
-	initHomeExperience();
-</script>

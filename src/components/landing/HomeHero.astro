@@ -1,142 +1,324 @@
 ---
 import HomeCtaNav from "@/components/landing/HomeCtaNav.astro";
 import { SITE } from "@/config/site";
-import "@/styles/paper-shader.css";
+
+interface Props {
+	postCount: number;
+	workCount: number;
+	talkCount: number;
+	latestDate?: Date | string;
+}
+
+const { postCount, workCount, talkCount, latestDate } = Astro.props;
+
+function formatIssueDate(date?: Date | string): string {
+	if (!date) return "2026";
+	const iso = date instanceof Date ? date.toISOString().slice(0, 10) : date;
+	return iso.replaceAll("-", ".");
+}
+
+const issueDate = formatIssueDate(latestDate);
 ---
 
-{/* is:inline の style は Astro CSP のハッシュ対象外。中身は paper-shader.css（'self'）。空タグで ShaderMount の注入を止める。 */}
-<style is:inline data-paper-shader></style>
 <section id="hero" class="home-hero" aria-labelledby="hero-name">
-	<div
-		class="home-hero-shader"
-		data-hero-shader
-		aria-hidden="true"
-	></div>
-	<div class="home-hero-bloom" aria-hidden="true"></div>
-	<div class="home-hero-copy">
-		<p class="home-hero-kicker">{SITE.handle}</p>
-		<h1 id="hero-name" class="home-hero-name">{SITE.name}</h1>
-		<p class="home-hero-tagline">{SITE.tagline}</p>
-		<HomeCtaNav class="home-hero-cta" />
+	<div class="home-hero-inner">
+		<div class="home-masthead" aria-label="誌面情報">
+			<span class="home-masthead-item">ISSUE 01 — PORTFOLIO &amp; JOURNAL</span>
+			<span class="home-masthead-item home-masthead-center">TOKYO, JP</span>
+			<span class="home-masthead-item">UPDATED {issueDate}</span>
+		</div>
+
+		<div class="home-cover-grid">
+			<div class="home-hero-copy">
+				<p class="home-hero-kicker">
+					<span class="home-kicker-mark" aria-hidden="true"></span>
+					<span>{SITE.handle}</span>
+				</p>
+				<h1 id="hero-name" class="home-hero-name">{SITE.name}</h1>
+				<p class="home-hero-tagline">{SITE.tagline}</p>
+				<HomeCtaNav class="home-hero-cta" />
+			</div>
+
+			<aside class="home-cover-toc" aria-labelledby="home-toc-heading">
+				<div class="home-toc-header">
+					<p id="home-toc-heading" class="home-toc-kicker">CONTENTS</p>
+					<span class="home-toc-sub">今号の目次</span>
+				</div>
+				<ol class="home-toc-list">
+					{
+						postCount > 0 && (
+							<li class="home-toc-item">
+								<a href="#journal" class="home-toc-link">
+									<span class="home-toc-num" aria-hidden="true">
+										01
+									</span>
+									<span class="home-toc-copy">
+										<span class="home-toc-title">Journal</span>
+										<span class="home-toc-desc">最新の記事とメモ</span>
+									</span>
+									<span class="home-toc-meta">{postCount} 件</span>
+								</a>
+							</li>
+						)
+					}
+					<li class="home-toc-item">
+						<a href="#archive" class="home-toc-link">
+							<span class="home-toc-num" aria-hidden="true">02</span>
+							<span class="home-toc-copy">
+								<span class="home-toc-title">Selected Works</span>
+								<span class="home-toc-desc">データ基盤と CI の制作物</span>
+							</span>
+							<span class="home-toc-meta">{workCount} 件</span>
+						</a>
+					</li>
+					<li class="home-toc-item">
+						<a href="#talks" class="home-toc-link">
+							<span class="home-toc-num" aria-hidden="true">03</span>
+							<span class="home-toc-copy">
+								<span class="home-toc-title">Talks &amp; Sessions</span>
+								<span class="home-toc-desc">登壇・配信のアーカイブ</span>
+							</span>
+							<span class="home-toc-meta">{talkCount} 件</span>
+						</a>
+					</li>
+					<li class="home-toc-item">
+						<a href="#colophon" class="home-toc-link">
+							<span class="home-toc-num" aria-hidden="true">04</span>
+							<span class="home-toc-copy">
+								<span class="home-toc-title">Editor&apos;s Note</span>
+								<span class="home-toc-desc">この場所の案内と索引</span>
+							</span>
+							<span class="home-toc-meta">案内</span>
+						</a>
+					</li>
+				</ol>
+			</aside>
+		</div>
 	</div>
 </section>
 
 <style>
 	.home-hero {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		min-height: 28rem;
-		padding-bottom: 2.5rem;
-		overflow: clip;
 		background: var(--home-paper, var(--bg-primary));
 		color: var(--home-ink, var(--text-primary));
-	}
-
-	.home-hero-shader {
-		position: absolute;
-		inset: -12% -20% auto;
-		width: calc(100% + 40%);
-		height: min(72vh, 36rem);
-		pointer-events: none;
-		opacity: 0;
-	}
-
-	.home-hero-shader :global(canvas) {
-		width: 100%;
-		height: 100%;
-	}
-
-	:global(html.home-motion-ready) .home-hero-shader {
-		opacity: 0.94;
-	}
-
-	:global(html.home-motion-ready) .home-hero-bloom {
-		opacity: 0.35;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.home-hero-shader {
-			display: none;
-		}
-	}
-
-	.home-hero-bloom {
-		position: absolute;
-		inset: -12% -20% auto;
-		height: min(72vh, 36rem);
-		pointer-events: none;
-		background:
-			radial-gradient(
-				ellipse 70% 55% at 58% 42%,
-				color-mix(in srgb, var(--home-bloom-hot) 55%, transparent),
-				transparent 68%
-			),
-			radial-gradient(
-				ellipse 85% 60% at 32% 58%,
-				color-mix(in srgb, var(--home-bloom) 48%, transparent),
-				transparent 72%
-			),
-			radial-gradient(
-				circle at 50% 100%,
-				color-mix(in srgb, var(--home-dither) 18%, transparent),
-				transparent 55%
-			);
-		filter: blur(2px);
-		opacity: 0.92;
-	}
-
-	.home-hero-copy {
-		position: relative;
-		z-index: 1;
-		display: flex;
-		flex: 1 0 auto;
-		flex-direction: column;
-		align-items: center;
-		justify-content: flex-start;
-		box-sizing: border-box;
-		width: 100%;
-		max-width: 42rem;
-		margin-inline: auto;
-		padding: calc(var(--header-height) + 4.5rem) 1.5rem 3rem;
-		text-align: center;
+		padding-top: calc(var(--header-height) + 1.5rem);
+		padding-bottom: 3.5rem;
 	}
 
 	@media (min-width: 768px) {
-		.home-hero-copy {
-			padding-top: calc(var(--header-height) + 6.5rem);
+		.home-hero {
+			padding-top: calc(var(--header-height) + 2.5rem);
+			padding-bottom: 5rem;
 		}
 	}
 
+	.home-hero-inner {
+		max-width: 76rem;
+		margin-inline: auto;
+		padding-inline: 1.5rem;
+	}
+
+	.home-masthead {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 1.25rem;
+		padding-block: 0.75rem;
+		border-top: 2px solid var(--home-rule-strong, var(--text-primary));
+		border-bottom: 1px solid var(--home-rule, var(--border-color));
+		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+		font-size: 0.75rem;
+		font-weight: 500;
+		letter-spacing: 0.14em;
+		font-variant-numeric: tabular-nums;
+		color: var(--home-ink-muted, var(--text-muted));
+	}
+
+	.home-masthead-center {
+		display: none;
+	}
+
+	@media (min-width: 640px) {
+		.home-masthead-center {
+			display: inline;
+		}
+	}
+
+	.home-cover-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2.75rem;
+		margin-top: 2.5rem;
+		align-items: start;
+	}
+
+	@media (min-width: 960px) {
+		.home-cover-grid {
+			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+			gap: 3.5rem;
+			margin-top: 3.75rem;
+		}
+	}
+
+	.home-hero-copy {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: flex-start;
+		min-width: 0;
+	}
+
 	.home-hero-kicker {
-		margin: 0 0 0.75rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.625rem;
+		margin: 0 0 1.25rem;
 		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
 		font-size: 0.8125rem;
 		font-weight: 500;
 		letter-spacing: 0.14em;
 		text-transform: lowercase;
-		color: var(--home-ink-soft, var(--text-secondary));
+		color: var(--home-primary, var(--primary-color));
+	}
+
+	.home-kicker-mark {
+		width: 1.5rem;
+		height: 1px;
+		background: currentColor;
 	}
 
 	.home-hero-name {
 		margin: 0;
-		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
-		font-size: clamp(2.25rem, 8vw, 3.75rem);
+		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
+		font-size: clamp(2.5rem, 5.2vw, 4.25rem);
 		font-weight: 700;
-		line-height: 1.05;
-		letter-spacing: -0.03em;
+		line-height: 1.06;
+		letter-spacing: -0.02em;
 		color: var(--home-ink, var(--text-primary));
 	}
 
 	.home-hero-tagline {
-		margin: 1.25rem 0 0;
-		max-width: 28rem;
-		font-size: 1rem;
-		line-height: 1.75;
+		margin: 1.75rem 0 0;
+		max-width: 38rem;
+		font-family: var(--font-body, "Noto Serif JP", "Georgia", serif);
+		font-size: clamp(1rem, 1.35vw, 1.09375rem);
+		line-height: 1.9;
+		letter-spacing: 0.02em;
+		text-wrap: pretty;
 		color: var(--home-ink-soft, var(--text-secondary));
 	}
 
 	.home-hero-cta {
-		margin-top: 1.75rem;
+		margin-top: 2.25rem;
+	}
+
+	.home-cover-toc {
+		padding: 1.5rem 1.5rem 1.25rem;
+		background: var(--home-paper-elevated, var(--bg-elevated));
+		border: 1px solid var(--home-rule, var(--border-color));
+		border-top: 2px solid var(--home-rule-strong, var(--text-primary));
+	}
+
+	@media (min-width: 768px) {
+		.home-cover-toc {
+			padding: 1.75rem 2rem 1.5rem;
+		}
+	}
+
+	.home-toc-header {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+		padding-bottom: 0.875rem;
+		border-bottom: 1px solid var(--home-rule, var(--border-color));
+	}
+
+	.home-toc-kicker {
+		margin: 0;
+		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.16em;
+		color: var(--home-ink, var(--text-primary));
+	}
+
+	.home-toc-sub {
+		font-family: var(--font-body, "Noto Serif JP", "Georgia", serif);
+		font-size: 0.8125rem;
+		color: var(--home-ink-muted, var(--text-muted));
+	}
+
+	.home-toc-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.home-toc-item + .home-toc-item {
+		border-top: 1px solid var(--home-rule, var(--border-color));
+	}
+
+	.home-toc-link {
+		display: grid;
+		grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+		align-items: baseline;
+		gap: 0.75rem;
+		padding-block: 0.9rem;
+		text-decoration: none;
+		color: inherit;
+		transition: color 0.2s ease;
+	}
+
+	.home-toc-num {
+		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+		font-size: 0.75rem;
+		font-weight: 500;
+		letter-spacing: 0.08em;
+		font-variant-numeric: tabular-nums;
+		color: var(--home-primary, var(--primary-color));
+	}
+
+	.home-toc-copy {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+		min-width: 0;
+	}
+
+	.home-toc-title {
+		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
+		font-size: 1rem;
+		font-weight: 700;
+		line-height: 1.35;
+		color: var(--home-ink, var(--text-primary));
+		transition: color 0.2s ease;
+	}
+
+	.home-toc-desc {
+		font-size: 0.8125rem;
+		line-height: 1.5;
+		color: var(--home-ink-soft, var(--text-secondary));
+	}
+
+	.home-toc-meta {
+		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+		font-size: 0.75rem;
+		font-variant-numeric: tabular-nums;
+		color: var(--home-ink-muted, var(--text-muted));
+		white-space: nowrap;
+	}
+
+	.home-toc-link:hover .home-toc-title,
+	.home-toc-link:focus-visible .home-toc-title {
+		color: var(--home-primary, var(--primary-color));
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.home-toc-link,
+		.home-toc-title {
+			transition: none;
+		}
 	}
 </style>

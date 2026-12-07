@@ -1,0 +1,191 @@
+---
+import HomeCtaNav from "@/components/landing/HomeCtaNav.astro";
+import { SECONDARY_LINKS } from "@/config/navigation";
+import { SITE } from "@/config/site";
+---
+
+<section
+	id="colophon"
+	class="home-colophon"
+	aria-labelledby="home-manifesto-heading"
+>
+	<div class="home-colophon-inner">
+		<div class="home-colophon-grid">
+			<div class="home-colophon-note">
+				<p class="home-colophon-kicker">04 / EDITOR&apos;S NOTE</p>
+				<h2 id="home-manifesto-heading" class="home-manifesto-heading">
+					入口として
+				</h2>
+				<p class="home-manifesto-lede">{SITE.tagline}</p>
+				<p class="home-manifesto-body">
+					代表作の一覧は Works に、近況は Blog に置く。About と Contact
+					から、仕事の背景と連絡先へ進める。
+				</p>
+			</div>
+
+			<div class="home-colophon-index">
+				<h2 id="home-cta-heading" class="home-cta-heading">次に進む</h2>
+				<HomeCtaNav labelledBy="home-cta-heading" />
+
+				<div class="home-backpages">
+					<p class="home-backpages-label">BACK PAGES</p>
+					<ul class="home-backpages-list">
+						{
+							SECONDARY_LINKS.map((link) => (
+								<li>
+									<a href={link.href} class="home-backpage-link">
+										{link.text}
+									</a>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<style>
+	.home-colophon {
+		background: var(--home-paper-tint, var(--bg-secondary));
+		color: var(--home-ink, var(--text-primary));
+		border-top: 1px solid var(--home-rule, var(--border-color));
+		padding-block: 4rem 4.5rem;
+		scroll-margin-top: calc(var(--header-height) + 1rem);
+	}
+
+	.home-colophon-inner {
+		max-width: 76rem;
+		margin-inline: auto;
+		padding-inline: 1.5rem;
+	}
+
+	.home-colophon-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 3rem;
+		align-items: start;
+	}
+
+	@media (min-width: 960px) {
+		.home-colophon-grid {
+			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+			gap: 0;
+		}
+	}
+
+	.home-colophon-note {
+		min-width: 0;
+	}
+
+	@media (min-width: 960px) {
+		.home-colophon-note {
+			padding-right: 3rem;
+		}
+	}
+
+	.home-colophon-kicker {
+		margin: 0 0 0.5rem;
+		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.16em;
+		color: var(--home-primary, var(--primary-color));
+	}
+
+	.home-manifesto-heading {
+		margin: 0 0 1.25rem;
+		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
+		font-size: clamp(1.375rem, 2.4vw, 1.75rem);
+		font-weight: 700;
+		line-height: 1.35;
+		color: var(--home-ink, var(--text-primary));
+	}
+
+	.home-manifesto-lede {
+		margin: 0 0 1rem;
+		max-width: 34rem;
+		font-size: 1.0625rem;
+		line-height: 1.85;
+		color: var(--home-ink, var(--text-primary));
+	}
+
+	.home-manifesto-body {
+		margin: 0;
+		max-width: 34rem;
+		font-size: 0.9375rem;
+		line-height: 1.9;
+		color: var(--home-ink-soft, var(--text-secondary));
+	}
+
+	.home-colophon-index {
+		min-width: 0;
+		padding-top: 2rem;
+		border-top: 1px solid var(--home-rule, var(--border-color));
+	}
+
+	@media (min-width: 960px) {
+		.home-colophon-index {
+			padding-top: 0;
+			padding-left: 3rem;
+			border-top: none;
+			border-left: 1px solid var(--home-rule, var(--border-color));
+		}
+	}
+
+	.home-cta-heading {
+		margin: 0 0 1rem;
+		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.16em;
+		color: var(--home-ink-muted, var(--text-muted));
+	}
+
+	.home-backpages {
+		margin-top: 2.25rem;
+		padding-top: 1.5rem;
+		border-top: 1px solid var(--home-rule, var(--border-color));
+	}
+
+	.home-backpages-label {
+		margin: 0 0 0.75rem;
+		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.14em;
+		color: var(--home-ink-muted, var(--text-muted));
+	}
+
+	.home-backpages-list {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem 1.25rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.home-backpage-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.25rem;
+		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+		font-size: 0.875rem;
+		text-decoration: none;
+		color: var(--home-ink-soft, var(--text-secondary));
+		transition: color 0.2s ease;
+	}
+
+	.home-backpage-link:hover,
+	.home-backpage-link:focus-visible {
+		color: var(--home-primary, var(--primary-color));
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.home-backpage-link {
+			transition: none;
+		}
+	}
+</style>
