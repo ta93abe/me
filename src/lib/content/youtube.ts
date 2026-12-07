@@ -1,4 +1,12 @@
 import {
+	escapeHtml,
+	httpsUrl,
+	isRecord,
+	nonEmpty,
+	readJson,
+	safeHttpHref,
+} from "./embed-utils.ts";
+import {
 	isYoutubeId,
 	parseYoutubeRef,
 	youtubeThumbnailUrl,
@@ -19,43 +27,9 @@ export type YoutubeEmbedData = {
 	thumbnailUrl: string;
 };
 
-export type YoutubeFetcher = (id: string) => Promise<YoutubeEmbedData | null>;
-
 export type YoutubeFetchOptions = {
 	fetch?: typeof fetch;
 };
-
-function escapeHtml(value: string): string {
-	return value
-		.replaceAll("&", "&amp;")
-		.replaceAll("<", "&lt;")
-		.replaceAll(">", "&gt;")
-		.replaceAll('"', "&quot;")
-		.replaceAll("'", "&#39;");
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null;
-}
-
-function nonEmpty(value: unknown): string | undefined {
-	return typeof value === "string" && value.length > 0 ? value : undefined;
-}
-
-function httpsUrl(value: unknown): string | undefined {
-	if (typeof value !== "string") {
-		return undefined;
-	}
-	try {
-		const url = new URL(value);
-		if (url.protocol !== "https:") {
-			return undefined;
-		}
-		return url.href;
-	} catch {
-		return undefined;
-	}
-}
 
 function playSvg(): string {
 	return `<svg class="youtube-embed-play-icon" viewBox="0 0 68 48" width="68" height="48" aria-hidden="true"><path class="youtube-embed-play-bg" d="${PLAY_BG_PATH}" fill="#f00"/><path fill="#fff" d="M45 24 27 14v20z"/></svg>`;
@@ -102,8 +76,13 @@ function lazyYoutubeFigure(
 export function youtubeFallbackHtml(href: string): string {
 	const parsed = parseYoutubeRef(href);
 	if (!parsed) {
-		const display = href.replace(/^https:\/\//, "");
-		return `<figure class="youtube-embed youtube-embed-fallback"><a class="youtube-embed-card" href="${escapeHtml(href)}" rel="noopener noreferrer" target="_blank"><span class="youtube-embed-copy"><span class="youtube-embed-title">YouTubeで動画を見る</span><span class="youtube-embed-byline"><span class="youtube-embed-url">${escapeHtml(display)}</span></span></span></a></figure>\n`;
+		const safeHref = safeHttpHref(href);
+		const display = (safeHref ?? href).replace(/^https:\/\//, "");
+		const copy = `<span class="youtube-embed-copy"><span class="youtube-embed-title">YouTubeで動画を見る</span><span class="youtube-embed-byline"><span class="youtube-embed-url">${escapeHtml(display)}</span></span></span>`;
+		if (!safeHref) {
+			return `<figure class="youtube-embed youtube-embed-fallback"><span class="youtube-embed-card">${copy}</span></figure>\n`;
+		}
+		return `<figure class="youtube-embed youtube-embed-fallback"><a class="youtube-embed-card" href="${escapeHtml(safeHref)}" rel="noopener noreferrer" target="_blank">${copy}</a></figure>\n`;
 	}
 	return lazyYoutubeFigure(
 		href,
@@ -139,24 +118,6 @@ function oembedRequestUrl(id: string): string {
 	return url.toString();
 }
 
-async function readJson(
-	fetchImpl: typeof fetch,
-	url: string,
-): Promise<unknown> {
-	const response = await fetchImpl(url, {
-		headers: { accept: "application/json" },
-		signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-	});
-	if (!response.ok) {
-		return null;
-	}
-	const contentType = response.headers.get("content-type") ?? "";
-	if (!contentType.includes("json")) {
-		return null;
-	}
-	return response.json();
-}
-
 function fromOembed(id: string, data: unknown): YoutubeEmbedData | null {
 	if (!isRecord(data)) {
 		return null;
@@ -184,7 +145,10 @@ export async function fetchYoutubeEmbed(
 	}
 	const fetchImpl = options.fetch ?? fetch;
 	try {
-		return fromOembed(id, await readJson(fetchImpl, oembedRequestUrl(id)));
+		return fromOembed(
+			id,
+			await readJson(fetchImpl, oembedRequestUrl(id), FETCH_TIMEOUT_MS),
+		);
 	} catch {
 		return null;
 	}

@@ -70,10 +70,11 @@ function ogImageMimeType(pathname: string): string {
 	return "image/png";
 }
 
+const siteBase = Astro.site ?? SITE.url;
 const canonicalURL = canonicalOverride
-	? canonicalPageUrl(String(canonicalOverride), Astro.site ?? SITE.url)
-	: canonicalPageUrl(Astro.url.pathname, Astro.site ?? SITE.url);
-const ogImageURL = new URL(ogImage, Astro.site);
+	? canonicalPageUrl(String(canonicalOverride), siteBase)
+	: canonicalPageUrl(Astro.url.pathname, siteBase);
+const ogImageURL = new URL(ogImage, siteBase);
 const resolvedOgImageType = ogImageType ?? ogImageMimeType(ogImageURL.pathname);
 const robotsContent = noindex
 	? robotsFollow
@@ -89,7 +90,7 @@ const profileUrls = includeSiteSchema ? await getProfileUrls() : [];
 <html lang="ja" data-deferred-fonts={deferredFontsHref}>
 	<head>
 		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" type="image/png" sizes="48x48" href="/favicon.png" />
 		<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 		<meta name="generator" content={Astro.generator} />
@@ -171,11 +172,19 @@ const profileUrls = includeSiteSchema ? await getProfileUrls() : [];
 		data-theme={homeTheme ? "home" : undefined}
 	>
 		<!-- スキップリンク -->
-		<a href="#main-content" class="skip-link font-sans">
-			コンテンツにスキップ
-		</a>
+		{
+			!noHeader && (
+				<a href="#main-content" class="skip-link font-sans">
+					コンテンツにスキップ
+				</a>
+			)
+		}
 		{!noHeader && <Header />}
-		<div id="main-content" class:list={[{ "main-flush": flushTop }]}>
+		<div
+			id="main-content"
+			tabindex="-1"
+			class:list={[{ "main-flush": flushTop }]}
+		>
 			<slot />
 		</div>
 		{!noFooter && <Footer docked={lockViewport} />}
@@ -200,7 +209,7 @@ const profileUrls = includeSiteSchema ? await getProfileUrls() : [];
 
 	/* スキップリンク */
 	.skip-link {
-		position: absolute;
+		position: fixed;
 		top: -100%;
 		left: 50%;
 		transform: translateX(-50%);
@@ -210,7 +219,7 @@ const profileUrls = includeSiteSchema ? await getProfileUrls() : [];
 		font-weight: 600;
 		border-radius: 0 0 0.5rem 0.5rem;
 		text-decoration: none;
-		z-index: 50;
+		z-index: 60;
 		transition: top 0.2s ease-out;
 	}
 

@@ -84,6 +84,13 @@ test.describe("Accessibility (TA-2174)", () => {
 			await expect(identity).not.toHaveAttribute("inert");
 			await expect(identity).not.toHaveAttribute("aria-hidden");
 
+			await page.context().route("https://x.com/**", (route) =>
+				route.fulfill({
+					status: 200,
+					contentType: "text/html",
+					body: "<!doctype html><title>X</title>",
+				}),
+			);
 			const popupPromise = page.waitForEvent("popup");
 			await identity.click();
 			const popup = await popupPromise;

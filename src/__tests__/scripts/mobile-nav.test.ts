@@ -121,10 +121,12 @@ describe("enhanceMobileNav", () => {
 		expect(dialog.open).toBe(true);
 
 		matchesDesktop = true;
+		const focusSpy = vi.spyOn(openButton, "focus");
 		listeners.get("change")?.(new Event("change"));
 
 		expect(dialog.open).toBe(false);
 		expect(header.hasAttribute("data-menu-open")).toBe(false);
+		expect(focusSpy).not.toHaveBeenCalled();
 	});
 
 	it("is a no-op when enhanceMobileNav runs twice", () => {

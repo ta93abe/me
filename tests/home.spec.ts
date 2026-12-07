@@ -156,22 +156,26 @@ test.describe("Home", () => {
 		},
 		async ({ browser }) => {
 			const context = await browser.newContext({ javaScriptEnabled: false });
-			const page = await context.newPage();
-			await page.goto("/");
+			try {
+				const page = await context.newPage();
+				await page.goto("/");
 
-			await expect(
-				page.getByRole("heading", { level: 1, name: "Takumi Abe" }),
-			).toBeVisible();
-			await expect(page.locator(".home-hero-tagline")).toHaveText(HOME_TAGLINE);
+				await expect(
+					page.getByRole("heading", { level: 1, name: "Takumi Abe" }),
+				).toBeVisible();
+				await expect(page.locator(".home-hero-tagline")).toHaveText(
+					HOME_TAGLINE,
+				);
 
-			const ctas = page
-				.locator("section#hero")
-				.getByRole("navigation", { name: "主なページ" });
-			for (const name of HOME_CTA_NAMES) {
-				await expect(ctas.getByRole("link", { name })).toBeVisible();
+				const ctas = page
+					.locator("section#hero")
+					.getByRole("navigation", { name: "主なページ" });
+				for (const name of HOME_CTA_NAMES) {
+					await expect(ctas.getByRole("link", { name })).toBeVisible();
+				}
+			} finally {
+				await context.close();
 			}
-
-			await context.close();
 		},
 	);
 

@@ -26,7 +26,6 @@ function loadWidgets(): Promise<TwitterWidgets> {
 		const script = document.createElement("script");
 		script.src = TWEET_WIDGETS_SRC;
 		script.async = true;
-		script.charset = "utf-8";
 		script.addEventListener("load", () =>
 			window.twttr?.widgets
 				? resolve(window.twttr)

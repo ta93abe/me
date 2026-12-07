@@ -31,12 +31,17 @@ const SLIDE_SHIKI_LANGS = [
 let highlighterPromise: ReturnType<typeof createHighlighter> | undefined;
 
 function highlighter() {
-	highlighterPromise ??= createHighlighter({
-		themes: ["min-dark", "min-light"],
-		langs: [...SLIDE_SHIKI_LANGS],
-		// Cloudflare / workerd は Oniguruma の WASM を instantiate できない
-		engine: createJavaScriptRegexEngine(),
-	});
+	if (!highlighterPromise) {
+		highlighterPromise = createHighlighter({
+			themes: ["min-dark", "min-light"],
+			langs: [...SLIDE_SHIKI_LANGS],
+			// Cloudflare / workerd は Oniguruma の WASM を instantiate できない
+			engine: createJavaScriptRegexEngine(),
+		}).catch((error) => {
+			highlighterPromise = undefined;
+			throw error;
+		});
+	}
 	return highlighterPromise;
 }
 

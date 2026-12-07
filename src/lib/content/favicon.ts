@@ -96,9 +96,8 @@ function pageOrigin(
 		}
 	}
 	const host = normalizeFaviconDomain(domain);
-	return host
-		? publicHttpsHref(`https://${host}`)?.replace(/\/$/, "")
-		: undefined;
+	const candidate = host ? publicHttpsHref(`https://${host}`) : undefined;
+	return candidate ? new URL(candidate).origin : undefined;
 }
 
 function mimeFromBytes(bytes: Uint8Array): RasterFaviconMime | undefined {

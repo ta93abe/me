@@ -1,6 +1,4 @@
-const SITE_URL = "https://ta93abe.com";
-const SITE_HOST = "ta93abe.com";
-const SITE_TITLE = "Takumi Abe / ta93abe";
+import { SITE_HOST, SITE_TITLE, SITE_URL } from "../site-constants.ts";
 
 export const HOST_DID = `did:web:${SITE_HOST}`;
 export const DID_WEB_PATH = "/.well-known/did.json";

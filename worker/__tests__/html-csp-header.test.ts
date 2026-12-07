@@ -31,6 +31,11 @@ describe("extractCspFromHtml", () => {
 	it("returns null when the document has no CSP meta", () => {
 		expect(extractCspFromHtml("<html><head></head></html>")).toBeNull();
 	});
+
+	it("ignores commented-out CSP meta tags, handles uppercase </HEAD>, and strips newlines", () => {
+		const html = `<html><head><!-- <meta http-equiv="content-security-policy" content="default-src 'none'"> --><meta http-equiv="content-security-policy" content="default-src &#x27;self&#x27;;\nimg-src https:"></HEAD><body>ok</body></html>`;
+		expect(extractCspFromHtml(html)).toBe("default-src 'self'; img-src https:");
+	});
 });
 
 describe("promoteHtmlCspHeader", () => {
@@ -86,5 +91,15 @@ describe("promoteHtmlCspHeader", () => {
 	it("cannot recover CSP from an empty HEAD body", async () => {
 		const promoted = await promoteHtmlCspHeader(htmlResponse(""));
 		expect(promoted.headers.get("Content-Security-Policy")).toBeNull();
+	});
+
+	it("streams large bodies beyond the head scan limit without truncating", async () => {
+		const largeBody = "a".repeat(150_000);
+		const fullHtml = `<!doctype html><html><head><meta http-equiv="content-security-policy" content="default-src 'self'"></head><body>${largeBody}</body></html>`;
+		const promoted = await promoteHtmlCspHeader(htmlResponse(fullHtml));
+		expect(promoted.headers.get("Content-Security-Policy")).toBe(
+			"default-src 'self'",
+		);
+		expect(await promoted.text()).toBe(fullHtml);
 	});
 });

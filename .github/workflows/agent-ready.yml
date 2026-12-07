@@ -31,19 +31,22 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   scan:
     name: isitagentready scan
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      summary: ${{ steps.export-summary.outputs.summary }}
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version: 22
+          node-version: lts/*
           # package.json の packageManager=pnpm を見にいかない（この job は node だけ使う）
           package-manager-cache: false
 
@@ -54,6 +57,23 @@ jobs:
           AGENT_READY_GATE_REGRESSIONS: "1"
         run: node scripts/agent-ready/scan.mjs
 
+      - name: Export summary for PR comment
+        id: export-summary
+        if: >
+          !cancelled() &&
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          if [ -f agent-ready-results/summary.md ]; then
+            delimiter="AGENT_READY_EOF_$(openssl rand -hex 8)"
+            {
+              echo "summary<<${delimiter}"
+              cat agent-ready-results/summary.md
+              echo ""
+              echo "${delimiter}"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Upload scan artifacts
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7.0.2
@@ -62,21 +82,31 @@ jobs:
           path: agent-ready-results/
           retention-days: 30
 
+  comment:
+    name: Comment scan summary on PR
+    needs: scan
+    if: >
+      always() &&
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      needs.scan.outputs.summary != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
       - name: Comment summary on PR
-        if: >
-          !cancelled() &&
-          github.event_name == 'pull_request' &&
-          github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/github-script@v9.0.0
+        env:
+          SUMMARY_BODY: ${{ needs.scan.outputs.summary }}
         with:
           script: |
-            const fs = require("node:fs");
-            const summaryPath = "agent-ready-results/summary.md";
-            if (!fs.existsSync(summaryPath)) {
-              core.warning("summary.md がないため PR コメントをスキップします");
+            const body = process.env.SUMMARY_BODY ?? "";
+            if (!body.trim()) {
+              core.warning("summary.md が空のため PR コメントをスキップします");
               return;
             }
-            const body = fs.readFileSync(summaryPath, "utf8");
             const marker = "<!-- agent-ready-scan -->";
             const comments = await github.paginate(
               github.rest.issues.listComments,

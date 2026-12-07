@@ -4,7 +4,10 @@ import {
 	type WorkflowStep,
 } from "cloudflare:workers";
 
+import { cancelBody } from "../http-utils.ts";
 import {
+	isPdfBytes,
+	isValidPdfJob,
 	PDF_QUICK_ACTION,
 	pdfObjectKey,
 	pdfPublicUrl,
@@ -19,6 +22,9 @@ export class PdfWorkflow extends WorkflowEntrypoint<Env, PdfJob> {
 		event: WorkflowEvent<PdfJob>,
 		step: WorkflowStep,
 	): Promise<{ ok: true; key: string }> {
+		if (!isValidPdfJob(event.payload)) {
+			throw new Error("Invalid PDF workflow payload");
+		}
 		const { slug, origin, version } = event.payload;
 		const key = pdfObjectKey(slug);
 		const stagingKey = pdfStagingKey(slug, version);
@@ -39,9 +45,14 @@ export class PdfWorkflow extends WorkflowEntrypoint<Env, PdfJob> {
 					url: printDeckUrl(origin, slug),
 				});
 				if (!response.ok) {
+					await cancelBody(response);
 					throw new Error(`Browser Run pdf failed: ${response.status}`);
 				}
-				await this.env.CONTENT.put(stagingKey, await response.arrayBuffer(), {
+				const bytes = await response.arrayBuffer();
+				if (!isPdfBytes(bytes)) {
+					throw new Error("Browser Run returned non-PDF payload");
+				}
+				await this.env.CONTENT.put(stagingKey, bytes, {
 					httpMetadata: { contentType: "application/pdf" },
 					customMetadata: { version, slug },
 				});
