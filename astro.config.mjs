@@ -159,8 +159,8 @@ export default defineConfig({
 	// Astro 7.1: ハッシュベース CSP + style-src-attr / script-src-elem
 	// strict-dynamic は 'self' を無効化するため使わない（/_astro/*.js がブロックされる）。
 	// is:inline スクリプトはハッシュ対象外なので、クライアント script は bundled にする。
-	// style-src-attr の unsafe-inline は Tweet の --tweet-scale など style 属性用。
-	// style-src-elem に unsafe-inline は足さない。実行時の <style> は静的 CSS に置く。
+	// style-src-attr の unsafe-inline は Tweet の --tweet-scale など style 属性用（TA-1483）。
+	// 要素向け style directive には足さない。実行時の <style> は静的 CSS に置く。
 	security: {
 		csp: {
 			algorithm: "SHA-256",
