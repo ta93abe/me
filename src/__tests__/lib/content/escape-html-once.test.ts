@@ -9,17 +9,17 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const SCAN_ROOTS = ["src", "worker"];
 
 const DEFINITION =
-	/(?:function\s+escapeHtml\b|(?:const|let|var)\s+escapeHtml\s*=)/;
+	/(?:function\s+escapeHtml\b|(?:const|let|var)\s+escapeHtml\b)/;
 
-function listTypeScript(dir: string): string[] {
+function listSources(dir: string): string[] {
 	const files: string[] = [];
 	for (const entry of readdirSync(dir, { withFileTypes: true })) {
 		const fullPath = join(dir, entry.name);
 		if (entry.isDirectory()) {
-			files.push(...listTypeScript(fullPath));
+			files.push(...listSources(fullPath));
 			continue;
 		}
-		if (/\.(?:ts|tsx|mjs|js)$/.test(entry.name)) {
+		if (/\.(?:ts|tsx|mjs|cjs|js|astro)$/.test(entry.name)) {
 			files.push(fullPath);
 		}
 	}
@@ -30,7 +30,7 @@ describe("escapeHtml", () => {
 	it("is defined once, in embed-utils", () => {
 		const definitions: string[] = [];
 		for (const scanRoot of SCAN_ROOTS) {
-			for (const file of listTypeScript(join(root, scanRoot))) {
+			for (const file of listSources(join(root, scanRoot))) {
 				const source = readFileSync(file, "utf8");
 				if (DEFINITION.test(source)) {
 					definitions.push(relative(root, file).replaceAll("\\", "/"));
