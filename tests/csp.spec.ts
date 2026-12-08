@@ -50,13 +50,6 @@ async function gotoAndCollectCspViolations(
 			.catch(() => undefined);
 	}
 
-	if (path === "/") {
-		await page
-			.locator("[data-hero-shader] canvas")
-			.waitFor({ state: "attached", timeout: 5_000 })
-			.catch(() => undefined);
-	}
-
 	const violations = await page.evaluate(() => {
 		return (
 			(window as Window & { collectedCspViolations?: CspViolation[] })

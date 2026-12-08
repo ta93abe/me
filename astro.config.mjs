@@ -159,9 +159,8 @@ export default defineConfig({
 	// Astro 7.1: ハッシュベース CSP + style-src-attr / script-src-elem
 	// strict-dynamic は 'self' を無効化するため使わない（/_astro/*.js がブロックされる）。
 	// is:inline スクリプトはハッシュ対象外なので、クライアント script は bundled にする。
-	// style-src-attr の unsafe-inline は --delay 等の CSS 変数属性用（Prism 自体は不要）。
-	// 実行時注入の <style>（Paper Shaders / React island）はハッシュを足さず、
-	// 静的 CSS と style[data-paper-shader] の先置きで注入自体を止める（TA-1483）。
+	// style-src-attr の unsafe-inline は Tweet の --tweet-scale など style 属性用。
+	// style-src-elem に unsafe-inline は足さない。実行時の <style> は静的 CSS に置く。
 	security: {
 		csp: {
 			algorithm: "SHA-256",
