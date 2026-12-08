@@ -26,6 +26,8 @@ const HANDLE_SOURCES = new Set([
 	"design.pen",
 ]);
 
+const THIS_TEST = "src/__tests__/config/x-handle.test.ts";
+
 function listFiles(dir: string): string[] {
 	const files: string[] = [];
 	for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -48,8 +50,8 @@ function listFiles(dir: string): string[] {
 
 describe("X handle", () => {
 	it("derives the profile URL from SITE.twitter", () => {
-		expect(SITE.twitter.startsWith("@")).toBe(true);
-		expect(xProfileUrl()).toBe(`https://x.com/${SITE.twitter.slice(1)}`);
+		expect(SITE.twitter).toBe("@ta93abe");
+		expect(xProfileUrl()).toBe("https://x.com/ta93abe");
 		expect(SLIDE_TWITTER_TOKEN).toBe("%%site.twitter%%");
 	});
 
@@ -66,7 +68,7 @@ describe("X handle", () => {
 		const offenders: string[] = [];
 		for (const file of listFiles(root)) {
 			const rel = relative(root, file).replaceAll("\\", "/");
-			if (HANDLE_SOURCES.has(rel)) {
+			if (HANDLE_SOURCES.has(rel) || rel === THIS_TEST) {
 				continue;
 			}
 			const source = readFileSync(file, "utf8");
@@ -77,6 +79,26 @@ describe("X handle", () => {
 		expect(
 			offenders,
 			`X のハンドルは src/config/site.ts の SITE.twitter と xProfileUrl() だけに書く。ページはそれを参照し、スライド本文は ${SLIDE_TWITTER_TOKEN} と書く。`,
+		).toEqual([]);
+	});
+
+	it("rejects the retired underscore spelling everywhere", () => {
+		const retired = ["@ta93abe_", "https://x.com/ta93abe_"];
+		const offenders: string[] = [];
+		const files = [...listFiles(root), join(root, "design.pen")];
+		for (const file of files) {
+			const rel = relative(root, file).replaceAll("\\", "/");
+			if (rel === THIS_TEST) {
+				continue;
+			}
+			const source = readFileSync(file, "utf8");
+			if (retired.some((needle) => source.includes(needle))) {
+				offenders.push(rel);
+			}
+		}
+		expect(
+			offenders,
+			"旧 X ハンドル @ta93abe_ と https://x.com/ta93abe_ は残さない。SITE.twitter は @ta93abe。",
 		).toEqual([]);
 	});
 });
