@@ -1,0 +1,48 @@
+{
+  "cli_version": "0.13.6",
+  "checkpoint_id": "01M9C5GWNFZMEWFMHKJMFS2M7P",
+  "session_id": "01a25844-a746-7388-8a5e-0581a1199f97",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-09T01:08:42.040359Z",
+  "checkpoints_count": 3,
+  "files_touched": [
+    "pnpm-workspace.yaml"
+  ],
+  "agent": "Pi",
+  "model": "gpt-6.1-sol",
+  "turn_id": "c5169127f1af",
+  "checkpoint_transcript_start": 96,
+  "transcript_lines_at_start": 96,
+  "compact_transcript_start": 50,
+  "token_usage": {
+    "input_tokens": 8094,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 1232128,
+    "output_tokens": 1781,
+    "api_call_count": 9
+  },
+  "session_token_usage": {
+    "input_tokens": 140168,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 5392256,
+    "output_tokens": 9331,
+    "api_call_count": 54
+  },
+  "redaction": {
+    "replacements": 5,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 5,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 3
+  }
+}
