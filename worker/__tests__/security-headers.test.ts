@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -6,6 +8,7 @@ import {
 	applyBaselineSecurityHeaders,
 	withBaselineSecurityHeaders,
 } from "../security-headers.ts";
+import { CONTENT_SIGNAL } from "../site-constants.ts";
 
 describe("STRICT_TRANSPORT_SECURITY", () => {
 	it("uses a one-year max-age without preload", () => {
@@ -49,5 +52,43 @@ describe("applyBaselineSecurityHeaders", () => {
 			STRICT_TRANSPORT_SECURITY,
 		);
 		expect(await wrapped.text()).toBe("<html></html>");
+	});
+
+	it("does not stamp default-src 'none' CSP onto 304 Not Modified responses", () => {
+		const wrapped = withBaselineSecurityHeaders(
+			new Response(null, {
+				status: 304,
+				headers: { ETag: '"abc"' },
+			}),
+		);
+		expect(wrapped.status).toBe(304);
+		expect(wrapped.headers.get("Content-Security-Policy")).toBeNull();
+		expect(wrapped.headers.get("Strict-Transport-Security")).toBe(
+			STRICT_TRANSPORT_SECURITY,
+		);
+		expect(wrapped.headers.get("X-Content-Type-Options")).toBe("nosniff");
+	});
+
+	it("stays aligned with public/_headers for non-CSP baseline headers and Content-Signal", () => {
+		const file = readFileSync("public/_headers", "utf8");
+		const parsed = new Map<string, string>();
+		for (const rawLine of file.split("\n")) {
+			const line = rawLine.trim();
+			if (!line || line.startsWith("#") || line === "/*") {
+				continue;
+			}
+			const colon = line.indexOf(":");
+			if (colon > 0) {
+				parsed.set(line.slice(0, colon).trim(), line.slice(colon + 1).trim());
+			}
+		}
+
+		for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+			if (name === "Content-Security-Policy") {
+				continue;
+			}
+			expect(parsed.get(name), `public/_headers ${name}`).toBe(value);
+		}
+		expect(parsed.get("Content-Signal")).toBe(CONTENT_SIGNAL);
 	});
 });

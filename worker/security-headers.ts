@@ -18,8 +18,14 @@ export const SECURITY_HEADERS = {
 } as const;
 
 /** Fill missing baseline headers; keep Astro / `_headers` CSP and other existing values. */
-export function applyBaselineSecurityHeaders(headers: Headers): void {
+export function applyBaselineSecurityHeaders(
+	headers: Headers,
+	options: { skipCsp?: boolean } = {},
+): void {
 	for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+		if (options.skipCsp && name === "Content-Security-Policy") {
+			continue;
+		}
 		if (!headers.has(name)) {
 			headers.set(name, value);
 		}
@@ -28,7 +34,12 @@ export function applyBaselineSecurityHeaders(headers: Headers): void {
 
 export function withBaselineSecurityHeaders(response: Response): Response {
 	const headers = new Headers(response.headers);
-	applyBaselineSecurityHeaders(headers);
+	// 304 Not Modified merges headers into the cached 200 entry (RFC 9110 §15.4.5).
+	// Stamping `default-src 'none'` on a bodiless 304 would overwrite a prerendered
+	// HTML page's Astro hash CSP.
+	applyBaselineSecurityHeaders(headers, {
+		skipCsp: response.status === 304,
+	});
 	return new Response(response.body, {
 		status: response.status,
 		statusText: response.statusText,

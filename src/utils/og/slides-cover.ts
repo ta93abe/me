@@ -1,13 +1,14 @@
 import { SITE } from "../../config/site";
 import {
-	charOgUnit,
-	ellipsizeOgLine,
 	measureOgTitleUnits,
 	OG_PADDING,
-	OG_TITLE_MAX_LINES,
 	OG_WIDTH,
+	wrapOgTitle,
 	type OgCardNode,
 } from "./card";
+
+const DEFAULT_OG_HOSTNAME = new URL(SITE.url).hostname;
+const SLIDES_COVER_TITLE_MAX_WIDTH = OG_WIDTH - OG_PADDING * 2 - 24;
 
 /** Dark deck cover tokens (`src/slides/design-system/tokens.css`). */
 export const SLIDES_COVER_OG_COLORS = {
@@ -38,66 +39,6 @@ export function slidesCoverTitleFontSize(title: string): number {
 	return 80;
 }
 
-function wrapSlidesCoverTitle(title: string, fontSize: number): string {
-	const normalized = title.replace(/\s+/g, " ").trim();
-	if (normalized.length === 0) {
-		return "";
-	}
-
-	const maxUnits = (OG_WIDTH - OG_PADDING * 2 - 24) / fontSize;
-	const chars = [...normalized];
-	const lines: string[] = [];
-	let line = "";
-	let units = 0;
-	let index = 0;
-
-	while (index < chars.length) {
-		const char = chars[index]!;
-		const charUnits = charOgUnit(char);
-
-		if (line.length === 0 && char === " ") {
-			index += 1;
-			continue;
-		}
-
-		if (units + charUnits <= maxUnits) {
-			line += char;
-			units += charUnits;
-			index += 1;
-			continue;
-		}
-
-		if (lines.length === OG_TITLE_MAX_LINES - 1) {
-			lines.push(ellipsizeOgLine(line.length > 0 ? line : char, maxUnits));
-			return lines.join("\n");
-		}
-
-		const space = line.lastIndexOf(" ");
-		if (char !== " " && space > 0) {
-			lines.push(line.slice(0, space));
-			line = line.slice(space + 1);
-			units = measureOgTitleUnits(line);
-			continue;
-		}
-
-		if (line.length === 0) {
-			lines.push(ellipsizeOgLine(char, maxUnits));
-			index += 1;
-			continue;
-		}
-
-		lines.push(line);
-		line = "";
-		units = 0;
-	}
-
-	if (line.length > 0) {
-		lines.push(line);
-	}
-
-	return lines.join("\n");
-}
-
 export function buildSlidesCoverOgElement(
 	options: SlidesCoverOgOptions,
 ): OgCardNode {
@@ -106,12 +47,16 @@ export function buildSlidesCoverOgElement(
 		sublabel,
 		event,
 		siteName = SITE.name,
-		hostname = new URL(SITE.url).hostname,
+		hostname = DEFAULT_OG_HOSTNAME,
 	} = options;
 
 	const colors = SLIDES_COVER_OG_COLORS;
 	const fontSize = slidesCoverTitleFontSize(title);
-	const displayTitle = wrapSlidesCoverTitle(title, fontSize);
+	const displayTitle = wrapOgTitle(
+		title,
+		fontSize,
+		SLIDES_COVER_TITLE_MAX_WIDTH,
+	).join("\n");
 
 	const metaChildren: OgCardNode[] = [];
 	if (event) {
@@ -186,7 +131,7 @@ export function buildSlidesCoverOgElement(
 					`radial-gradient(1152px 504px at 96% -12%, rgba(167, 139, 250, 0.34), transparent 56%)`,
 					`radial-gradient(768px 378px at -8% 108%, rgba(124, 58, 237, 0.22), transparent 52%)`,
 				].join(", "),
-				fontFamily: "Noto Sans JP",
+				fontFamily: "Shippori Mincho JP, Shippori Mincho Latin",
 				position: "relative",
 			},
 			children: [

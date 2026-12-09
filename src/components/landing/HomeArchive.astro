@@ -1,0 +1,249 @@
+---
+import type { FeaturedWork } from "@/lib/content/site-data";
+import type { Talk } from "@/lib/talks/talks";
+
+interface Props {
+	works: readonly FeaturedWork[];
+	talks: readonly Talk[];
+}
+
+const { works, talks } = Astro.props;
+
+function formatJapaneseDate(date: string): string {
+	const [year, month, day] = date.split("-");
+	if (!year || !month || !day) return date;
+	return `${year}年${Number(month)}月${Number(day)}日`;
+}
+---
+
+<section id="archive" class="home-archive" aria-label="制作物と登壇の抜粋">
+	<div class="home-archive-inner">
+		<div class="home-archive-block" aria-labelledby="home-works-heading">
+			<header class="home-chapter-head">
+				<h2 id="home-works-heading" class="home-chapter-title">つくるもの</h2>
+				<a href="/works/" class="home-chapter-more">Works 一覧へ</a>
+			</header>
+
+			<ul class="home-list">
+				{
+					works.map((work) => (
+						<li class="home-list-row">
+							<a
+								href={work.href}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="home-work-link"
+							>
+								<span class="home-work-name">
+									{work.title}
+									<span class="home-external-mark" aria-hidden="true">
+										↗
+									</span>
+								</span>
+								<span class="home-row-excerpt">{work.excerpt}</span>
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+
+		<div
+			id="talks"
+			class="home-archive-block home-archive-block--talks"
+			aria-labelledby="home-talks-heading"
+		>
+			<header class="home-chapter-head">
+				<h2 id="home-talks-heading" class="home-chapter-title">話すこと</h2>
+				<a href="/talks/" class="home-chapter-more">Talks 一覧へ</a>
+			</header>
+
+			<ul class="home-list">
+				{
+					talks.slice(0, 3).map((talk) => (
+						<li class="home-list-row">
+							<a href="/talks/" class="home-talk-link">
+								<time datetime={talk.date} class="home-talk-date">
+									{formatJapaneseDate(talk.date)}
+								</time>
+								<span class="home-talk-body">
+									<span class="home-talk-title">{talk.title}</span>
+									<span class="home-talk-event">{talk.event}</span>
+									<span class="home-row-excerpt">{talk.excerpt}</span>
+								</span>
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+	</div>
+</section>
+
+<style>
+	.home-archive {
+		background: var(--home-paper, var(--bg-primary));
+		color: var(--home-ink, var(--text-primary));
+		padding-bottom: 5.5rem;
+		scroll-margin-top: calc(var(--header-height) + 1rem);
+	}
+
+	@media (min-width: 768px) {
+		.home-archive {
+			padding-bottom: 7rem;
+		}
+	}
+
+	.home-archive-inner {
+		max-width: 60rem;
+		margin-inline: auto;
+		padding-inline: 1.5rem;
+	}
+
+	.home-archive-block {
+		scroll-margin-top: calc(var(--header-height) + 1rem);
+	}
+
+	.home-archive-block--talks {
+		margin-top: 4.5rem;
+	}
+
+	@media (min-width: 768px) {
+		.home-archive-block--talks {
+			margin-top: 6rem;
+		}
+	}
+
+	.home-chapter-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+		padding-top: 2rem;
+		padding-bottom: 1.25rem;
+		border-top: 1px solid var(--home-rule, var(--border-color));
+	}
+
+	.home-chapter-title {
+		margin: 0;
+		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
+		font-size: 0.9375rem;
+		font-weight: 400;
+		letter-spacing: 0.16em;
+		color: var(--home-ink-muted, var(--text-muted));
+	}
+
+	.home-chapter-more {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.5rem;
+		font-size: 0.875rem;
+		text-decoration: none;
+		color: var(--home-ink-muted, var(--text-muted));
+		transition: color 0.2s ease;
+	}
+
+	.home-chapter-more:hover,
+	.home-chapter-more:focus-visible {
+		color: var(--home-primary, var(--primary-color));
+	}
+
+	.home-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--home-rule, var(--border-color));
+	}
+
+	.home-list-row {
+		border-bottom: 1px solid var(--home-rule, var(--border-color));
+	}
+
+	.home-work-link,
+	.home-talk-link {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.35rem 2rem;
+		padding-block: 1.35rem;
+		text-decoration: none;
+		color: inherit;
+	}
+
+	@media (min-width: 640px) {
+		.home-work-link,
+		.home-talk-link {
+			grid-template-columns: 9.5rem minmax(0, 1fr);
+			align-items: baseline;
+		}
+	}
+
+	.home-work-name {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.35rem;
+		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
+		font-size: 1.09375rem;
+		font-weight: 400;
+		line-height: 1.5;
+		letter-spacing: 0.02em;
+		color: var(--home-ink, var(--text-primary));
+		transition: color 0.2s ease;
+	}
+
+	.home-external-mark {
+		font-size: 0.75rem;
+		font-weight: 400;
+		color: var(--home-ink-muted, var(--text-muted));
+	}
+
+	.home-talk-date {
+		font-size: 0.8125rem;
+		letter-spacing: 0.05em;
+		font-variant-numeric: tabular-nums;
+		color: var(--home-ink-muted, var(--text-muted));
+	}
+
+	.home-talk-body {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+		min-width: 0;
+	}
+
+	.home-talk-title {
+		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
+		font-size: 1.09375rem;
+		font-weight: 400;
+		line-height: 1.6;
+		letter-spacing: 0.02em;
+		color: var(--home-ink, var(--text-primary));
+		transition: color 0.2s ease;
+	}
+
+	.home-talk-event {
+		font-size: 0.8125rem;
+		line-height: 1.6;
+		color: var(--home-ink-muted, var(--text-muted));
+	}
+
+	.home-row-excerpt {
+		font-size: 0.90625rem;
+		line-height: 1.85;
+		color: var(--home-ink-soft, var(--text-secondary));
+	}
+
+	.home-work-link:hover .home-work-name,
+	.home-work-link:focus-visible .home-work-name,
+	.home-talk-link:hover .home-talk-title,
+	.home-talk-link:focus-visible .home-talk-title {
+		color: var(--home-primary, var(--primary-color));
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.home-chapter-more,
+		.home-work-name,
+		.home-talk-title {
+			transition: none;
+		}
+	}
+</style>

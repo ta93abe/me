@@ -1,6 +1,17 @@
-const SITE_URL = "https://ta93abe.com";
-const SITE_HOST = "ta93abe.com";
-const SITE_TITLE = "Takumi Abe / ta93abe";
+import {
+	DEFAULT_MAX_JSON_BODY_BYTES,
+	isPlainObject,
+	isValidJsonRpcId,
+	readBoundedJsonBody,
+	type JsonRpcId,
+} from "./http-utils.ts";
+import {
+	CONTENT_SIGNAL,
+	SITE_HOST,
+	SITE_TITLE,
+	SITE_URL,
+} from "./site-constants.ts";
+
 const MCP_SERVER_CARD = `${SITE_URL}/.well-known/mcp/server-card.json`;
 const LLMS_TXT = `${SITE_URL}/llms.txt`;
 
@@ -8,6 +19,11 @@ export const A2A_PATH = "/a2a";
 export const A2A_PROTOCOL_VERSION = "0.3.0";
 export const A2A_PREFERRED_TRANSPORT = "JSONRPC";
 export const A2A_ENDPOINT = `${SITE_URL}${A2A_PATH}`;
+export const A2A_MAX_BODY_BYTES = DEFAULT_MAX_JSON_BODY_BYTES;
+
+const A2A_ALLOW = "POST, OPTIONS";
+const A2A_CORS_ALLOW_HEADERS = "Content-Type";
+const A2A_CORS_MAX_AGE = "86400";
 
 export type AgentInterface = {
 	type?: string;
@@ -49,9 +65,24 @@ export type A2AAgentCard = {
 	skills: AgentSkill[];
 };
 
-type JsonRpcId = string | number | null;
-
 type A2aJsonResponse = (value: unknown, init?: ResponseInit) => Response;
+export type A2aOverviewSource = string | (() => Promise<string>);
+
+function applyA2aCorsHeaders(headers: Headers): void {
+	headers.set("Access-Control-Allow-Origin", "*");
+	headers.set("Access-Control-Allow-Methods", A2A_ALLOW);
+	headers.set("Access-Control-Allow-Headers", A2A_CORS_ALLOW_HEADERS);
+}
+
+function withA2aCors(response: Response): Response {
+	const headers = new Headers(response.headers);
+	applyA2aCorsHeaders(headers);
+	return new Response(response.body, {
+		status: response.status,
+		statusText: response.statusText,
+		headers,
+	});
+}
 
 export function a2aAgentCard(): A2AAgentCard {
 	return {
@@ -137,33 +168,48 @@ function siteOverviewMessage(overview: string) {
 	};
 }
 
+function validateA2aRpcPayload(
+	payload: unknown,
+): { ok: true; id: JsonRpcId; method: string } | { ok: false; id: JsonRpcId } {
+	if (!isPlainObject(payload)) {
+		return { ok: false, id: null };
+	}
+
+	const hasId = Object.hasOwn(payload, "id");
+	if (hasId && !isValidJsonRpcId(payload.id)) {
+		return { ok: false, id: null };
+	}
+	const id: JsonRpcId = hasId ? (payload.id as JsonRpcId) : null;
+
+	if (
+		payload.jsonrpc !== "2.0" ||
+		typeof payload.method !== "string" ||
+		payload.method.length === 0
+	) {
+		return { ok: false, id };
+	}
+
+	return { ok: true, id, method: payload.method };
+}
+
 export function handleA2aRpc(
 	payload: unknown,
 	overview: string,
 ): { status: number; body: unknown } {
-	if (
-		payload === null ||
-		typeof payload !== "object" ||
-		Array.isArray(payload)
-	) {
+	const validated = validateA2aRpcPayload(payload);
+	if (!validated.ok) {
 		return {
 			status: 400,
-			body: jsonRpcError(null, -32600, "Invalid Request"),
+			body: jsonRpcError(validated.id, -32600, "Invalid Request"),
 		};
 	}
 
-	const request = payload as {
-		id?: JsonRpcId;
-		method?: string;
-	};
-	const id = request.id ?? null;
-
-	if (request.method === "message/send") {
+	if (validated.method === "message/send") {
 		return {
 			status: 200,
 			body: {
 				jsonrpc: "2.0",
-				id,
+				id: validated.id,
 				result: siteOverviewMessage(overview),
 			},
 		};
@@ -171,50 +217,107 @@ export function handleA2aRpc(
 
 	return {
 		status: 200,
-		body: jsonRpcError(id, -32601, "Method not found"),
+		body: jsonRpcError(validated.id, -32601, "Method not found"),
 	};
 }
 
 export async function handleA2a(
 	request: Request,
-	overview: string,
+	overviewSource: A2aOverviewSource,
 	jsonResponse: A2aJsonResponse,
 ): Promise<Response> {
-	if (request.method.toUpperCase() !== "POST") {
-		return jsonResponse(
-			{
-				name: `${SITE_HOST} A2A endpoint`,
-				description:
-					"Send JSON-RPC 2.0 POST requests. Supported method: message/send.",
-				url: A2A_ENDPOINT,
-				preferredTransport: A2A_PREFERRED_TRANSPORT,
-			},
-			{
-				status: 405,
-				headers: {
-					Allow: "POST",
+	const method = request.method.toUpperCase();
+	if (method === "OPTIONS") {
+		const headers = new Headers({
+			Allow: A2A_ALLOW,
+			"Access-Control-Max-Age": A2A_CORS_MAX_AGE,
+			"Content-Signal": CONTENT_SIGNAL,
+		});
+		applyA2aCorsHeaders(headers);
+		return new Response(null, { status: 204, headers });
+	}
+
+	if (method !== "POST") {
+		return withA2aCors(
+			jsonResponse(
+				{
+					name: `${SITE_HOST} A2A endpoint`,
+					description:
+						"Send JSON-RPC 2.0 POST requests. Supported method: message/send.",
+					url: A2A_ENDPOINT,
+					preferredTransport: A2A_PREFERRED_TRANSPORT,
 				},
-			},
+				{
+					status: 405,
+					headers: {
+						Allow: A2A_ALLOW,
+						"Cache-Control": "no-store",
+					},
+				},
+			),
 		);
 	}
 
-	let payload: unknown;
-	try {
-		payload = await request.json();
-	} catch {
-		return jsonResponse(
-			{
-				jsonrpc: "2.0",
-				id: null,
-				error: {
-					code: -32700,
-					message: "Parse error",
-				},
-			},
-			{ status: 400 },
+	const parsed = await readBoundedJsonBody(request, A2A_MAX_BODY_BYTES);
+	if (!parsed.ok) {
+		if (parsed.reason === "unsupported_media_type") {
+			return withA2aCors(
+				jsonResponse(jsonRpcError(null, -32600, "Unsupported Media Type"), {
+					status: 415,
+					headers: { "Cache-Control": "no-store" },
+				}),
+			);
+		}
+		if (parsed.reason === "payload_too_large") {
+			return withA2aCors(
+				jsonResponse(jsonRpcError(null, -32600, "Payload Too Large"), {
+					status: 413,
+					headers: { "Cache-Control": "no-store" },
+				}),
+			);
+		}
+		return withA2aCors(
+			jsonResponse(jsonRpcError(null, -32700, "Parse error"), {
+				status: 400,
+				headers: { "Cache-Control": "no-store" },
+			}),
 		);
 	}
 
-	const result = handleA2aRpc(payload, overview);
-	return jsonResponse(result.body, { status: result.status });
+	const validated = validateA2aRpcPayload(parsed.value);
+	if (!validated.ok) {
+		return withA2aCors(
+			jsonResponse(jsonRpcError(validated.id, -32600, "Invalid Request"), {
+				status: 400,
+				headers: { "Cache-Control": "no-store" },
+			}),
+		);
+	}
+
+	if (validated.method === "message/send") {
+		const overview =
+			typeof overviewSource === "function"
+				? await overviewSource()
+				: overviewSource;
+		return withA2aCors(
+			jsonResponse(
+				{
+					jsonrpc: "2.0",
+					id: validated.id,
+					result: siteOverviewMessage(overview),
+				},
+				{
+					status: 200,
+					headers: { "Cache-Control": "no-store" },
+				},
+			),
+		);
+	}
+
+	return withA2aCors(
+		jsonResponse(jsonRpcError(validated.id, -32601, "Method not found"), {
+			status: 200,
+			headers: { "Cache-Control": "no-store" },
+		}),
+	);
 }

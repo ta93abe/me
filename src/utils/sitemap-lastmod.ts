@@ -2,6 +2,8 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { parseFrontmatter } from "@astrojs/markdown-remark";
+
 import { gadgetSlugFromPath } from "../lib/gadgets/gadgets.ts";
 import { withTrailingSlash } from "./canonical.ts";
 
@@ -68,6 +70,14 @@ export type StaticSitemapFilterOptions = {
 	rootDir?: string;
 };
 
+function readMdxFrontmatter(text: string): Record<string, unknown> {
+	try {
+		return parseFrontmatter(text).frontmatter as Record<string, unknown>;
+	} catch {
+		return {};
+	}
+}
+
 /** sitemap-0 用。`/blog/` は sitemap-blog.xml の責務。 */
 export function includeInStaticSitemap(
 	page: string,
@@ -82,26 +92,28 @@ export function includeInStaticSitemap(
 		return false;
 	}
 
+	const rootDir = options.rootDir ?? process.cwd();
 	const gadgetSlug = gadgetSlugFromPath(pathname);
 	if (gadgetSlug) {
-		return isIndexableGadgetFile(options.rootDir ?? process.cwd(), gadgetSlug);
+		return isIndexableGadgetFile(rootDir, gadgetSlug);
 	}
 
 	const slideMatch = pathname.match(/^\/slides\/([^/]+)\/$/);
 	if (slideMatch?.[1]) {
-		return !readUnlistedSlideSlugs(options.rootDir ?? process.cwd()).has(
-			slideMatch[1],
-		);
+		return !isUnlistedSlideSlug(rootDir, slideMatch[1]);
 	}
 
 	return true;
 }
 
-function parseFrontmatterDate(raw: string | undefined): Date | undefined {
-	if (!raw) {
+function parseFrontmatterDate(raw: unknown): Date | undefined {
+	if (raw instanceof Date) {
+		return Number.isNaN(raw.getTime()) ? undefined : raw;
+	}
+	if (typeof raw !== "string") {
 		return undefined;
 	}
-	const value = raw.replace(/^["']|["']$/g, "").trim();
+	const value = raw.trim();
 	if (!value) {
 		return undefined;
 	}
@@ -165,8 +177,9 @@ function tryUnshallowGitRepository(rootDir: string): void {
 function readGitLastmod(
 	relativePaths: string | readonly string[],
 	rootDir: string,
+	shallow: boolean,
 ): Date | undefined {
-	if (isShallowGitRepository(rootDir)) {
+	if (shallow) {
 		return undefined;
 	}
 
@@ -198,21 +211,33 @@ function setLastmod(
 	lastmodByPath.set(pathname, toW3cLastmod(date));
 }
 
-/** `src/content/gadgets/<slug>.mdx` に `indexable: true` があるときだけ sitemap に載せる。 */
+/** `src/content/gadgets/<slug>.mdx` の frontmatter に `indexable: true` があるときだけ sitemap に載せる。 */
 function isIndexableGadgetFile(rootDir: string, slug: string): boolean {
 	try {
 		const text = readFileSync(
 			path.join(rootDir, GADGETS_DIR, `${slug}.mdx`),
 			"utf8",
 		);
-		return /^indexable:\s*true\s*$/m.test(text);
+		return readMdxFrontmatter(text).indexable === true;
 	} catch {
 		return false;
 	}
 }
 
-function isUnlistedFrontmatter(text: string): boolean {
-	return /^unlisted:\s*true\s*$/m.test(text);
+function isUnlistedSlideSlug(rootDir: string, slug: string): boolean {
+	const directPath = path.join(rootDir, SLIDES_DECKS_DIR, `${slug}.mdx`);
+	try {
+		const frontmatter = readMdxFrontmatter(readFileSync(directPath, "utf8"));
+		if (
+			typeof frontmatter.slug === "string" &&
+			frontmatter.slug.trim() === slug
+		) {
+			return frontmatter.unlisted === true;
+		}
+	} catch {
+		// ファイル名と slug が異なるフィクスチャは走査へフォールバック
+	}
+	return readUnlistedSlideSlugs(rootDir).has(slug);
 }
 
 function readUnlistedSlideSlugs(rootDir: string): Set<string> {
@@ -243,15 +268,18 @@ function readSlideDates(
 			continue;
 		}
 		const text = readFileSync(path.join(decksDir, file), "utf8");
-		const slug = text.match(/^slug:\s*(.+)$/m)?.[1]?.trim();
+		const frontmatter = readMdxFrontmatter(text);
+		const slug =
+			typeof frontmatter.slug === "string"
+				? frontmatter.slug.trim()
+				: undefined;
 		const lastmod = parseFrontmatterDate(
-			text.match(/^updated:\s*(.+)$/m)?.[1] ??
-				text.match(/^date:\s*(.+)$/m)?.[1],
+			frontmatter.updated ?? frontmatter.date,
 		);
 		if (!slug || !lastmod) {
 			continue;
 		}
-		const unlisted = isUnlistedFrontmatter(text);
+		const unlisted = frontmatter.unlisted === true;
 		if (unlisted && !options.includeUnlisted) {
 			continue;
 		}
@@ -274,7 +302,8 @@ function readTalkDates(rootDir: string): Date[] {
 			continue;
 		}
 		const text = readFileSync(path.join(talksDir, file), "utf8");
-		const date = parseFrontmatterDate(text.match(/^date:\s*(.+)$/m)?.[1]);
+		const frontmatter = readMdxFrontmatter(text);
+		const date = parseFrontmatterDate(frontmatter.date);
 		if (date) {
 			dates.push(date);
 		}
@@ -320,21 +349,27 @@ export function createStaticSitemapSerializer(
 ): (item: SitemapLastmodItem) => SitemapLastmodItem {
 	const rootDir = options.rootDir ?? process.cwd();
 	tryUnshallowGitRepository(rootDir);
+	const shallow = isShallowGitRepository(rootDir);
 	const lastmodByPath = new Map<string, string>();
 
 	for (const page of STATIC_PAGE_SOURCES) {
 		setLastmod(
 			lastmodByPath,
 			page.pathname,
-			readGitLastmod(page.sources, rootDir),
+			readGitLastmod(page.sources, rootDir, shallow),
 		);
 	}
 
-	setLastmod(lastmodByPath, "/gadgets/", readGitLastmod(GADGETS_DIR, rootDir));
+	setLastmod(
+		lastmodByPath,
+		"/gadgets/",
+		readGitLastmod(GADGETS_DIR, rootDir, shallow),
+	);
 	setLastmod(
 		lastmodByPath,
 		"/talks/",
-		readGitLastmod(TALKS_DIR, rootDir) ?? maxDate(readTalkDates(rootDir)),
+		readGitLastmod(TALKS_DIR, rootDir, shallow) ??
+			maxDate(readTalkDates(rootDir)),
 	);
 
 	const slides = readSlideDates(rootDir);
@@ -343,7 +378,7 @@ export function createStaticSitemapSerializer(
 		"/slides/",
 		maxDate([
 			...slides.map((slide) => slide.lastmod),
-			readGitLastmod(SLIDES_INDEX_SOURCE, rootDir),
+			readGitLastmod(SLIDES_INDEX_SOURCE, rootDir, shallow),
 		]),
 	);
 	for (const slide of slides) {

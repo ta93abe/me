@@ -1,3 +1,5 @@
+import { withHttps } from "./embed-utils.ts";
+
 const TWEET_ID = /^[0-9]{1,40}$/;
 const STATUS_PATH = /\/status\/(\d+)/;
 
@@ -45,11 +47,11 @@ export function parseTweetUrl(raw: string): ParsedTweetUrl | null {
 	};
 }
 
-const BLOCK_END = "(?:[ \\t]*\\n+|$)";
-
-function withHttps(raw: string): string {
-	return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-}
+const ZENN_TWEET = /^@\[tweet\]\(([^)\s]+)\)(?:[ \t]*\n+|$)/;
+const ANGLED_TWEET = /^<(https?:\/\/[^>\s]+)>(?:[ \t]*\n+|$)/i;
+const MD_TWEET = /^\[[^\]]*\]\(([^)\s]+)\)(?:[ \t]*\n+|$)/;
+const BARE_TWEET =
+	/^((?:https?:\/\/)?(?:www\.|mobile\.)?(?:twitter|x)\.com\/[^\s]+)(?:[ \t]*\n+|$)/i;
 
 /**
  * 段落先頭のポスト URL / Markdown リンク / Zenn 記法を 1 ブロックとして取る。
@@ -60,31 +62,22 @@ export function matchStandaloneTweetBlock(
 ): { raw: string; href: string; id: string } | null {
 	const candidates: Array<{ raw: string; href: string }> = [];
 
-	const zenn = new RegExp(`^@\\[tweet\\]\\(([^)\\s]+)\\)${BLOCK_END}`).exec(
-		src,
-	);
+	const zenn = ZENN_TWEET.exec(src);
 	if (zenn?.[1]) {
 		candidates.push({ raw: zenn[0], href: zenn[1] });
 	}
 
-	const angled = new RegExp(`^<(https?:\\/\\/[^>\\s]+)>${BLOCK_END}`, "i").exec(
-		src,
-	);
+	const angled = ANGLED_TWEET.exec(src);
 	if (angled?.[1]) {
 		candidates.push({ raw: angled[0], href: angled[1] });
 	}
 
-	const mdLink = new RegExp(`^\\[[^\\]]*\\]\\(([^)\\s]+)\\)${BLOCK_END}`).exec(
-		src,
-	);
+	const mdLink = MD_TWEET.exec(src);
 	if (mdLink?.[1]) {
 		candidates.push({ raw: mdLink[0], href: mdLink[1] });
 	}
 
-	const bare = new RegExp(
-		`^((?:https?:\\/\\/)?(?:www\\.|mobile\\.)?(?:twitter|x)\\.com\\/[^\\s]+)${BLOCK_END}`,
-		"i",
-	).exec(src);
+	const bare = BARE_TWEET.exec(src);
 	if (bare?.[1]) {
 		candidates.push({ raw: bare[0], href: withHttps(bare[1]) });
 	}
@@ -97,12 +90,4 @@ export function matchStandaloneTweetBlock(
 	}
 
 	return null;
-}
-
-export function tweetBlockStartIndex(src: string): number | undefined {
-	const match =
-		/(?:^|\n)(?:@\[tweet\]\(|<(?:https?:\/\/)?(?:www\.|mobile\.)?(?:twitter|x)\.com|\[[^\]]*\]\((?:https?:\/\/)?(?:www\.|mobile\.)?(?:twitter|x)\.com|(?:https?:\/\/)?(?:www\.|mobile\.)?(?:twitter|x)\.com\/)/i.exec(
-			src,
-		);
-	return match ? match.index : undefined;
 }

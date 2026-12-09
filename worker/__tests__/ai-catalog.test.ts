@@ -35,7 +35,7 @@ describe("ARD capability manifest", () => {
 		expect(DID_WEB_PATH).toBe("/.well-known/did.json");
 	});
 
-	it("lists MCP, A2A, Agent Skills, api-catalog, llms.txt, and auth.md as url-backed entries", () => {
+	it("lists MCP, A2A, Agent Skills, and api-catalog as url-backed entries", () => {
 		const urls = aiCatalog().entries.map((entry) => entry.url);
 
 		expect(urls).toContain(`${SITE_URL}/.well-known/mcp/server-card.json`);
@@ -45,8 +45,36 @@ describe("ARD capability manifest", () => {
 			`${SITE_URL}/.well-known/agent-skills/site-overview/SKILL.md`,
 		);
 		expect(urls).toContain(`${SITE_URL}/.well-known/api-catalog`);
-		expect(urls).toContain(`${SITE_URL}/llms.txt`);
-		expect(urls).toContain(`${SITE_URL}/auth.md`);
+		expect(urls).not.toContain(`${SITE_URL}/llms.txt`);
+		expect(urls).not.toContain(`${SITE_URL}/auth.md`);
+	});
+
+	it("uses ARD standard discovery types, not text/plain or bare text/markdown", () => {
+		const byUrl = Object.fromEntries(
+			aiCatalog().entries.map((entry) => [entry.url, entry.type]),
+		);
+
+		expect(byUrl[`${SITE_URL}/.well-known/mcp/server-card.json`]).toBe(
+			"application/mcp-server-card+json",
+		);
+		expect(byUrl[`${SITE_URL}/.well-known/agent-card.json`]).toBe(
+			"application/a2a-agent-card+json",
+		);
+		expect(byUrl[`${SITE_URL}/.well-known/agent-skills/index.json`]).toBe(
+			"application/agent-skills+json",
+		);
+		expect(
+			byUrl[`${SITE_URL}/.well-known/agent-skills/site-overview/SKILL.md`],
+		).toBe("application/agent-skills+md");
+		expect(byUrl[`${SITE_URL}/.well-known/api-catalog`]).toBe(
+			"application/linkset+json",
+		);
+
+		for (const entry of aiCatalog().entries) {
+			expect(entry.type.startsWith("application/")).toBe(true);
+			expect(entry.type).not.toBe("text/plain");
+			expect(entry.type).not.toBe("text/markdown");
+		}
 	});
 
 	it("gives every entry a domain-anchored URN, type, exclusive url, and 2-5 JP/EN queries", () => {
