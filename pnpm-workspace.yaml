@@ -16,8 +16,8 @@ overrides:
   "@effect/sql-d1": 4.0.0-rc.117
   "@effect/sql-sqlite-do": 4.0.0-rc.117
   "@effect/vitest": 4.0.0-rc.117
-  # alchemy 2.0.0-beta.79 / @alchemy.run/cloudflare-runtime の optional peer が vite 8.3.8 固定。
-  # package.json も同じピンにして Dependabot が 8.4 へ上げないようにする。alchemy を上げるときに ^8.4.1 へ。
+  # このリポジトリの package.json と合わせた固定。Alchemy の peer 制約によるものではない。
+  # Vite の更新は Wrangler の互換性修正と分けて検証する。
   vite: 8.3.8
   browserslist: ">=4.28.7"
   dompurify: ">=3.5.0"
