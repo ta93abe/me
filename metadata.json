@@ -1,0 +1,79 @@
+{
+  "cli_version": "0.13.6",
+  "checkpoint_id": "01M9C56N417PKWXWF7EJG5J6AP",
+  "strategy": "manual-commit",
+  "checkpoints_count": 3,
+  "files_touched": [
+    ".github/workflows/agent-ready.yml",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "astro.config.mjs",
+    "package.json",
+    "pnpm-lock.yaml",
+    "scripts/agent-ready/baseline.json",
+    "scripts/agent-ready/lib.test.ts",
+    "src/__tests__/scripts/home-mount.test.ts",
+    "src/__tests__/scripts/home-scroll.test.ts",
+    "src/__tests__/scripts/split-text.test.ts",
+    "src/__tests__/styles/home-cls.test.ts",
+    "src/__tests__/styles/runtime-inline-styles.test.ts",
+    "src/__tests__/styles/text-muted-contrast.test.ts",
+    "src/components/Header.astro",
+    "src/components/landing/HomeArchive.astro",
+    "src/components/landing/HomeColophon.astro",
+    "src/components/landing/HomeCta.astro",
+    "src/components/landing/HomeCtaNav.astro",
+    "src/components/landing/HomeHero.astro",
+    "src/components/landing/HomeJournal.astro",
+    "src/components/landing/HomeManifesto.astro",
+    "src/components/landing/HomeStage.astro",
+    "src/pages/index.astro",
+    "src/pages/og/default.png.ts",
+    "src/scripts/hero-paper-shader.ts",
+    "src/scripts/home/bloom.ts",
+    "src/scripts/home/mount.ts",
+    "src/scripts/home/prefs.ts",
+    "src/scripts/home/scroll.ts",
+    "src/scripts/home/split-text.ts",
+    "src/styles/fonts-defer.css",
+    "src/styles/fonts.css",
+    "src/styles/global.css",
+    "src/styles/paper-shader-style.ts",
+    "src/styles/paper-shader.css",
+    "src/utils/og/card.ts",
+    "src/utils/og/font.ts",
+    "src/utils/og/generate-og-image.ts",
+    "src/utils/og/slides-cover.ts",
+    "tests/home.spec.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 132074,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 4160128,
+    "output_tokens": 7550,
+    "api_call_count": 45
+  },
+  "redaction": {
+    "replacements": 4,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 4,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
