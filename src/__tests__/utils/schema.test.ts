@@ -67,7 +67,7 @@ describe("generateWebSiteSchema", () => {
 		expect(person.sameAs).toEqual(
 			expect.arrayContaining([
 				"https://github.com/ta93abe",
-				"https://x.com/ta93abe_",
+				"https://x.com/ta93abe",
 				"https://linkedin.com/in/ta93abe",
 			]),
 		);
@@ -104,7 +104,7 @@ describe("generatePersonSchema", () => {
 		expect(schema.sameAs).toEqual(
 			expect.arrayContaining([
 				"https://github.com/ta93abe",
-				"https://x.com/ta93abe_",
+				"https://x.com/ta93abe",
 				"https://linkedin.com/in/ta93abe",
 			]),
 		);
@@ -186,7 +186,8 @@ describe("generateContactPageSchema", () => {
 		expect(schema.mainEntity["@id"]).toBe("https://example.com/about/#person");
 		expect(schema.mainEntity.name).toBe("Takumi Abe");
 		expect(schema.description.length).toBeGreaterThanOrEqual(50);
-		expect(schema.description).toContain("@ta93abe_");
+		expect(schema.description).toMatch(/X（@ta93abe）/);
+		expect(schema.description).not.toContain("@ta93abe_");
 	});
 });
 
@@ -344,7 +345,7 @@ describe("generateBlogPostingSchema", () => {
 		expect(person.sameAs).toEqual(
 			expect.arrayContaining([
 				"https://github.com/ta93abe",
-				"https://x.com/ta93abe_",
+				"https://x.com/ta93abe",
 			]),
 		);
 		expect(posting).not.toHaveProperty("sameAs");

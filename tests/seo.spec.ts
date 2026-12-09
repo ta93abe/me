@@ -165,7 +165,7 @@ test.describe("Sitewide SEO", () => {
 			},
 			{
 				path: "/contact/",
-				needles: ["@ta93abe_", "GitHub"],
+				needles: ["@ta93abe", "GitHub"],
 			},
 			{
 				path: "/slides/",
@@ -197,6 +197,7 @@ test.describe("Sitewide SEO", () => {
 			for (const needle of item.needles) {
 				expect(meta, item.path).toContain(needle);
 			}
+			expect(meta, item.path).not.toContain("@ta93abe_");
 		}
 	});
 
