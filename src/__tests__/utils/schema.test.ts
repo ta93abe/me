@@ -345,7 +345,7 @@ describe("generateBlogPostingSchema", () => {
 		expect(person.sameAs).toEqual(
 			expect.arrayContaining([
 				"https://github.com/ta93abe",
-				"https://x.com/ta93abe_",
+				"https://x.com/ta93abe",
 			]),
 		);
 		expect(posting).not.toHaveProperty("sameAs");
