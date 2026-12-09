@@ -30,11 +30,13 @@ test.describe("Works", () => {
 		}
 	});
 
-	test("stays reachable from the home entrance without listing works there", async ({
+	test("lists featured works at home and keeps the full index reachable", async ({
 		page,
 	}) => {
 		await page.goto("/");
-		await expect(page.getByRole("link", { name: /dbt-jobs/ })).toHaveCount(0);
+		await expect(
+			page.getByRole("link", { name: /dbt-jobs/ }).first(),
+		).toBeVisible();
 
 		await page
 			.getByRole("navigation", { name: "主なページ" })
