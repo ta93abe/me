@@ -91,7 +91,7 @@
 		"lighthouse": "^13.6.0",
 		"oxfmt": "^0.81.0",
 		"oxlint": "^1.94.0",
-		"puppeteer-core": "^25.17.0",
+		"puppeteer-core": "^26.0.0",
 		"rehype-stringify": "^10.0.1",
 		"remark-gfm": "^4.0.1",
 		"remark-mdx": "^3.1.1",
