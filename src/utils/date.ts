@@ -1,5 +1,14 @@
+const DEFAULT_TIME_ZONE = "Asia/Tokyo";
+
+const JST_CALENDAR_DAY = new Intl.DateTimeFormat("ja-JP", {
+	timeZone: DEFAULT_TIME_ZONE,
+	year: "numeric",
+	month: "2-digit",
+	day: "2-digit",
+});
+
 /**
- * 日付を日本語形式でフォーマットする
+ * 日付を日本語形式でフォーマットする（既定タイムゾーンは Asia/Tokyo）。
  */
 export const formatDate = (
 	date: Date | string,
@@ -10,7 +19,10 @@ export const formatDate = (
 	},
 ): string => {
 	const dateObj = typeof date === "string" ? new Date(date) : date;
-	return new Intl.DateTimeFormat("ja-JP", options).format(dateObj);
+	return new Intl.DateTimeFormat("ja-JP", {
+		timeZone: DEFAULT_TIME_ZONE,
+		...options,
+	}).format(dateObj);
 };
 
 /**
@@ -21,13 +33,7 @@ export const toDatetimeAttr = (date: Date | string): string => {
 	return dateObj.toISOString();
 };
 
-const calendarDayInJst = (date: Date): string =>
-	new Intl.DateTimeFormat("ja-JP", {
-		timeZone: "Asia/Tokyo",
-		year: "numeric",
-		month: "2-digit",
-		day: "2-digit",
-	}).format(date);
+const calendarDayInJst = (date: Date): string => JST_CALENDAR_DAY.format(date);
 
 /** 公開日と更新日が同じ暦日（JST）なら更新日は UI に出さない。 */
 export const isSameCalendarDayInJst = (a: Date, b: Date): boolean =>

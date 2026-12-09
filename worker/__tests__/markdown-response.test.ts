@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { htmlHasNoindex } from "../html-robots.ts";
 import {
 	acceptsMarkdown,
 	htmlOriginRequest,
 	MARKDOWN_CONTENT_TYPE,
+	MAX_HTML_BYTES_FOR_MARKDOWN,
 	negotiateHtmlMarkdown,
 	withAcceptVary,
 } from "../markdown-response.ts";
@@ -247,5 +249,86 @@ describe("markdown content negotiation", () => {
 			expect(html?.headers.get("Vary")).toMatch(/Accept/i);
 			expect(await html?.clone().text()).toContain("<h1>About</h1>");
 		}
+	});
+
+	it("respects q=0 and exact media type boundaries in acceptsMarkdown", () => {
+		expect(
+			acceptsMarkdown(
+				new Request("https://ta93abe.com/", {
+					headers: { Accept: "text/markdown;q=0, text/html;q=1" },
+				}),
+			),
+		).toBe(false);
+		expect(
+			acceptsMarkdown(
+				new Request("https://ta93abe.com/", {
+					headers: { Accept: "text/markdown-extra" },
+				}),
+			),
+		).toBe(false);
+		expect(
+			acceptsMarkdown(
+				new Request("https://ta93abe.com/", {
+					headers: { Accept: "text/html, text/markdown;q=0.5" },
+				}),
+			),
+		).toBe(true);
+	});
+
+	it("drops HTML Content-Security-Policy when converting to markdown", async () => {
+		const html = new Response(pages["/about/"], {
+			status: 200,
+			headers: {
+				"Content-Type": "text/html; charset=utf-8",
+				"Content-Security-Policy":
+					"default-src 'self'; script-src 'sha256-abc='",
+			},
+		});
+		const response = await negotiateHtmlMarkdown(
+			markdownRequest("/about/"),
+			html,
+		);
+		expect(response.headers.get("Content-Type")).toBe(MARKDOWN_CONTENT_TYPE);
+		expect(response.headers.get("Content-Security-Policy")).toBeNull();
+	});
+
+	it("falls back to HTML without buffering when Content-Length exceeds the cap", async () => {
+		let cancelled = false;
+		const stream = new ReadableStream<Uint8Array>({
+			start(controller) {
+				controller.enqueue(new TextEncoder().encode("<h1>Huge</h1>"));
+				controller.close();
+			},
+			cancel() {
+				cancelled = true;
+			},
+		});
+		const html = new Response(stream, {
+			status: 200,
+			headers: {
+				"Content-Type": "text/html; charset=utf-8",
+				"Content-Length": String(MAX_HTML_BYTES_FOR_MARKDOWN + 1),
+			},
+		});
+		const response = await negotiateHtmlMarkdown(
+			markdownRequest("/about/"),
+			html,
+		);
+		expect(response.headers.get("Content-Type")).toContain("text/html");
+		expect(cancelled).toBe(false);
+		expect(await response.text()).toBe("<h1>Huge</h1>");
+	});
+
+	it("only scans <head> for robots noindex and ignores body/comments", () => {
+		expect(
+			htmlHasNoindex(
+				`<html><head><!-- <meta name="robots" content="noindex"> --></head><body><meta name="robots" content="noindex"></body></html>`,
+			),
+		).toBe(false);
+		expect(
+			htmlHasNoindex(
+				`<html><head><meta name="robots" content="noindex, follow"></head><body>ok</body></html>`,
+			),
+		).toBe(true);
 	});
 });

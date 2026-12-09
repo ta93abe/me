@@ -50,6 +50,12 @@ sources:
 		expect(text).toContain("resource_type: model");
 		expect(text).not.toContain("```");
 	});
+
+	it("normalizes CRLF line endings before stripping markdown markers", () => {
+		expect(markdownToPlainText("## 見出し\r\n\r\n- *強調*\r\n")).toBe(
+			"見出し\n\n強調",
+		);
+	});
 });
 
 describe("countWords", () => {

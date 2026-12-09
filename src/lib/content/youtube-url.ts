@@ -1,3 +1,5 @@
+import { withHttps } from "./embed-utils.ts";
+
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 
 export type ParsedYoutube = {
@@ -118,14 +120,11 @@ export function parseYoutubeRef(raw: string): ParsedYoutube | null {
 	return parseYoutubeUrl(trimmed);
 }
 
-const BLOCK_END = "(?:[ \\t]*\\n+|$)";
-
-function withHttps(raw: string): string {
-	return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-}
-
-const YOUTUBE_HOST =
-	"(?:www\\.|m\\.|music\\.)?(?:youtube(?:-nocookie)?\\.com|youtu\\.be)";
+const ZENN_YOUTUBE = /^@\[youtube\]\(([^)\s]+)\)(?:[ \t]*\n+|$)/;
+const ANGLED_YOUTUBE = /^<(https?:\/\/[^>\s]+)>(?:[ \t]*\n+|$)/i;
+const MD_YOUTUBE = /^\[[^\]]*\]\(([^)\s]+)\)(?:[ \t]*\n+|$)/;
+const BARE_YOUTUBE =
+	/^((?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube(?:-nocookie)?\.com|youtu\.be)\/[^\s]+)(?:[ \t]*\n+|$)/i;
 
 /**
  * 段落先頭の YouTube URL / Markdown リンク / Zenn 記法を 1 ブロックとして取る。
@@ -136,31 +135,22 @@ export function matchStandaloneYoutubeBlock(
 ): { raw: string; href: string; id: string } | null {
 	const candidates: Array<{ raw: string; href: string }> = [];
 
-	const zenn = new RegExp(`^@\\[youtube\\]\\(([^)\\s]+)\\)${BLOCK_END}`).exec(
-		src,
-	);
+	const zenn = ZENN_YOUTUBE.exec(src);
 	if (zenn?.[1]) {
 		candidates.push({ raw: zenn[0], href: zenn[1] });
 	}
 
-	const angled = new RegExp(`^<(https?:\\/\\/[^>\\s]+)>${BLOCK_END}`, "i").exec(
-		src,
-	);
+	const angled = ANGLED_YOUTUBE.exec(src);
 	if (angled?.[1]) {
 		candidates.push({ raw: angled[0], href: angled[1] });
 	}
 
-	const mdLink = new RegExp(`^\\[[^\\]]*\\]\\(([^)\\s]+)\\)${BLOCK_END}`).exec(
-		src,
-	);
+	const mdLink = MD_YOUTUBE.exec(src);
 	if (mdLink?.[1]) {
 		candidates.push({ raw: mdLink[0], href: mdLink[1] });
 	}
 
-	const bare = new RegExp(
-		`^((?:https?:\\/\\/)?${YOUTUBE_HOST}\\/[^\\s]+)${BLOCK_END}`,
-		"i",
-	).exec(src);
+	const bare = BARE_YOUTUBE.exec(src);
 	if (bare?.[1]) {
 		candidates.push({ raw: bare[0], href: withHttps(bare[1]) });
 	}
@@ -173,12 +163,4 @@ export function matchStandaloneYoutubeBlock(
 	}
 
 	return null;
-}
-
-export function youtubeBlockStartIndex(src: string): number | undefined {
-	const match = new RegExp(
-		`(?:^|\\n)(?:@\\[youtube\\]\\(|<(?:https?:\\/\\/)?${YOUTUBE_HOST}|\\[[^\\]]*\\]\\((?:https?:\\/\\/)?${YOUTUBE_HOST}|(?:https?:\\/\\/)?${YOUTUBE_HOST}\\/)`,
-		"i",
-	).exec(src);
-	return match ? match.index : undefined;
 }

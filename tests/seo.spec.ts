@@ -18,7 +18,6 @@ const AGENT_DISCOVERY_SNIPPETS = [
 	'rel="service-desc" href="https://ta93abe.com/.well-known/mcp/server-card.json" type="application/json"',
 	'rel="describedby" href="https://ta93abe.com/.well-known/agent-skills/index.json" type="application/json"',
 	'rel="describedby" href="https://ta93abe.com/.well-known/agent-card.json" type="application/json"',
-	'rel="describedby" href="https://ta93abe.com/auth.md" type="text/markdown"',
 	'rel="alternate" href="https://ta93abe.com/rss.xml" type="application/rss+xml"',
 ] as const;
 
@@ -31,6 +30,10 @@ test.describe("Sitewide SEO", () => {
 			for (const snippet of AGENT_DISCOVERY_SNIPPETS) {
 				expect(html, `${path} missing ${snippet}`).toContain(snippet);
 			}
+			expect(
+				html,
+				`${path} still advertises auth.md as describedby`,
+			).not.toContain('rel="describedby" href="https://ta93abe.com/auth.md"');
 		}
 	});
 

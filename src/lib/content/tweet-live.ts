@@ -5,7 +5,16 @@
 export const TWEET_WIDGETS_ORIGIN = "https://platform.twitter.com";
 export const TWEET_WIDGETS_SRC = `${TWEET_WIDGETS_ORIGIN}/widgets.js`;
 
+const CODE_FENCE = /^[ \t]*(?:```+|~~~+)[\s\S]*?^[ \t]*(?:```+|~~~+)[ \t]*$/gm;
+const INLINE_CODE = /`[^`\n]+`/g;
+const LIVE_TWEET_TAG =
+	/<Tweet\b[^>]*\slive(?:\s*=\s*(?:\{\s*true\s*\}|"true"|'true')|(?=\s|\/?>))/;
+
 /** 記事の MDX に `<Tweet ... live />` があるか（そのページだけ CSP に widgets.js を足す）。 */
 export function hasLiveTweet(mdx: string): boolean {
-	return /<Tweet\b[^>]*\slive(?:\s|=|\/?>)/.test(mdx);
+	const withoutCode = mdx
+		.replace(/\r\n/g, "\n")
+		.replace(CODE_FENCE, "")
+		.replace(INLINE_CODE, "");
+	return LIVE_TWEET_TAG.test(withoutCode);
 }
