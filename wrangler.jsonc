@@ -1,7 +1,10 @@
 {
   "name": "me",
   "main": "worker/index.ts",
-  "compatibility_date": "2026-06-14",
+  // @astrojs/cloudflare 14.4.8 同梱 workerd（miniflare 5.20261110）の上限。
+  // wrangler 4.171.0 の DEFAULT_COMPAT_DATE は 2026-12-01 だが、それ以上だと astro preview が起動しない。
+  "compatibility_date": "2026-11-17",
+  // 2026-08-04 以降は compatibility_date で nodejs_compat が既定になる。明示は冗長だが、opt-out しない意図を残す。
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "directory": "./dist",
