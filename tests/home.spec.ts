@@ -24,7 +24,7 @@ async function expectHeroCtasReachable(page: Page) {
 
 test.describe("Home", () => {
 	test(
-		"shows the scroll-story hero with name, tagline, and CTAs",
+		"shows the editorial magazine cover with name, tagline, CTAs, and curated spreads",
 		{
 			tag: "@smoke",
 		},
@@ -68,16 +68,16 @@ test.describe("Home", () => {
 				0,
 			);
 
-			await expect(page.getByRole("heading", { name: "代表作" })).toHaveCount(
-				0,
-			);
-			await expect(page.getByRole("link", { name: /dbt-jobs/ })).toHaveCount(0);
-			await expect(page.locator("[data-hero-shader]")).toHaveCount(1);
-			await expect(page.locator("[data-hero-shader]")).toHaveAttribute(
-				"aria-hidden",
-				"true",
-			);
-			await expect(page.locator(".home-stage")).toBeAttached();
+			await expect(page.locator("[data-hero-shader]")).toHaveCount(0);
+			await expect(
+				page.getByRole("heading", { name: "最新の記事" }),
+			).toBeVisible();
+			await expect(
+				page.getByRole("heading", { name: "つくるもの" }),
+			).toBeVisible();
+			await expect(
+				page.getByRole("heading", { name: "話すこと" }),
+			).toBeVisible();
 			await expect(
 				page.getByRole("heading", { name: "入口として" }),
 			).toBeVisible();
@@ -179,59 +179,32 @@ test.describe("Home", () => {
 		},
 	);
 
-	test("orders scroll-story sections from hero through CTA", async ({
+	test("orders editorial sections from cover through colophon", async ({
 		page,
 	}) => {
 		await page.emulateMedia({ reducedMotion: "reduce" });
 		await page.goto("/");
 
-		// home-stage is wrapped in .home-stage-slot (pin travel reserved in CSS).
 		const order = await page
-			.locator("main.home-scroll")
+			.locator("main.home-editorial")
 			.evaluate((main) =>
-				[
-					...main.querySelectorAll(
-						":scope > section, :scope > .home-stage-slot > section",
-					),
-				].map((section) => section.classList[0] ?? ""),
+				[...main.querySelectorAll(":scope > section")].map(
+					(section) => section.classList[0] ?? "",
+				),
 			);
 
 		expect(order).toEqual([
 			"home-hero",
-			"home-stage",
-			"home-manifesto",
-			"home-cta-section",
+			"home-journal",
+			"home-archive",
+			"home-colophon",
 		]);
-	});
-
-	test("keeps the hero tagline as visible SSR text after motion boots", async ({
-		page,
-	}) => {
-		await page.goto("/");
-
-		const tagline = page.locator(".home-hero-tagline");
-		await expect(tagline).toBeVisible();
-		await expect(tagline).toHaveCSS("opacity", "1");
-		await expect(tagline).toHaveText(HOME_TAGLINE);
-		await expect(tagline).not.toHaveAttribute("data-split");
-		await expect(tagline.locator(".home-split-word")).toHaveCount(0);
-		await expect(tagline.locator(".sr-only")).toHaveCount(0);
-
-		await expect(
-			page.locator(".home-manifesto-heading .home-split-word").first(),
-		).toBeAttached({ timeout: 8_000 });
-
-		await expect(tagline).toHaveText(HOME_TAGLINE);
-		await expect(tagline).toHaveCSS("opacity", "1");
-		await expect(tagline.locator(".home-split-word")).toHaveCount(0);
-		await expect(tagline).not.toHaveAttribute("data-split");
 	});
 
 	test("keeps the intro readable with reduced motion", async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: "reduce" });
 		await page.goto("/");
 
-		await expect(page.locator("[data-hero-shader]")).toBeHidden();
 		await expect(
 			page.getByRole("heading", { level: 1, name: "Takumi Abe" }),
 		).toBeVisible();

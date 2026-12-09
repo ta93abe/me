@@ -131,7 +131,7 @@ export function buildSlidesCoverOgElement(
 					`radial-gradient(1152px 504px at 96% -12%, rgba(167, 139, 250, 0.34), transparent 56%)`,
 					`radial-gradient(768px 378px at -8% 108%, rgba(124, 58, 237, 0.22), transparent 52%)`,
 				].join(", "),
-				fontFamily: "Noto Sans JP",
+				fontFamily: "Shippori Mincho JP, Shippori Mincho Latin",
 				position: "relative",
 			},
 			children: [

@@ -36,48 +36,39 @@
 	--font-display: "Shippori Mincho", "Georgia", serif;
 }
 
-/* Top `/` only — 白地に紫のシェーダー（ADR-0001 の紫のスクロールストーリー） */
+/* Top `/` only — 生成りの書籍用紙と墨インキ、古代紫の差し色 */
 body[data-theme="home"] {
-	--home-paper: #ffffff;
-	--home-ink: #1a1a1a;
-	--home-ink-soft: #555555;
-	/* シェーダーと Manifesto の帯の紫（濃淡はすべて同じ色相） */
-	--home-bloom: #7c3aed;
-	--home-bloom-hot: #a855f7;
-	--home-field: #6b21a8;
-	--home-dither: #5b21b6;
-	--home-primary: #6b4c9a;
+	--home-paper: #f5f1e8;
+	--home-paper-elevated: #faf7f0;
+	--home-paper-tint: #ece6da;
+	--home-rule: #d8d0c2;
+	--home-rule-strong: #2c2822;
+	--home-ink: #24211c;
+	--home-ink-soft: #544e45;
+	--home-ink-muted: #665f55;
+	--home-primary: #6b4358;
+	--home-primary-hover: #4f2f40;
 
 	--bg-primary: var(--home-paper);
 	--text-primary: var(--home-ink);
 	--text-secondary: var(--home-ink-soft);
 	--link-color: var(--home-primary);
-	--link-hover-color: var(--home-field);
+	--link-hover-color: var(--home-primary-hover);
 	--primary-color: var(--home-primary);
-	--primary-hover: var(--home-field);
+	--primary-hover: var(--home-primary-hover);
 }
 
-html:has(body[data-theme="home"]) {
-	scroll-behavior: auto;
+body[data-theme="home"]:not(.lock-viewport)::before {
+	opacity: 0.14;
 }
 
-html.lenis,
-html.lenis body {
-	height: auto;
+body[data-theme="home"]:not(.lock-viewport)::after {
+	opacity: 0.06;
 }
 
-html.lenis.lenis-smooth body {
-	scroll-behavior: auto !important;
-}
-
-.home-split-word {
-	will-change: transform, opacity;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.home-split-word {
-		will-change: auto;
-	}
+body[data-theme="home"] footer {
+	border-top: 1px solid var(--home-rule);
+	background-color: var(--home-paper);
 }
 
 /* Base */

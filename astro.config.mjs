@@ -180,19 +180,6 @@ export default defineConfig({
 			],
 			styleDirective: {
 				resources: cspStyleResources,
-				// Paper Shaders が注入する固定 CSS。先置きで注入は止めるが、
-				// ライブラリ更新漏れ時のフォールバック（TA-1483）。
-				hashes: [
-					{
-						hash: "sha256-bcX2M6hOeEgeI9Ttj3KtXWZuoRsKenyQAlXswSnLakA=",
-						kind: "element",
-					},
-					// 先置きの空 <style data-paper-shader>。Astro 7.4.12 以降は空タグのハッシュを自動で出さない。
-					{
-						hash: "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
-						kind: "element",
-					},
-				],
 			},
 			scriptDirective: {
 				resources: cspScriptResources,
