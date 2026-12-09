@@ -31,6 +31,14 @@ async function loadBudgets() {
 	return JSON.parse(raw);
 }
 
+function pathnameToSlug(pathname) {
+	return pathname.replace(/^\/+|\/+$/g, "").replaceAll("/", "_") || "home";
+}
+
+function formatMetricValue(budgetKey, value) {
+	return budgetKey === "cls" ? value.toFixed(3) : String(Math.round(value));
+}
+
 function metricValue(audits, id) {
 	const audit = audits[id];
 	if (!audit || audit.numericValue == null) return null;
@@ -40,14 +48,16 @@ function metricValue(audits, id) {
 function checkBudgets(audits, categories, budgets) {
 	const failures = [];
 	const score = categories.performance?.score;
-	if (
-		budgets.performanceScore != null &&
-		score != null &&
-		score < budgets.performanceScore
-	) {
-		failures.push(
-			`performanceScore=${score.toFixed(2)} below budget ${budgets.performanceScore}`,
-		);
+	if (budgets.performanceScore != null) {
+		if (score == null) {
+			failures.push(
+				`performanceScore was not measured (budget ${budgets.performanceScore})`,
+			);
+		} else if (score < budgets.performanceScore) {
+			failures.push(
+				`performanceScore=${score.toFixed(2)} below budget ${budgets.performanceScore}`,
+			);
+		}
 	}
 
 	const checks = [
@@ -61,11 +71,15 @@ function checkBudgets(audits, categories, budgets) {
 
 	for (const [budgetKey, auditId, unit] of checks) {
 		const limit = budgets[budgetKey];
+		if (limit == null) continue;
 		const value = metricValue(audits, auditId);
-		if (limit == null || value == null) continue;
+		if (value == null) {
+			failures.push(`${budgetKey} was not measured (budget ${limit}${unit})`);
+			continue;
+		}
 		if (value > limit) {
 			failures.push(
-				`${budgetKey}=${Math.round(value)}${unit} exceeds budget ${limit}${unit}`,
+				`${budgetKey}=${formatMetricValue(budgetKey, value)}${unit} exceeds budget ${limit}${unit}`,
 			);
 		}
 	}
@@ -147,7 +161,7 @@ async function main() {
 			}
 
 			const { lhr, report } = result;
-			const slug = pathname.replaceAll("/", "_") || "home";
+			const slug = pathnameToSlug(pathname);
 			const jsonPath = path.join(outDir, `lighthouse-${slug}.json`);
 			const htmlPath = path.join(outDir, `lighthouse-${slug}.html`);
 
@@ -157,7 +171,15 @@ async function main() {
 				await writeFile(htmlPath, html);
 			}
 
-			const failures = checkBudgets(lhr.audits, lhr.categories, config.budgets);
+			const failures = [];
+			if (lhr.runtimeError?.code) {
+				failures.push(
+					`runtimeError=${lhr.runtimeError.code}: ${lhr.runtimeError.message ?? ""}`,
+				);
+			}
+			failures.push(
+				...checkBudgets(lhr.audits, lhr.categories, config.budgets),
+			);
 			const row = {
 				url,
 				performanceScore: lhr.categories.performance?.score ?? null,
@@ -206,7 +228,7 @@ async function main() {
 			}
 
 			const { lhr, report } = result;
-			const slug = `a11y_${pathname.replaceAll("/", "_") || "home"}`;
+			const slug = `a11y_${pathnameToSlug(pathname)}`;
 			const jsonPath = path.join(outDir, `lighthouse-${slug}.json`);
 			const htmlPath = path.join(outDir, `lighthouse-${slug}.html`);
 
@@ -216,7 +238,13 @@ async function main() {
 				await writeFile(htmlPath, html);
 			}
 
-			const failures = checkA11y(lhr.audits, lhr.categories, config.a11y);
+			const failures = [];
+			if (lhr.runtimeError?.code) {
+				failures.push(
+					`runtimeError=${lhr.runtimeError.code}: ${lhr.runtimeError.message ?? ""}`,
+				);
+			}
+			failures.push(...checkA11y(lhr.audits, lhr.categories, config.a11y));
 			const row = {
 				url,
 				accessibilityScore: lhr.categories.accessibility?.score ?? null,

@@ -1,5 +1,7 @@
-const SITE_URL = "https://ta93abe.com";
-const SITE_HOST = "ta93abe.com";
+import { sha256Digest } from "./discovery-cache.ts";
+import { SITE_HOST, SITE_URL } from "./site-constants.ts";
+
+export { sha256Digest };
 
 export const AGENT_SKILL_NAME = "site-overview";
 export const AGENT_SKILL_PATH = `/.well-known/agent-skills/${AGENT_SKILL_NAME}/SKILL.md`;
@@ -71,14 +73,6 @@ export const AGENT_SKILLS_SCHEMA =
 
 export function skillArtifactUrl(siteUrl: string, skillPath: string): string {
 	return new URL(skillPath, siteUrl).href;
-}
-
-export async function sha256Digest(value: string): Promise<string> {
-	const bytes = new TextEncoder().encode(value);
-	const digest = await crypto.subtle.digest("SHA-256", bytes);
-	return `sha256:${[...new Uint8Array(digest)]
-		.map((byte) => byte.toString(16).padStart(2, "0"))
-		.join("")}`;
 }
 
 export async function agentSkillsIndex(siteUrl: string, markdown: string) {

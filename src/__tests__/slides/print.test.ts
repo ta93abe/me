@@ -25,4 +25,19 @@ describe("revealPrintSlidesHtml", () => {
 			),
 		).toBe('<img src="/a.png" alt="" decoding="async">');
 	});
+
+	it("handles reordered attributes and extra classes", () => {
+		const html = [
+			'<section id="s2" hidden aria-label="2 / 2" inert="" class="slide extra">',
+			'<li class="item fragment">x</li>',
+			'<span data-click-highlight="0,1" class="line">code</span>',
+			"</section>",
+		].join("");
+		const print = revealPrintSlidesHtml(html);
+		expect(print).toContain('class="slide extra is-active"');
+		expect(print).not.toContain("hidden");
+		expect(print).not.toContain("inert");
+		expect(print).toContain('class="item fragment is-visible"');
+		expect(print).toContain('class="line is-highlighted"');
+	});
 });

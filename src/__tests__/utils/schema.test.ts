@@ -35,11 +35,17 @@ const WORKS = readWorks();
 const TALKS = readTalks();
 const SAME_AS = profileUrls(LINKS);
 
+function postingGraph(...args: Parameters<typeof generateBlogPostingSchema>) {
+	const schema = generateBlogPostingSchema(...args);
+	const [person, posting] = schema["@graph"];
+	return { schema, person, posting };
+}
+
 describe("generateWebSiteSchema", () => {
 	const siteUrl = "https://example.com";
 
 	it("should generate valid WebSite schema", () => {
-		const schema = generateWebSiteSchema(siteUrl, SAME_AS);
+		const schema = generateWebSiteSchema(siteUrl);
 
 		expect(schema["@context"]).toBe("https://schema.org");
 		expect(schema["@type"]).toBe("WebSite");
@@ -47,13 +53,18 @@ describe("generateWebSiteSchema", () => {
 	});
 
 	it("should include author information", () => {
-		const schema = generateWebSiteSchema(siteUrl, SAME_AS);
+		const schema = generateWebSiteSchema(siteUrl);
+		const person = generatePersonSchema(siteUrl, SAME_AS);
 
-		expect(schema.author["@type"]).toBe("Person");
-		expect(schema.author.name).toBe("Takumi Abe");
-		expect(schema.author.url).toBe(`${siteUrl}/about/`);
-		expect(schema.author.jobTitle).toBe("Software Engineer");
-		expect(schema.author.sameAs).toEqual(
+		expect(schema.author).toEqual({
+			"@id": "https://example.com/about/#person",
+		});
+		expect(person["@id"]).toBe(schema.author["@id"]);
+		expect(person["@type"]).toBe("Person");
+		expect(person.name).toBe("Takumi Abe");
+		expect(person.url).toBe(`${siteUrl}/about/`);
+		expect(person.jobTitle).toBe("Software Engineer");
+		expect(person.sameAs).toEqual(
 			expect.arrayContaining([
 				"https://github.com/ta93abe",
 				"https://x.com/ta93abe_",
@@ -63,13 +74,13 @@ describe("generateWebSiteSchema", () => {
 	});
 
 	it("should exclude search action by default", () => {
-		const schema = generateWebSiteSchema(siteUrl, SAME_AS);
+		const schema = generateWebSiteSchema(siteUrl);
 
 		expect(schema.potentialAction).toBeUndefined();
 	});
 
 	it("should include search action when enabled", () => {
-		const schema = generateWebSiteSchema(siteUrl, SAME_AS, {
+		const schema = generateWebSiteSchema(siteUrl, {
 			includeSearchAction: true,
 		});
 
@@ -83,6 +94,7 @@ describe("generatePersonSchema", () => {
 		const schema = generatePersonSchema("https://example.com/", SAME_AS);
 
 		expect(schema["@type"]).toBe("Person");
+		expect(schema["@id"]).toBe("https://example.com/about/#person");
 		expect(schema.name).toBe("Takumi Abe");
 		expect(schema.url).toBe("https://example.com/about/");
 		expect(schema.jobTitle).toBe("Software Engineer");
@@ -157,6 +169,7 @@ describe("generateProfilePageSchema", () => {
 		expect(schema["@type"]).toBe("ProfilePage");
 		expect(schema.url).toBe("https://example.com/about/");
 		expect(schema.mainEntity["@type"]).toBe("Person");
+		expect(schema.mainEntity["@id"]).toBe("https://example.com/about/#person");
 		expect(schema.mainEntity.url).toBe("https://example.com/about/");
 	});
 });
@@ -170,6 +183,7 @@ describe("generateContactPageSchema", () => {
 		);
 		expect(schema["@type"]).toBe("ContactPage");
 		expect(schema.url).toBe("https://example.com/contact/");
+		expect(schema.mainEntity["@id"]).toBe("https://example.com/about/#person");
 		expect(schema.mainEntity.name).toBe("Takumi Abe");
 		expect(schema.description.length).toBeGreaterThanOrEqual(50);
 		expect(schema.description).toContain("@ta93abe_");
@@ -286,8 +300,10 @@ describe("generateBlogCollectionSchema", () => {
 });
 
 describe("generateBlogPostingSchema", () => {
+	const PERSON_ID = "https://example.com/about/#person";
+
 	it("uses Person author and Blog collection", () => {
-		const schema = generateBlogPostingSchema(
+		const { schema, person, posting } = postingGraph(
 			"https://example.com/",
 			{
 				slug: "hello-world",
@@ -299,16 +315,45 @@ describe("generateBlogPostingSchema", () => {
 			},
 			SAME_AS,
 		);
-		expect(schema["@type"]).toBe("BlogPosting");
-		expect(schema.url).toBe("https://example.com/blog/hello-world/");
-		expect(schema.author.url).toBe("https://example.com/about/");
-		expect(schema.publisher.name).toBe("Takumi Abe");
-		expect(schema.isPartOf.url).toBe("https://example.com/blog/");
-		expect(schema.keywords).toBe("ci");
+		expect(schema["@context"]).toBe("https://schema.org");
+		expect(posting["@type"]).toBe("BlogPosting");
+		expect(posting.url).toBe("https://example.com/blog/hello-world/");
+		expect(person["@id"]).toBe(PERSON_ID);
+		expect(person.url).toBe("https://example.com/about/");
+		expect(posting.author).toEqual({ "@id": PERSON_ID });
+		expect(posting.publisher).toEqual({ "@id": PERSON_ID });
+		expect(posting.isPartOf.url).toBe("https://example.com/blog/");
+		expect(posting.keywords).toBe("ci");
+	});
+
+	it("defines Person once in @graph instead of inlining it twice", () => {
+		const { schema, person, posting } = postingGraph(
+			"https://example.com/",
+			{
+				slug: "hello-world",
+				title: "Hello",
+				excerpt: "note",
+				date: new Date("2026-08-30T00:00:00.000Z"),
+				image: "https://example.com/og/blog/hello-world.png",
+			},
+			SAME_AS,
+		);
+		const encoded = stringifySchema(schema);
+		expect(encoded.match(/"@type":"Person"/g)).toHaveLength(1);
+		expect(encoded.match(/"sameAs":/g)).toHaveLength(1);
+		expect(person.sameAs).toEqual(
+			expect.arrayContaining([
+				"https://github.com/ta93abe",
+				"https://x.com/ta93abe_",
+			]),
+		);
+		expect(posting).not.toHaveProperty("sameAs");
+		expect(posting.author).not.toHaveProperty("name");
+		expect(posting.publisher).not.toHaveProperty("name");
 	});
 
 	it("adds wordCount and articleBody from the markdown body", () => {
-		const schema = generateBlogPostingSchema(
+		const { posting } = postingGraph(
 			"https://example.com/",
 			{
 				slug: "hello-world",
@@ -320,16 +365,16 @@ describe("generateBlogPostingSchema", () => {
 			},
 			SAME_AS,
 		);
-		expect(schema.wordCount).toBeGreaterThan(0);
-		expect(Number.isInteger(schema.wordCount)).toBe(true);
-		expect(schema.articleBody).toContain("ブログを始めようじゃないか");
-		expect(schema.articleBody).not.toContain("Hello World");
+		expect(posting.wordCount).toBeGreaterThan(0);
+		expect(Number.isInteger(posting.wordCount)).toBe(true);
+		expect(posting.articleBody).toContain("ブログを始めようじゃないか");
+		expect(posting.articleBody).not.toContain("Hello World");
 	});
 
-	it("keeps visible datetime and byline aligned with JSON-LD", () => {
+	it("sets dateModified to updatedDate only when the post was revised", () => {
 		const date = new Date("2026-08-30T00:00:00.000Z");
 		const updatedDate = new Date("2026-09-16T00:00:00.000Z");
-		const schema = generateBlogPostingSchema(
+		const { person, posting } = postingGraph(
 			"https://example.com/",
 			{
 				slug: "hello-world",
@@ -342,14 +387,15 @@ describe("generateBlogPostingSchema", () => {
 			SAME_AS,
 		);
 
-		expect(schema.datePublished).toBe(toDatetimeAttr(date));
-		expect(schema.dateModified).toBe(toDatetimeAttr(updatedDate));
-		expect(schema.author.name).toBe(SITE.author);
-		expect(schema.author.url).toBe(`https://example.com${SITE.authorPath}`);
+		expect(posting.datePublished).toBe(toDatetimeAttr(date));
+		expect(posting.dateModified).toBe(toDatetimeAttr(updatedDate));
+		expect(posting.dateModified).not.toBe(posting.datePublished);
+		expect(person.name).toBe(SITE.author);
+		expect(person.url).toBe(`https://example.com${SITE.authorPath}`);
 	});
 
 	it("falls dateModified back to datePublished when unrevised", () => {
-		const schema = generateBlogPostingSchema(
+		const { posting } = postingGraph(
 			"https://example.com/",
 			{
 				slug: "hello-world",
@@ -360,7 +406,7 @@ describe("generateBlogPostingSchema", () => {
 			},
 			SAME_AS,
 		);
-		expect(schema.dateModified).toBe(schema.datePublished);
+		expect(posting.dateModified).toBe(posting.datePublished);
 	});
 
 	it("keeps section copy and tags for a wrap-up post", () => {
@@ -370,7 +416,7 @@ describe("generateBlogPostingSchema", () => {
 
 Semantic view は何となく作ってはみたもののになりがち。
 `;
-		const schema = generateBlogPostingSchema(
+		const { posting } = postingGraph(
 			"https://example.com/",
 			{
 				slug: "snowflake-world-tour-tokyo-2026",
@@ -383,10 +429,10 @@ Semantic view は何となく作ってはみたもののになりがち。
 			},
 			SAME_AS,
 		);
-		expect(schema.wordCount).toBeGreaterThan(0);
-		expect(schema.articleBody).toContain("9/12");
-		expect(schema.articleBody).toContain("Semantic View");
-		expect(schema.keywords).toBe("Snowflake");
+		expect(posting.wordCount).toBeGreaterThan(0);
+		expect(posting.articleBody).toContain("9/12");
+		expect(posting.articleBody).toContain("Semantic View");
+		expect(posting.keywords).toBe("Snowflake");
 		expect(generateArticleItemListSchema(body)).toBeUndefined();
 	});
 });
@@ -657,5 +703,19 @@ describe("stringifySchema", () => {
 
 		expect(result).not.toContain("<");
 		expect(result).toContain("\\u003c");
+	});
+});
+
+describe("generateWorksCollectionSchema relative hrefs", () => {
+	it("resolves site-internal work paths against siteUrl", () => {
+		const schema = generateWorksCollectionSchema(
+			"https://example.com/",
+			[{ title: "Note", href: "/blog/note/", excerpt: "internal work" }],
+			"desc",
+		);
+		expect(schema.hasPart[0]?.url).toBe("https://example.com/blog/note/");
+		expect(schema.hasPart[0]?.codeRepository).toBe(
+			"https://example.com/blog/note/",
+		);
 	});
 });

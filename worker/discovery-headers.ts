@@ -7,31 +7,16 @@ import {
 	hasMarkdownAlternateLink,
 	markdownAlternateLinkHeader,
 } from "../src/utils/markdown-alternate.ts";
+import {
+	appendHeaderToken,
+	isHtmlContentType,
+	normalizePathname,
+} from "./http-utils.ts";
+import { CONTENT_SIGNAL } from "./site-constants.ts";
 
-export const CONTENT_SIGNAL = "ai-train=no, search=yes, ai-input=yes";
+export { appendHeaderToken, CONTENT_SIGNAL };
 
 export const DISCOVERY_LINKS = AGENT_DISCOVERY_HTTP_LINK_HEADER;
-
-export function appendHeaderToken(value: string | null, token: string): string {
-	if (!value) {
-		return token;
-	}
-
-	const tokens = value
-		.split(",")
-		.map((part) => part.trim().toLowerCase())
-		.filter(Boolean);
-
-	return tokens.includes(token.toLowerCase()) ? value : `${value}, ${token}`;
-}
-
-function normalizePathname(pathname: string): string {
-	return pathname.replace(/\/+$/, "") || "/";
-}
-
-function isHtmlContentType(contentType: string | null): boolean {
-	return (contentType ?? "").toLowerCase().includes("text/html");
-}
 
 function isNoindexHtmlPath(pathname: string): boolean {
 	const normalized = normalizePathname(pathname);

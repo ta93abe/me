@@ -1,106 +1,135 @@
-document
-	.querySelectorAll<HTMLElement>("[data-filter-sort]")
-	.forEach((filterComponent) => {
-		const containerId = filterComponent.dataset.container;
-		if (!containerId) return;
+const enhanced = new WeakSet<HTMLElement>();
 
-		const container = document.getElementById(containerId);
-		if (!container) return;
+function enhanceFilterComponent(filterComponent: HTMLElement): void {
+	if (enhanced.has(filterComponent)) {
+		return;
+	}
 
-		const items = Array.from(
-			container.querySelectorAll<HTMLElement>("[data-item]"),
-		);
-		const filterChips =
-			filterComponent.querySelectorAll<HTMLElement>(".filter-chip");
-		const resultCount = filterComponent.querySelector(".result-count");
-		const activeFilterArea = filterComponent.querySelector(
-			".active-filter-area",
-		);
-		const activeFilterTag = filterComponent.querySelector(".active-filter-tag");
-		const resetFilterBtn = filterComponent.querySelector(".reset-filter-btn");
-		const emptyState = filterComponent.querySelector(".empty-state");
-		const resetAllBtn = filterComponent.querySelector(".reset-all-btn");
+	const containerId = filterComponent.dataset.container;
+	if (!containerId) return;
 
-		let currentTag = "all";
+	const container = document.getElementById(containerId);
+	if (!container) return;
 
-		function resetToAll() {
-			currentTag = "all";
-			filterChips.forEach((chip) => {
-				chip.classList.remove("active");
-				if (chip.dataset.tag === "all") {
-					chip.classList.add("active");
-				}
-			});
-			applyFilter();
-		}
+	enhanced.add(filterComponent);
 
-		function updateActiveFilterArea() {
-			if (!activeFilterArea || !activeFilterTag) return;
+	const items = Array.from(
+		container.querySelectorAll<HTMLElement>("[data-item]"),
+	);
+	const filterChips =
+		filterComponent.querySelectorAll<HTMLButtonElement>(".filter-chip");
+	const resultCount = filterComponent.querySelector(".result-count");
+	const filterStatus = filterComponent.querySelector(".filter-status");
+	const activeFilterArea = filterComponent.querySelector(".active-filter-area");
+	const activeFilterTag = filterComponent.querySelector(".active-filter-tag");
+	const resetFilterBtn = filterComponent.querySelector(".reset-filter-btn");
+	const emptyState = filterComponent.querySelector(".empty-state");
+	const resetAllBtn = filterComponent.querySelector(".reset-all-btn");
 
-			if (currentTag === "all") {
-				activeFilterArea.classList.add("hidden");
-				activeFilterArea.classList.remove("flex");
-			} else {
-				activeFilterArea.classList.remove("hidden");
-				activeFilterArea.classList.add("flex");
-				activeFilterTag.textContent = currentTag;
-			}
-		}
+	let currentTag = "all";
 
-		function updateResultCount(count: number, total: number) {
-			if (!resultCount) return;
-			if (currentTag === "all") {
-				resultCount.textContent = `${total}件を表示中`;
-			} else {
-				resultCount.textContent = `${count} / ${total}件を表示中`;
-			}
-		}
-
-		function updateEmptyState(count: number) {
-			if (!emptyState) return;
-
-			if (count === 0) {
-				emptyState.classList.remove("hidden");
-				container?.classList.add("hidden");
-			} else {
-				emptyState.classList.add("hidden");
-				container?.classList.remove("hidden");
-			}
-		}
-
-		function applyFilter() {
-			const filteredItems = items.filter((item) => {
-				if (currentTag === "all") return true;
-				const itemTags = item.dataset.tags ? item.dataset.tags.split(",") : [];
-				return itemTags.includes(currentTag);
-			});
-
-			items.forEach((item) => {
-				if (filteredItems.includes(item)) {
-					item.classList.remove("filter-hidden");
-				} else {
-					item.classList.add("filter-hidden");
-				}
-			});
-
-			updateResultCount(filteredItems.length, items.length);
-			updateActiveFilterArea();
-			updateEmptyState(filteredItems.length);
-		}
-
+	function syncChipStates() {
 		filterChips.forEach((chip) => {
-			chip.addEventListener("click", () => {
-				currentTag = chip.dataset.tag ?? "all";
-				filterChips.forEach((c) => {
-					c.classList.remove("active");
-				});
-				chip.classList.add("active");
-				applyFilter();
-			});
+			const isActive = (chip.dataset.tag ?? "all") === currentTag;
+			chip.classList.toggle("active", isActive);
+			chip.setAttribute("aria-pressed", isActive ? "true" : "false");
+		});
+	}
+
+	function updateActiveFilterArea() {
+		if (!activeFilterArea || !activeFilterTag) return;
+
+		if (currentTag === "all") {
+			activeFilterArea.classList.add("hidden");
+			activeFilterArea.classList.remove("flex");
+		} else {
+			activeFilterArea.classList.remove("hidden");
+			activeFilterArea.classList.add("flex");
+			activeFilterTag.textContent = currentTag;
+		}
+	}
+
+	function updateResultCount(count: number, total: number) {
+		if (!resultCount) return;
+		if (currentTag === "all") {
+			resultCount.textContent = `${total}件を表示中`;
+		} else {
+			resultCount.textContent = `${count} / ${total}件を表示中`;
+		}
+	}
+
+	function updateStatus(count: number, total: number, announce: boolean) {
+		if (!filterStatus || !announce) return;
+		if (currentTag === "all") {
+			filterStatus.textContent = `すべて（${total}件）を表示中`;
+		} else {
+			filterStatus.textContent = `タグ「${currentTag}」で${count}件を表示中`;
+		}
+	}
+
+	function updateEmptyState(count: number) {
+		if (!emptyState) return;
+
+		if (count === 0) {
+			emptyState.classList.remove("hidden");
+			container?.classList.add("hidden");
+		} else {
+			emptyState.classList.add("hidden");
+			container?.classList.remove("hidden");
+		}
+	}
+
+	function applyFilter(announce = false) {
+		let visibleCount = 0;
+
+		items.forEach((item) => {
+			const matches =
+				currentTag === "all" ||
+				(item.dataset.tags ? item.dataset.tags.split(",") : []).includes(
+					currentTag,
+				);
+			item.hidden = !matches;
+			item.classList.toggle("filter-hidden", !matches);
+			if (matches) {
+				visibleCount += 1;
+			}
 		});
 
-		resetFilterBtn?.addEventListener("click", resetToAll);
-		resetAllBtn?.addEventListener("click", resetToAll);
+		updateResultCount(visibleCount, items.length);
+		updateStatus(visibleCount, items.length, announce);
+		updateActiveFilterArea();
+		updateEmptyState(visibleCount);
+	}
 
-		applyFilter();
+	function resetToAll() {
+		currentTag = "all";
+		syncChipStates();
+		applyFilter(true);
+	}
+
+	filterChips.forEach((chip) => {
+		chip.addEventListener("click", () => {
+			currentTag = chip.dataset.tag ?? "all";
+			syncChipStates();
+			applyFilter(true);
+		});
 	});
+
+	resetFilterBtn?.addEventListener("click", resetToAll);
+	resetAllBtn?.addEventListener("click", resetToAll);
+
+	syncChipStates();
+	applyFilter(false);
+}
+
+export function enhanceFilterSort(root: ParentNode = document): void {
+	if (root instanceof HTMLElement && root.matches("[data-filter-sort]")) {
+		enhanceFilterComponent(root);
+		return;
+	}
+	root
+		.querySelectorAll<HTMLElement>("[data-filter-sort]")
+		.forEach(enhanceFilterComponent);
+}
+
+enhanceFilterSort();
