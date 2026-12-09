@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@astrojs/cloudflare/handler", () => ({
@@ -150,5 +151,65 @@ describe("agent discovery CORS", () => {
 		expect(response.status).toBe(404);
 		expect(response.headers.get("content-type")).toMatch(/text\/html/);
 		expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
+	});
+
+	it("does not reflect Access-Control-Request-Headers onto GET responses and secures OPTIONS preflight", async () => {
+		const getRes = await fetchWorker("/.well-known/api-catalog", {
+			headers: {
+				Origin: "https://example.com",
+				"Access-Control-Request-Headers": "X-Custom-Probe",
+			},
+		});
+		expect(getRes.status).toBe(200);
+		expect(getRes.headers.get("Access-Control-Allow-Headers")).toBeNull();
+
+		const preflight = await fetchWorker("/.well-known/api-catalog", {
+			method: "OPTIONS",
+			headers: {
+				Origin: "https://example.com",
+				"Access-Control-Request-Method": "GET",
+				"Access-Control-Request-Headers": "Accept, If-None-Match",
+			},
+		});
+		expect(preflight.status).toBe(204);
+		expect(preflight.headers.get("Access-Control-Allow-Headers")).toBe(
+			"Accept, If-None-Match",
+		);
+		expect(preflight.headers.get("Access-Control-Max-Age")).toBe("86400");
+		expect(preflight.headers.get("Strict-Transport-Security")).toBeTruthy();
+		expect(preflight.headers.get("Vary")).toContain(
+			"Access-Control-Request-Headers",
+		);
+	});
+
+	it("adds CORS to /agent/auth and /agent/claim on OPTIONS, GET, and POST", async () => {
+		for (const path of ["/agent/auth", "/agent/claim"]) {
+			const preflight = await fetchWorker(path, {
+				method: "OPTIONS",
+				headers: {
+					Origin: "https://example.com",
+					"Access-Control-Request-Method": "POST",
+					"Access-Control-Request-Headers": "Content-Type",
+				},
+			});
+			expect(preflight.status, `${path} OPTIONS`).toBe(204);
+			expect(preflight.headers.get("Access-Control-Allow-Origin"), path).toBe(
+				"*",
+			);
+			expect(preflight.headers.get("Access-Control-Allow-Methods"), path).toBe(
+				"GET, HEAD, POST, OPTIONS",
+			);
+			expect(preflight.headers.get("Allow"), path).toBe(
+				"GET, HEAD, POST, OPTIONS",
+			);
+
+			const post = await fetchWorker(path, {
+				method: "POST",
+				headers: { Origin: "https://example.com" },
+			});
+			expect(post.status, `${path} POST`).toBe(200);
+			expect(post.headers.get("Access-Control-Allow-Origin"), path).toBe("*");
+			expect(post.headers.get("Cache-Control"), path).toBe("no-store");
+		}
 	});
 });

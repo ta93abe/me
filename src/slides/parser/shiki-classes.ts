@@ -1,4 +1,4 @@
-import type { Element } from "hast";
+import type { Element, Root } from "hast";
 import { SKIP, visit } from "unist-util-visit";
 
 function classTokens(node: Element): string[] {
@@ -52,8 +52,8 @@ function isKatexTree(node: Element): boolean {
  * KaTeX の strut など、コード以外の style 属性は消さない。
  */
 export function rehypeShikiToClasses() {
-	return (tree: unknown) => {
-		visit(tree as never, "element", (node: Element) => {
+	return (tree: Root) => {
+		visit(tree, "element", (node: Element) => {
 			if (isKatexTree(node)) {
 				return SKIP;
 			}

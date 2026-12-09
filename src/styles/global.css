@@ -36,48 +36,39 @@
 	--font-display: "Shippori Mincho", "Georgia", serif;
 }
 
-/* Top `/` only — 白地に紫のシェーダー（ADR-0001 の紫のスクロールストーリー） */
+/* Top `/` only — 生成りの書籍用紙と墨インキ、古代紫の差し色 */
 body[data-theme="home"] {
-	--home-paper: #ffffff;
-	--home-ink: #1a1a1a;
-	--home-ink-soft: #555555;
-	/* シェーダーと Manifesto の帯の紫（濃淡はすべて同じ色相） */
-	--home-bloom: #7c3aed;
-	--home-bloom-hot: #a855f7;
-	--home-field: #6b21a8;
-	--home-dither: #5b21b6;
-	--home-primary: #6b4c9a;
+	--home-paper: #f5f1e8;
+	--home-paper-elevated: #faf7f0;
+	--home-paper-tint: #ece6da;
+	--home-rule: #d8d0c2;
+	--home-rule-strong: #2c2822;
+	--home-ink: #24211c;
+	--home-ink-soft: #544e45;
+	--home-ink-muted: #665f55;
+	--home-primary: #6b4358;
+	--home-primary-hover: #4f2f40;
 
 	--bg-primary: var(--home-paper);
 	--text-primary: var(--home-ink);
 	--text-secondary: var(--home-ink-soft);
 	--link-color: var(--home-primary);
-	--link-hover-color: var(--home-field);
+	--link-hover-color: var(--home-primary-hover);
 	--primary-color: var(--home-primary);
-	--primary-hover: var(--home-field);
+	--primary-hover: var(--home-primary-hover);
 }
 
-html:has(body[data-theme="home"]) {
-	scroll-behavior: auto;
+body[data-theme="home"]:not(.lock-viewport)::before {
+	opacity: 0.14;
 }
 
-html.lenis,
-html.lenis body {
-	height: auto;
+body[data-theme="home"]:not(.lock-viewport)::after {
+	opacity: 0.06;
 }
 
-html.lenis.lenis-smooth body {
-	scroll-behavior: auto !important;
-}
-
-.home-split-word {
-	will-change: transform, opacity;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.home-split-word {
-		will-change: auto;
-	}
+body[data-theme="home"] footer {
+	border-top: 1px solid var(--home-rule);
+	background-color: var(--home-paper);
 }
 
 /* Base */
@@ -94,11 +85,11 @@ body {
 	-moz-osx-font-smoothing: grayscale;
 }
 
-/* 紙のざらつき（コンテンツページのみ。トップはヒーロー側で完結）
+/* 紙のざらつき（コンテンツページのみ。トップと 404 は独自表現で完結）
  * - ::before: 細かい粒子（フィルムグレイン）
  * - ::after: 粗い繊維（紙の目） */
-body:not(.lock-viewport)::before,
-body:not(.lock-viewport)::after {
+body:not(.lock-viewport):not([data-theme="home"]):not(:has(.nf-shell))::before,
+body:not(.lock-viewport):not([data-theme="home"]):not(:has(.nf-shell))::after {
 	content: "";
 	position: fixed;
 	inset: 0;
@@ -106,14 +97,14 @@ body:not(.lock-viewport)::after {
 	pointer-events: none;
 }
 
-body:not(.lock-viewport)::before {
+body:not(.lock-viewport):not([data-theme="home"]):not(:has(.nf-shell))::before {
 	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='2.4' intercept='-0.7'/%3E%3CfeFuncG type='linear' slope='2.4' intercept='-0.7'/%3E%3CfeFuncB type='linear' slope='2.4' intercept='-0.7'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 	background-size: 140px 140px;
 	opacity: 0.28;
 	mix-blend-mode: soft-light;
 }
 
-body:not(.lock-viewport)::after {
+body:not(.lock-viewport):not([data-theme="home"]):not(:has(.nf-shell))::after {
 	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.4' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 	background-size: 220px 220px;
 	opacity: 0.14;
@@ -165,11 +156,15 @@ body.lock-viewport .footer-docked nav ul {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	body:not(.lock-viewport)::before {
+	body:not(.lock-viewport):not([data-theme="home"]):not(
+			:has(.nf-shell)
+		)::before {
 		opacity: 0.18;
 	}
 
-	body:not(.lock-viewport)::after {
+	body:not(.lock-viewport):not([data-theme="home"]):not(
+			:has(.nf-shell)
+		)::after {
 		opacity: 0.08;
 	}
 }
@@ -193,9 +188,28 @@ body.lock-viewport .footer-docked nav ul {
 	font-family: var(--font-sans);
 }
 
-/* Accent text utility */
-.gradient-text {
-	color: var(--primary-color);
+/* text-wrap: balance は 2026-11-13 に Baseline Widely available（TA-2532）。
+ * 短い見出し・カードタイトル・リード文で、日本語の「1 文字だけ次行」を減らす。
+ * word-break: auto-phrase は Limited availability（Firefox / Safari 非対応、
+ * MDN は experimental）のため入れない。 */
+h1,
+h2,
+h3,
+.featured-works-title,
+.talks-list-title,
+.prose .embed-card-title,
+.prose .youtube-embed-title {
+	text-wrap: balance;
+}
+
+main header p,
+.home-hero-tagline,
+.home-manifesto-lede,
+.talk-card-excerpt,
+.featured-works-excerpt,
+.talks-list-excerpt,
+.slide-deck-card-description {
+	text-wrap: balance;
 }
 
 /* Inline text links outside .prose — WCAG 1.4.1 Use of Color */
@@ -210,12 +224,6 @@ body.lock-viewport .footer-docked nav ul {
 .inline-text-link:hover {
 	color: var(--link-hover-color);
 	text-decoration-thickness: 2px;
-}
-
-/* Glow effects */
-.glow,
-.glow-strong {
-	box-shadow: none;
 }
 
 /* Editorial article body */
@@ -244,6 +252,7 @@ body.lock-viewport .footer-docked nav ul {
 	line-height: 1.4;
 	color: var(--text-primary);
 	scroll-margin-top: 5rem;
+	text-wrap: balance;
 }
 
 .prose h1 {
@@ -274,6 +283,7 @@ body.lock-viewport .footer-docked nav ul {
 
 .prose p {
 	margin-bottom: 1.5em;
+	text-wrap: pretty;
 }
 
 .prose strong {
@@ -802,39 +812,9 @@ body.lock-viewport .footer-docked nav ul {
 	opacity: 1;
 }
 
-/* Stagger children */
-[data-animate="stagger"] > * {
-	opacity: 0;
-	transition: opacity 0.35s ease;
-}
-
-[data-animate="stagger"].is-visible > *:nth-child(1) {
-	transition-delay: 0ms;
-}
-[data-animate="stagger"].is-visible > *:nth-child(2) {
-	transition-delay: 80ms;
-}
-[data-animate="stagger"].is-visible > *:nth-child(3) {
-	transition-delay: 160ms;
-}
-[data-animate="stagger"].is-visible > *:nth-child(4) {
-	transition-delay: 240ms;
-}
-[data-animate="stagger"].is-visible > *:nth-child(5) {
-	transition-delay: 320ms;
-}
-[data-animate="stagger"].is-visible > *:nth-child(6) {
-	transition-delay: 400ms;
-}
-
-[data-animate="stagger"].is-visible > * {
-	opacity: 1;
-}
-
 /* Reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
-	[data-animate],
-	[data-animate="stagger"] > * {
+	[data-animate] {
 		opacity: 1;
 		transform: none;
 		transition: none;

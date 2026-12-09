@@ -100,7 +100,8 @@ const links = (await getLinks()).map((link) => ({
 		transition: color 0.15s ease;
 	}
 
-	.sns-row:hover {
+	.sns-row:hover,
+	.sns-row:focus-visible {
 		color: var(--primary-color);
 	}
 
@@ -116,7 +117,8 @@ const links = (await getLinks()).map((link) => ({
 		color: var(--text-primary);
 	}
 
-	.sns-row:hover .sns-row-name {
+	.sns-row:hover .sns-row-name,
+	.sns-row:focus-visible .sns-row-name {
 		color: inherit;
 	}
 

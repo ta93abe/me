@@ -67,8 +67,10 @@ const sampleScan = {
 };
 
 describe("baseline.json", () => {
-	it("tracks only the still-open isitagentready fail (DNS-AID)", () => {
-		expect(shippedBaseline.knownFailChecks).toEqual(["discoverability.dnsAid"]);
+	it("tracks Search for Agents as the only known fail", () => {
+		expect(shippedBaseline.knownFailChecks).toEqual([
+			"contentAccessibility.searchForAgents",
+		]);
 		expect(shippedBaseline.markdownPaths.map((row) => row.path)).toEqual([
 			"/",
 			"/about/",
@@ -234,6 +236,78 @@ describe("shouldFailJob", () => {
 		).toBe(true);
 	});
 
+	it("fails the regression gate while dnsAid is still failing", () => {
+		const scan = {
+			checks: {
+				discoverability: {
+					dnsAid: {
+						status: "fail",
+						message:
+							"DNS for AI Discovery (DNS-AID) well-known entrypoint records not found",
+					},
+				},
+				contentAccessibility: {
+					searchForAgents: {
+						status: "fail",
+						message: "No Search for Agents endpoint found",
+					},
+				},
+			},
+		};
+		const result = evaluateScan(scan, shippedBaseline);
+		expect(result.unexpectedFails.map((row) => row.id)).toEqual([
+			"discoverability.dnsAid",
+		]);
+		expect(result.knownFails.map((row) => row.id)).toEqual([
+			"contentAccessibility.searchForAgents",
+		]);
+		expect(
+			shouldFailJob({
+				...result,
+				markdownRegressions: [],
+				gateRegressions: true,
+				gateKnownFails: false,
+			}),
+		).toBe(true);
+		const lines = renderGithubAnnotations({ scan: result, markdown: [] });
+		expect(
+			lines.some(
+				(line) =>
+					line.startsWith("::error ") &&
+					line.includes("discoverability.dnsAid"),
+			),
+		).toBe(true);
+	});
+
+	it("stays green once dnsAid passes", () => {
+		const scan = {
+			checks: {
+				discoverability: {
+					dnsAid: {
+						status: "pass",
+						message: "DNS-AID well-known entrypoint records found",
+					},
+				},
+				contentAccessibility: {
+					searchForAgents: {
+						status: "fail",
+						message: "No Search for Agents endpoint found",
+					},
+				},
+			},
+		};
+		const result = evaluateScan(scan, shippedBaseline);
+		expect(result.unexpectedFails).toEqual([]);
+		expect(
+			shouldFailJob({
+				...result,
+				markdownRegressions: [],
+				gateRegressions: true,
+				gateKnownFails: false,
+			}),
+		).toBe(false);
+	});
+
 	it("fails known remaining fails only when that gate is on", () => {
 		expect(
 			shouldFailJob({
@@ -295,6 +369,26 @@ describe("renderSummary", () => {
 		});
 		expect(summary).toContain("もゲートします");
 	});
+
+	it("escapes pipes, newlines, and backticks in content-type cells", () => {
+		const scan = evaluateScan(sampleScan, baseline);
+		const markdown = [
+			evaluateMarkdownProbe(
+				{
+					path: "/",
+					status: 200,
+					contentType: "text/html|bad\n`inject`",
+				},
+				true,
+			),
+		];
+		const summary = renderSummary({
+			scan,
+			markdown,
+			uiUrl: "https://isitagentready.com/ta93abe.com",
+		});
+		expect(summary).toContain("`text/html\\|bad 'inject'`");
+	});
 });
 
 describe("renderGithubAnnotations", () => {
@@ -320,5 +414,23 @@ describe("renderGithubAnnotations", () => {
 		);
 		expect(lines.some((line) => line.startsWith("::error "))).toBe(true);
 		expect(lines.some((line) => line.includes("GET / markdown"))).toBe(true);
+	});
+
+	it("escapes workflow command metacharacters in external messages", () => {
+		const scan = evaluateScan(sampleScan, baseline);
+		scan.unexpectedFails = [
+			{
+				id: "discovery.apiCatalog",
+				status: "fail",
+				message: "100% broken\r\n::add-mask::secret",
+			},
+		];
+		const lines = renderGithubAnnotations({ scan, markdown: [] });
+		const errorLine = lines.find((line) =>
+			line.includes("discovery.apiCatalog"),
+		);
+		expect(errorLine).toBe(
+			"::error title=isitagentready::discovery.apiCatalog failed: 100%25 broken%0D%0A::add-mask::secret",
+		);
 	});
 });

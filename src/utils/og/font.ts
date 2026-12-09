@@ -1,30 +1,89 @@
-const FONT_URL =
-	"https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-jp@5.0.0/files/noto-sans-jp-japanese-700-normal.woff";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 
-let fontData: ArrayBuffer | null = null;
-let fontPromise: Promise<ArrayBuffer> | null = null;
+export interface OgFontFace {
+	readonly name: string;
+	readonly data: ArrayBuffer;
+	readonly weight: 400 | 700;
+	readonly style: "normal";
+}
 
-export async function loadOgFont(): Promise<ArrayBuffer> {
-	if (fontData) {
-		return fontData;
+const require = createRequire(import.meta.url);
+
+export const OG_FONT_FAMILY_JP = "Shippori Mincho JP";
+export const OG_FONT_FAMILY_LATIN = "Shippori Mincho Latin";
+export const OG_FONT_STACK = `${OG_FONT_FAMILY_JP}, ${OG_FONT_FAMILY_LATIN}`;
+
+const FONT_SPECS: ReadonlyArray<{
+	readonly name: string;
+	readonly pkgPath: string;
+	readonly weight: 400 | 700;
+}> = [
+	{
+		name: OG_FONT_FAMILY_JP,
+		pkgPath:
+			"@fontsource/shippori-mincho/files/shippori-mincho-japanese-400-normal.woff",
+		weight: 400,
+	},
+	{
+		name: OG_FONT_FAMILY_LATIN,
+		pkgPath:
+			"@fontsource/shippori-mincho/files/shippori-mincho-latin-400-normal.woff",
+		weight: 400,
+	},
+	{
+		name: OG_FONT_FAMILY_JP,
+		pkgPath:
+			"@fontsource/shippori-mincho/files/shippori-mincho-japanese-700-normal.woff",
+		weight: 700,
+	},
+	{
+		name: OG_FONT_FAMILY_LATIN,
+		pkgPath:
+			"@fontsource/shippori-mincho/files/shippori-mincho-latin-700-normal.woff",
+		weight: 700,
+	},
+];
+
+let fontsCache: OgFontFace[] | null = null;
+let fontsPromise: Promise<OgFontFace[]> | null = null;
+
+function toArrayBuffer(buffer: Buffer): ArrayBuffer {
+	const copy = new Uint8Array(buffer.byteLength);
+	copy.set(buffer);
+	return copy.buffer;
+}
+
+export async function loadOgFonts(): Promise<OgFontFace[]> {
+	if (fontsCache) {
+		return fontsCache;
 	}
-	if (fontPromise) {
-		return fontPromise;
+	if (fontsPromise) {
+		return fontsPromise;
 	}
 
-	fontPromise = (async () => {
-		const response = await fetch(FONT_URL);
-		if (!response.ok) {
-			throw new Error(`Failed to fetch OG font: ${response.status}`);
-		}
-		fontData = await response.arrayBuffer();
-		return fontData;
+	fontsPromise = (async () => {
+		const loaded = await Promise.all(
+			FONT_SPECS.map(async ({ name, pkgPath, weight }) => {
+				const resolved = require.resolve(pkgPath);
+				const buf = await readFile(resolved);
+				const data = toArrayBuffer(buf);
+				return {
+					name,
+					data,
+					weight,
+					style: "normal" as const,
+				};
+			}),
+		);
+		fontsCache = loaded;
+		return loaded;
 	})();
 
 	try {
-		return await fontPromise;
+		return await fontsPromise;
 	} catch (error) {
-		fontPromise = null;
+		fontsPromise = null;
 		throw error;
 	}
 }
