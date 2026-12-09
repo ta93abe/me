@@ -1,8 +1,10 @@
 import {
 	bootPostHog,
 	createCaptureQueue,
-	scheduleWhenIdleOrInteractive,
+	createDeferredSessionRecording,
+	scheduleAfterLoadThenIdle,
 	type IdleSchedulerHost,
+	type LoadSchedulerHost,
 } from "./posthog-boot";
 
 const apiKey = import.meta.env.PUBLIC_POSTHOG_PROJECT_TOKEN;
@@ -11,13 +13,16 @@ const apiHost =
 
 if (import.meta.env.PROD && apiKey) {
 	const queue = createCaptureQueue();
+	const recording = createDeferredSessionRecording(
+		window as unknown as IdleSchedulerHost,
+	);
 	window.posthog = {
 		capture: (event, properties) => {
 			queue.capture(event, properties);
 		},
 	};
 
-	scheduleWhenIdleOrInteractive(
+	scheduleAfterLoadThenIdle(
 		() => {
 			void bootPostHog({
 				apiKey,
@@ -27,10 +32,13 @@ if (import.meta.env.PROD && apiKey) {
 					window.posthog = client;
 				},
 				queue,
+				onReady: (client) => {
+					recording.attach(client);
+				},
 			}).catch(() => {
 				// posthog-js の読み込みに失敗してもページ動作は止めない
 			});
 		},
-		window as unknown as IdleSchedulerHost,
+		window as unknown as LoadSchedulerHost,
 	);
 }
