@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { SITE, SLIDE_TWITTER_TOKEN } from "@/config/site";
 import { loadDecks } from "@/slides/load-decks";
 
 import { compileDeck, slideHtml } from "./helpers/compile-deck";
@@ -70,6 +71,18 @@ describe("real decks", () => {
 		for (const deck of await loadDecks()) {
 			const { html } = await compileFile(deck.frontmatter.slug);
 			expect(html.match(/<h1[\s>]/g)?.length, deck.frontmatter.slug).toBe(1);
+		}
+	});
+
+	it("prints SITE.twitter where the deck wrote the token", async () => {
+		for (const deck of await loadDecks()) {
+			const slug = deck.frontmatter.slug;
+			const source = await readFile(path.join(decksDir, `${slug}.mdx`), "utf8");
+			const { html } = await compileFile(slug);
+			expect(html, slug).not.toContain(SLIDE_TWITTER_TOKEN);
+			if (source.includes(SLIDE_TWITTER_TOKEN)) {
+				expect(html, slug).toContain(SITE.twitter);
+			}
 		}
 	});
 

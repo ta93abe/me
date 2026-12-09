@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { xProfileUrl } from "../../src/config/site.ts";
 import { htmlToAgentMarkdown } from "../html-to-markdown.ts";
 
 function pageHtml(options: {
@@ -154,7 +155,7 @@ const contactHtml = pageHtml({
 		<h1>Contact</h1>
 		<p>連絡は SNS からどうぞ。</p>
 		<ul>
-			<li><a href="https://x.com/ta93abe_">X</a></li>
+			<li><a href="${xProfileUrl()}">X</a></li>
 		</ul>
 	</main>`,
 });

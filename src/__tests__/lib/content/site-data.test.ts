@@ -99,9 +99,9 @@ describe("profileUrls", () => {
 		expect(
 			profileUrls([
 				{ name: "GitHub", url: "https://github.com/ta93abe", icon: "github" },
-				{ name: "X", url: "https://x.com/ta93abe_", icon: "x" },
+				{ name: "X", url: "https://x.com/example", icon: "x" },
 			]),
-		).toEqual(["https://github.com/ta93abe", "https://x.com/ta93abe_"]);
+		).toEqual(["https://github.com/ta93abe", "https://x.com/example"]);
 	});
 });
 

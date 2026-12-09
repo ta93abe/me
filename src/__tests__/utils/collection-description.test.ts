@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { SITE } from "@/config/site";
 import {
 	BLOG_COLLECTION_LEAD,
 	blogCollectionDescription,
@@ -78,7 +79,7 @@ describe("listing meta descriptions", () => {
 
 	it.each([
 		["talks", TALKS_COLLECTION_DESCRIPTION, ["Frosty Friday", "Cloudflare"]],
-		["contact", CONTACT_DESCRIPTION, ["@ta93abe_", "GitHub"]],
+		["contact", CONTACT_DESCRIPTION, [SITE.twitter, "GitHub"]],
 		["slides", slides, ["Snowflake", "dbt"]],
 		["blog", blog, ["Snowflake World Tour Tokyo", "ChatGTP", "Hello World"]],
 		["works", WORKS_COLLECTION_DESCRIPTION, ["dbt-jobs", "DuckDB", "enbu"]],
@@ -128,7 +129,7 @@ describe("listing meta descriptions", () => {
 			"登壇と配信に出た回です。Frosty Friday Live Challenge Vol.56、Cloudflare で始める Data Platform。",
 		);
 		expect(CONTACT_DESCRIPTION).toBe(
-			"連絡は SNS から。いちばん反応しやすいのは X（@ta93abe_）。GitHub、Zenn、LinkedIn、Speaker Deck、connpass、Substack。",
+			`連絡は SNS から。いちばん反応しやすいのは X（${SITE.twitter}）。GitHub、Zenn、LinkedIn、Speaker Deck、connpass、Substack。`,
 		);
 		expect(slides).toBe(
 			"登壇やLTで使用したスライドの一覧です。Snowflake で何が起きているのかを把握する、Snowflake と dbt、SnowflakeとClickOpsの限界。",

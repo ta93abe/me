@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { SITE, SLIDE_TWITTER_TOKEN } from "@/config/site";
+
 import { compileDeck, deck, slideHtml } from "./helpers/compile-deck";
 
 describe("deck MDX contract (ADR-0002)", () => {
@@ -107,6 +109,14 @@ describe("deck MDX contract (ADR-0002)", () => {
 		);
 		expect(html).toContain('src="/slides/media/demo/frame.svg"');
 		expect(html).toContain('href="/slides/demo/"');
+	});
+
+	it("replaces the twitter token with SITE.twitter", async () => {
+		const { html } = await compileDeck(
+			deck(`質問は ${SLIDE_TWITTER_TOKEN} まで`),
+		);
+		expect(html).toContain(`質問は ${SITE.twitter} まで`);
+		expect(html).not.toContain(SLIDE_TWITTER_TOKEN);
 	});
 
 	it("renders math with KaTeX", async () => {

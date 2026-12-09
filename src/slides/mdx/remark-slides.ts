@@ -1,10 +1,18 @@
 import type { ElementContent, Properties } from "hast";
-import type { Code, Heading, Image, Link, Root, RootContent } from "mdast";
+import type {
+	Code,
+	Heading,
+	Image,
+	Link,
+	Root,
+	RootContent,
+	Text,
+} from "mdast";
 import type { Node, Parent } from "unist";
 import { visit } from "unist-util-visit";
 import type { VFile } from "vfile";
 
-import { SITE } from "../../config/site.ts";
+import { SITE, SLIDE_TWITTER_TOKEN } from "../../config/site.ts";
 import { trailingSlashRedirectUrl } from "../../utils/canonical.ts";
 import { formatDate, toDatetimeAttr } from "../../utils/date.ts";
 import { parseCodeFenceMeta } from "../parser/code-meta.ts";
@@ -372,6 +380,11 @@ export function remarkSlides() {
 		if (!isSlideDeckFile(file.path)) {
 			return;
 		}
+		visit(tree, "text", (node: Text) => {
+			if (node.value.includes(SLIDE_TWITTER_TOKEN)) {
+				node.value = node.value.replaceAll(SLIDE_TWITTER_TOKEN, SITE.twitter);
+			}
+		});
 		const data = file.data as AstroData;
 		const frontmatter = data.astro?.frontmatter ?? {};
 		const slug = String(frontmatter.slug ?? "");

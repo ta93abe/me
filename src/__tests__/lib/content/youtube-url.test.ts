@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { SITE } from "@/config/site";
 import {
 	isYoutubeId,
 	matchStandaloneYoutubeBlock,
@@ -68,7 +69,9 @@ describe("parseYoutubeRef", () => {
 	});
 
 	it("rejects non-video URLs", () => {
-		expect(parseYoutubeRef("https://www.youtube.com/@ta93abe")).toBeNull();
+		expect(
+			parseYoutubeRef(`https://www.youtube.com/${SITE.twitter}`),
+		).toBeNull();
 		expect(
 			parseYoutubeRef("https://www.youtube.com/playlist?list=PLabc"),
 		).toBeNull();
@@ -137,7 +140,7 @@ describe("matchStandaloneYoutubeBlock", () => {
 
 	it("ignores channel URLs and in-sentence leftovers", () => {
 		expect(
-			matchStandaloneYoutubeBlock("https://www.youtube.com/@ta93abe\n"),
+			matchStandaloneYoutubeBlock(`https://www.youtube.com/${SITE.twitter}\n`),
 		).toBeNull();
 		expect(
 			matchStandaloneYoutubeBlock("See https://youtu.be/dQw4w9WgXcQ here.\n"),
