@@ -1,0 +1,43 @@
+{
+  "cli_version": "0.13.6",
+  "checkpoint_id": "01M9DNRSGEQT1SV8F6P6RVHD57",
+  "strategy": "manual-commit",
+  "branch": "feature/hero-gsap-entrance",
+  "checkpoints_count": 10,
+  "files_touched": [
+    "src/__tests__/scripts/hero-entrance.test.ts",
+    "src/components/landing/HomeHero.astro",
+    "src/scripts/hero-entrance.ts",
+    "tests/hero-entrance.spec.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 265007,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 16332416,
+    "output_tokens": 19721,
+    "api_call_count": 89
+  },
+  "redaction": {
+    "replacements": 6,
+    "layers": {
+      "betterleaks": 1,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 5,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
