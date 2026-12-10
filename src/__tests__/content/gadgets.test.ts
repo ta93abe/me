@@ -41,7 +41,7 @@ describe("gadgets collection", () => {
 		const slugs = GADGETS.map((gadget) => gadget.slug);
 		expect(new Set(slugs).size).toBe(slugs.length);
 		expect(GADGETS.length).toBeGreaterThanOrEqual(6);
-		expect(GADGETS.length).toBeLessThanOrEqual(20);
+		expect(GADGETS.length).toBeLessThanOrEqual(40);
 
 		for (const gadget of GADGETS) {
 			expect(gadget.slug).toMatch(/^[a-z][a-z0-9-]*$/);
@@ -143,16 +143,28 @@ describe("gadgets collection", () => {
 				"Mac Studio M1 Max",
 				"HHKB Type-S",
 				"Shure SM7B",
+				"Shure BETA 58A",
 				"Volt 276",
+				"Elgato Stream Deck MK.2",
 				"Philips Hue",
 				"Nature Remo Lapis",
+				"Echo Dot (第5世代)",
 				"Novation Launchkey 49",
 				"Novation Launchpad Pro",
 				"Sony MDR-7506",
+				"Edifier MR4",
+				"AirPods Pro 3",
 				"Oura Ring 5",
+				"Google Fitbit Air",
 				"Pebble Index 01",
 				"Evering",
+				"iPhone 17",
+				"Nothing Phone (2)",
+				"iPad Pro 11インチ",
 				"Eufy Robot Vacuum Omni E25",
+				"Blue Max 3250i",
+				"VIERA Z95B",
+				"Aladdin X2 Light",
 				"holo オーブ L X-PAC",
 				"Nike ACG ゼガマ ハイク",
 				"milestone MS-i1",
