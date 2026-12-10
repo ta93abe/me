@@ -18,6 +18,13 @@ import { SITE } from "@/config/site";
 	</div>
 </section>
 
+<script>
+	import { mountHeroEntrance } from "@/scripts/hero-entrance";
+
+	const cleanup = mountHeroEntrance(document.querySelector<HTMLElement>("#hero"));
+	window.addEventListener("pagehide", cleanup, { once: true });
+</script>
+
 <style>
 	.home-hero {
 		background: var(--home-paper, var(--bg-primary));
