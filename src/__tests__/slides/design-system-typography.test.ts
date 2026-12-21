@@ -34,9 +34,14 @@ describe("slide design-system typography tokens", () => {
 		expect(typography).toContain("font-family: var(--font-display)");
 		expect(tokens).toContain("--color-code-gutter:");
 		expect(tokens).toContain("--code-show-gutter:");
-		expect(tokens).toContain("@fontsource/shippori-mincho/japanese-500.css");
-		expect(tokens).toContain("@fontsource/inter/latin-400.css");
-		expect(tokens).not.toMatch(/@fontsource\/[^"' ]+\/\d{3}\.css/);
+		expect(tokens).not.toMatch(/@fontsource\//);
+		const fonts = await readFile(
+			path.join(designSystemDir, "fonts.css"),
+			"utf8",
+		);
+		expect(fonts).toContain("@fontsource/shippori-mincho/japanese-500.css");
+		expect(fonts).toContain("@fontsource/inter/latin-400.css");
+		expect(fonts).not.toMatch(/@fontsource\/[^"' ]+\/\d{3}\.css/);
 		expect(typography).toContain("pre.shiki .line::before");
 		expect(typography).toContain(".no-line-gutter");
 	});
