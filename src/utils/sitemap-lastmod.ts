@@ -21,7 +21,17 @@ const SLIDES_INDEX_SOURCE = "src/pages/slides/index.astro";
 
 /** ページのテンプレートと、そのページが読む `src/content/` の MDX（TA-2152）。git log はまとめて読む。 */
 const STATIC_PAGE_SOURCES = [
-	{ pathname: "/", sources: ["src/pages/index.astro"] },
+	{
+		pathname: "/",
+		sources: [
+			"src/pages/index.astro",
+			"src/components/landing",
+			"src/content/blog",
+			"src/content/works",
+			"src/content/talks",
+			"src/content/links",
+		],
+	},
 	{
 		pathname: "/about/",
 		sources: [
