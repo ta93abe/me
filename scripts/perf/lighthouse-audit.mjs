@@ -13,6 +13,15 @@ import { fileURLToPath } from "node:url";
 import { launch } from "chrome-launcher";
 import lighthouse from "lighthouse";
 
+import {
+	A11Y_CATEGORIES,
+	checkA11y,
+	checkBudgets,
+	checkCategoryScores,
+	mergeFindings,
+	PERF_CATEGORIES,
+} from "./lighthouse-checks.mjs";
+
 const root = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
 	"../..",
@@ -35,83 +44,30 @@ function pathnameToSlug(pathname) {
 	return pathname.replace(/^\/+|\/+$/g, "").replaceAll("/", "_") || "home";
 }
 
-function formatMetricValue(budgetKey, value) {
-	return budgetKey === "cls" ? value.toFixed(3) : String(Math.round(value));
-}
-
 function metricValue(audits, id) {
 	const audit = audits[id];
 	if (!audit || audit.numericValue == null) return null;
 	return audit.numericValue;
 }
 
-function checkBudgets(audits, categories, budgets) {
-	const failures = [];
-	const score = categories.performance?.score;
-	if (budgets.performanceScore != null) {
-		if (score == null) {
-			failures.push(
-				`performanceScore was not measured (budget ${budgets.performanceScore})`,
-			);
-		} else if (score < budgets.performanceScore) {
-			failures.push(
-				`performanceScore=${score.toFixed(2)} below budget ${budgets.performanceScore}`,
-			);
-		}
-	}
-
-	const checks = [
-		["lcp", "largest-contentful-paint", "ms"],
-		["fcp", "first-contentful-paint", "ms"],
-		["cls", "cumulative-layout-shift", ""],
-		["tbt", "total-blocking-time", "ms"],
-		["si", "speed-index", "ms"],
-		["ttfb", "server-response-time", "ms"],
-	];
-
-	for (const [budgetKey, auditId, unit] of checks) {
-		const limit = budgets[budgetKey];
-		if (limit == null) continue;
-		const value = metricValue(audits, auditId);
-		if (value == null) {
-			failures.push(`${budgetKey} was not measured (budget ${limit}${unit})`);
-			continue;
-		}
-		if (value > limit) {
-			failures.push(
-				`${budgetKey}=${formatMetricValue(budgetKey, value)}${unit} exceeds budget ${limit}${unit}`,
-			);
-		}
-	}
-
-	return failures;
+function formatScore(score) {
+	return score == null ? "n/a" : score.toFixed(2);
 }
 
-function checkA11y(audits, categories, a11y) {
-	const failures = [];
-	const score = categories.accessibility?.score;
-	if (a11y.score != null && (score == null || score < a11y.score)) {
-		failures.push(
-			`accessibilityScore=${score == null ? "null" : score.toFixed(2)} below budget ${a11y.score}`,
-		);
+function logFindings(pathname, findings, allFailures, allWarnings) {
+	for (const failure of findings.failures) {
+		allFailures.push(`${pathname}: ${failure}`);
+		console.error(`  ✗ ${failure}`);
 	}
-
-	for (const id of a11y.audits ?? []) {
-		const audit = audits[id];
-		if (!audit) {
-			failures.push(`${id}: audit missing`);
-			continue;
-		}
-		if (audit.scoreDisplayMode === "error") {
-			failures.push(`${id}: audit error`);
-			continue;
-		}
-		if (audit.score !== null && audit.score < 1) {
-			failures.push(`${id}=${audit.score} (expected pass)`);
-		}
+	for (const warning of findings.warnings) {
+		allWarnings.push(`${pathname}: ${warning}`);
+		console.warn(`  ⚠ ${warning}`);
 	}
-
-	return failures;
+	if (!findings.failures.length && !findings.warnings.length) {
+		return "pass";
+	}
+	if (findings.failures.length) return "fail";
+	return "warn";
 }
 
 async function main() {
@@ -125,6 +81,8 @@ async function main() {
 
 	const summary = [];
 	const allFailures = [];
+	const allWarnings = [];
+	const warn = config.warn;
 
 	try {
 		for (const pathname of config.urls) {
@@ -138,12 +96,7 @@ async function main() {
 				port: chrome.port,
 				output: ["json", "html"],
 				logLevel: "error",
-				onlyCategories: [
-					"performance",
-					"accessibility",
-					"best-practices",
-					"seo",
-				],
+				onlyCategories: PERF_CATEGORIES,
 				formFactor: "desktop",
 				screenEmulation: {
 					mobile: false,
@@ -171,35 +124,36 @@ async function main() {
 				await writeFile(htmlPath, html);
 			}
 
-			const failures = [];
+			const findings = checkBudgets(
+				lhr.audits,
+				lhr.categories,
+				config.budgets,
+				{ pathname, warn, categoryIds: PERF_CATEGORIES },
+			);
 			if (lhr.runtimeError?.code) {
-				failures.push(
+				findings.failures.unshift(
 					`runtimeError=${lhr.runtimeError.code}: ${lhr.runtimeError.message ?? ""}`,
 				);
 			}
-			failures.push(
-				...checkBudgets(lhr.audits, lhr.categories, config.budgets),
-			);
 			const row = {
 				url,
 				performanceScore: lhr.categories.performance?.score ?? null,
+				seoScore: lhr.categories.seo?.score ?? null,
+				agenticBrowsingScore: lhr.categories["agentic-browsing"]?.score ?? null,
 				lcp: metricValue(lhr.audits, "largest-contentful-paint"),
 				fcp: metricValue(lhr.audits, "first-contentful-paint"),
 				cls: metricValue(lhr.audits, "cumulative-layout-shift"),
 				tbt: metricValue(lhr.audits, "total-blocking-time"),
-				failures,
+				failures: findings.failures,
+				warnings: findings.warnings,
 			};
 			summary.push(row);
 
 			console.log(
-				`[lh] ${pathname} perf=${row.performanceScore?.toFixed(2)} LCP=${Math.round(row.lcp ?? 0)}ms CLS=${row.cls}`,
+				`[lh] ${pathname} perf=${formatScore(row.performanceScore)} seo=${formatScore(row.seoScore)} agentic=${formatScore(row.agenticBrowsingScore)} LCP=${Math.round(row.lcp ?? 0)}ms CLS=${row.cls}`,
 			);
-			if (failures.length) {
-				allFailures.push(...failures.map((f) => `${pathname}: ${f}`));
-				for (const f of failures) console.error(`  ✗ ${f}`);
-			} else {
-				console.log("  ✓ within budgets");
-			}
+			const status = logFindings(pathname, findings, allFailures, allWarnings);
+			if (status === "pass") console.log("  ✓ within budgets");
 		}
 
 		for (const pathname of config.a11y?.urls ?? []) {
@@ -210,7 +164,7 @@ async function main() {
 				port: chrome.port,
 				output: ["json", "html"],
 				logLevel: "error",
-				onlyCategories: ["accessibility", "best-practices"],
+				onlyCategories: A11Y_CATEGORIES,
 				formFactor: "mobile",
 				screenEmulation: {
 					mobile: true,
@@ -238,30 +192,38 @@ async function main() {
 				await writeFile(htmlPath, html);
 			}
 
-			const failures = [];
+			const findings = mergeFindings(
+				checkCategoryScores(lhr.audits, lhr.categories, config.budgets, {
+					pathname,
+					warn,
+					categoryIds: A11Y_CATEGORIES,
+				}),
+				checkA11y(lhr.audits, lhr.categories, config.a11y, {
+					pathname,
+					warn,
+				}),
+			);
 			if (lhr.runtimeError?.code) {
-				failures.push(
+				findings.failures.unshift(
 					`runtimeError=${lhr.runtimeError.code}: ${lhr.runtimeError.message ?? ""}`,
 				);
 			}
-			failures.push(...checkA11y(lhr.audits, lhr.categories, config.a11y));
 			const row = {
 				url,
 				accessibilityScore: lhr.categories.accessibility?.score ?? null,
 				bestPracticesScore: lhr.categories["best-practices"]?.score ?? null,
-				failures,
+				seoScore: lhr.categories.seo?.score ?? null,
+				agenticBrowsingScore: lhr.categories["agentic-browsing"]?.score ?? null,
+				failures: findings.failures,
+				warnings: findings.warnings,
 			};
 			summary.push(row);
 
 			console.log(
-				`[lh] ${pathname} a11y=${row.accessibilityScore?.toFixed(2)} bp=${row.bestPracticesScore?.toFixed(2)}`,
+				`[lh] ${pathname} a11y=${formatScore(row.accessibilityScore)} bp=${formatScore(row.bestPracticesScore)} seo=${formatScore(row.seoScore)} agentic=${formatScore(row.agenticBrowsingScore)}`,
 			);
-			if (failures.length) {
-				allFailures.push(...failures.map((f) => `${pathname}: ${f}`));
-				for (const f of failures) console.error(`  ✗ ${f}`);
-			} else {
-				console.log("  ✓ a11y audits pass");
-			}
+			const status = logFindings(pathname, findings, allFailures, allWarnings);
+			if (status === "pass") console.log("  ✓ a11y audits pass");
 		}
 	} finally {
 		chrome.kill();
@@ -275,6 +237,7 @@ async function main() {
 				generatedAt: new Date().toISOString(),
 				baseUrl,
 				budgets: config.budgets,
+				warn,
 				summary,
 			},
 			null,
@@ -283,10 +246,26 @@ async function main() {
 	);
 	console.log(`[lh] Wrote ${summaryPath}`);
 
+	if (allWarnings.length) {
+		console.warn(
+			`[lh] Budget warnings:\n${allWarnings.map((item) => `- ${item}`).join("\n")}`,
+		);
+		if (process.env.GITHUB_ACTIONS) {
+			for (const warning of allWarnings) {
+				console.warn(`::warning::${warning}`);
+			}
+		}
+	}
+
 	if (allFailures.length) {
 		console.error(
-			`[lh] Budget failures:\n${allFailures.map((f) => `- ${f}`).join("\n")}`,
+			`[lh] Budget failures:\n${allFailures.map((item) => `- ${item}`).join("\n")}`,
 		);
+		if (process.env.GITHUB_ACTIONS) {
+			for (const failure of allFailures) {
+				console.error(`::error::${failure}`);
+			}
+		}
 		process.exit(1);
 	}
 }
