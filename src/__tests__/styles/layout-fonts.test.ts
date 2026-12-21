@@ -22,14 +22,22 @@ describe("layout webfonts (TA-1539 / TA-2240)", () => {
 	const layout = readSrc("layouts/Layout.astro");
 	const deferredScript = readSrc("scripts/deferred-fonts.ts");
 	const slideTokens = readSrc("slides/design-system/tokens.css");
+	const slideFonts = readSrc("slides/design-system/fonts.css");
+	const slideDeck = readSrc("layouts/SlideDeck.astro");
 	const faces = [...fontFaceBlocks(fonts), ...fontFaceBlocks(deferred)];
 	const criticalFaces = fontFaceBlocks(fonts);
 	const japaneseFaces = faces.filter((face) => face.includes("-japanese-"));
 
 	it("keeps @font-face out of the exploded @fontsource weight CSS", () => {
 		expect(globalCss).not.toMatch(/@fontsource\/[^"' ]+\/\d{3}\.css/);
-		expect(layout).toMatch(/styles\/fonts\.css/);
-		expect(slideTokens).not.toMatch(/@fontsource\/[^"' ]+\/\d{3}\.css/);
+		expect(layout).toMatch(/styles\/fonts\.css\?url/);
+		expect(layout).toMatch(/rel="stylesheet" href=\{fontsHref\}/);
+		expect(slideTokens).not.toMatch(/@fontsource\//);
+		expect(slideFonts).toContain(
+			"@fontsource/shippori-mincho/japanese-500.css",
+		);
+		expect(slideDeck).toMatch(/fonts\.css\?url/);
+		expect(slideDeck).toMatch(/rel="stylesheet" href=\{slideFontsHref\}/);
 	});
 
 	it("declares at most 30 @font-face rules for Layout", () => {

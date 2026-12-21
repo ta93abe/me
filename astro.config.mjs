@@ -130,7 +130,10 @@ export default defineConfig({
 		...PAGE_ALIASES,
 	},
 	build: {
-		inlineStylesheets: "auto",
+		// 記事 CSS を Layout から外したうえで always。@font-face は Layout /
+		// SlideDeck が `?url` で外部のまま読む（サブセットが HTML の日本語
+		// woff2 を拒否し、差し替えで style-src ハッシュが壊れるため）。
+		inlineStylesheets: "always",
 	},
 	compressHTML: true,
 	prefetch: {

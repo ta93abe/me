@@ -25,7 +25,7 @@
  * サイトで使う文字だけに削って差し替える（TA-2173）。
  *
  * Shippori Mincho 500 は Layout では未使用（500 は Inter / inline code）。
- * スライドは tokens.css 側で 500 を個別に読む。
+ * スライドは fonts.css（`src/slides/design-system/fonts.css`）で 500 を読む。
  */
 
 @font-face {
