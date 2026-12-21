@@ -225,8 +225,8 @@ describe("checkBudgets", () => {
 	});
 
 	it("fails when agentic-browsing was not measured", () => {
-		const categories = { ...passingCategories };
-		delete categories["agentic-browsing"];
+		const { "agentic-browsing": _agentic, ...categories } = passingCategories;
+		expect(_agentic).toBeDefined();
 		const result = checkBudgets(passingAudits, categories, metricBudgets, {
 			pathname: "/",
 			warn,
@@ -238,8 +238,8 @@ describe("checkBudgets", () => {
 	});
 
 	it("skips performanceScore on a11y-only category sets", () => {
-		const categories = { ...passingCategories };
-		delete categories.performance;
+		const { performance: _performance, ...categories } = passingCategories;
+		expect(_performance).toBeDefined();
 		const result = checkBudgets(passingAudits, categories, metricBudgets, {
 			pathname: "/about/",
 			warn,
