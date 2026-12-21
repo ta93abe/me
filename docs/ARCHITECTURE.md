@@ -148,7 +148,8 @@ pnpm install
 - `perf/budgets.json` の `warn.audits` は既知の失敗を警告に落とす。修正後にエントリを外すと fail になる
   - TA-2621: `/` の `link-text`
   - TA-2622: `/about/` `/works/` の `label-content-name-mismatch`
-  - preview の `ard-schema`: HTML の canonical が production 絶対 URL で、`connect-src 'self'` により localhost から読めない。本番オリジンでは 100
+  - preview の `ard-schema`: HTML が production 絶対 URL を advertise し、`connect-src 'self'` で localhost から読めない。スコア 0.9 かつ advertised fetch 失敗だけのとき warn。スキーマ違反やローカルマニフェスト欠落は fail。本番オリジンでは 100
+  - `llms-txt` は 404 だと Lighthouse が notApplicable にするので、カテゴリスコアとは別に必須監査として fail にする
 
 ## セキュリティ
 

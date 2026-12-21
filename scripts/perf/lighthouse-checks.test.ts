@@ -3,12 +3,27 @@ import { describe, expect, it } from "vitest";
 import budgets from "../../perf/budgets.json" with { type: "json" };
 import {
 	A11Y_CATEGORIES,
+	AGENTIC_REQUIRED_AUDITS,
 	checkA11y,
 	checkBudgets,
 	failingWeightedAuditIds,
+	isPreviewArdFetchWarning,
 	PERF_CATEGORIES,
 	warnedAudits,
 } from "./lighthouse-checks.mjs";
+
+const previewArdSchema = {
+	score: 0.9,
+	details: {
+		items: [
+			{
+				element: "https://ta93abe.com/.well-known/ai-catalog.json",
+				issue: "Advertised ARD manifest location could not be loaded.",
+				severity: "Low",
+			},
+		],
+	},
+};
 
 const seoCategory = {
 	score: 0.92,
@@ -70,6 +85,7 @@ describe("budgets.json contract (TA-2672)", () => {
 		expect(PERF_CATEGORIES).toContain("agentic-browsing");
 		expect(A11Y_CATEGORIES).toContain("seo");
 		expect(A11Y_CATEGORIES).toContain("agentic-browsing");
+		expect(AGENTIC_REQUIRED_AUDITS).toEqual(["llms-txt"]);
 	});
 
 	it("warns known TA-2621 / TA-2622 failures and preview ard-schema", () => {
@@ -90,6 +106,41 @@ describe("warnedAudits", () => {
 			"ard-schema",
 		]);
 		expect([...warnedAudits(warn, "/blog/")]).toEqual(["ard-schema"]);
+	});
+});
+
+describe("isPreviewArdFetchWarning", () => {
+	it("accepts score 0.9 with only remote advertised fetch failures", () => {
+		expect(isPreviewArdFetchWarning(previewArdSchema)).toBe(true);
+	});
+
+	it("rejects schema errors and same-origin fetch failures", () => {
+		expect(
+			isPreviewArdFetchWarning({
+				score: 0,
+				details: {
+					items: [
+						{
+							element: "$.host",
+							issue: "required property 'name' is missing",
+						},
+					],
+				},
+			}),
+		).toBe(false);
+		expect(
+			isPreviewArdFetchWarning({
+				score: 0.9,
+				details: {
+					items: [
+						{
+							element: "http://127.0.0.1:4321/.well-known/ard.json",
+							issue: "Advertised ARD manifest location could not be loaded.",
+						},
+					],
+				},
+			}),
+		).toBe(false);
 	});
 });
 
@@ -178,7 +229,7 @@ describe("checkBudgets", () => {
 
 	it("warns agenticBrowsingScore when only ard-schema fails on preview", () => {
 		const result = checkBudgets(
-			{ ...passingAudits, "ard-schema": { score: 0.9 } },
+			{ ...passingAudits, "ard-schema": previewArdSchema },
 			{
 				...passingCategories,
 				"agentic-browsing": {
@@ -202,7 +253,7 @@ describe("checkBudgets", () => {
 		const result = checkBudgets(
 			{
 				...passingAudits,
-				"ard-schema": { score: 0.9 },
+				"ard-schema": previewArdSchema,
 				"llms-txt": { score: 0 },
 			},
 			{
@@ -221,7 +272,70 @@ describe("checkBudgets", () => {
 		expect(result.warnings).toEqual([]);
 		expect(result.failures).toEqual([
 			"agenticBrowsingScore=0.85 below budget 1 (ard-schema, llms-txt)",
+			"llms-txt=0 (expected pass)",
 		]);
+	});
+
+	it("fails ard-schema when the local manifest is invalid, even if warned", () => {
+		const result = checkBudgets(
+			{
+				...passingAudits,
+				"ard-schema": {
+					score: 0,
+					details: {
+						items: [
+							{
+								element: "$.host",
+								issue: "required property 'name' is missing",
+								severity: "Error",
+							},
+						],
+					},
+				},
+			},
+			{
+				...passingCategories,
+				"agentic-browsing": {
+					score: 0.8,
+					auditRefs: [
+						{ id: "ard-schema", weight: 1 },
+						{ id: "llms-txt", weight: 1 },
+					],
+				},
+			},
+			metricBudgets,
+			{ pathname: "/", warn, categoryIds: PERF_CATEGORIES },
+		);
+		expect(result.warnings).toEqual([]);
+		expect(result.failures).toEqual([
+			"agenticBrowsingScore=0.80 below budget 1 (ard-schema)",
+		]);
+	});
+
+	it("fails llms-txt when Lighthouse marks a 404 as notApplicable", () => {
+		const result = checkBudgets(
+			{
+				...passingAudits,
+				"llms-txt": { score: 1, scoreDisplayMode: "notApplicable" },
+			},
+			passingCategories,
+			metricBudgets,
+			{ pathname: "/", warn, categoryIds: PERF_CATEGORIES },
+		);
+		expect(result.failures).toEqual([
+			"llms-txt: not applicable (expected present)",
+		]);
+	});
+
+	it("fails when llms-txt was not measured", () => {
+		const { "llms-txt": _llms, ...audits } = passingAudits;
+		expect(_llms).toBeDefined();
+		const result = checkBudgets(audits, passingCategories, metricBudgets, {
+			pathname: "/",
+			warn,
+			categoryIds: PERF_CATEGORIES,
+		});
+		expect(result.failures).toEqual(["llms-txt: audit missing"]);
 	});
 
 	it("fails when agentic-browsing was not measured", () => {
