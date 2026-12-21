@@ -144,7 +144,11 @@ pnpm install
 - ビルド時の静的生成・画像最適化・CSS tree-shaking
 - 必要な島のみクライアント JS（React / Framer Motion）
 - Cloudflare エッジ配信
-- `perf/` + `.github/workflows/perf.yml` で Lighthouse / CWV を監視
+- `perf/` + `.github/workflows/perf.yml` で Lighthouse（performance / accessibility / seo / agentic-browsing）と CWV を監視
+- `perf/budgets.json` の `warn.audits` は既知の失敗を警告に落とす。修正後にエントリを外すと fail になる
+  - TA-2621: `/` の `link-text`
+  - TA-2622: `/about/` `/works/` の `label-content-name-mismatch`
+  - preview の `ard-schema`: HTML の canonical が production 絶対 URL で、`connect-src 'self'` により localhost から読めない。本番オリジンでは 100
 
 ## セキュリティ
 
