@@ -2,6 +2,7 @@
 import { render } from "astro:content";
 
 import BlogEmbed from "@/components/blog/BlogEmbed.astro";
+import TableOfContents from "@/components/blog/TableOfContents.astro";
 import Divider from "@/components/embeds/Divider.astro";
 import Tweet from "@/components/embeds/Tweet.astro";
 import PostNavigation from "@/components/PostNavigation.astro";
@@ -45,7 +46,7 @@ type Props = {
 const { entry, allPosts } = Astro.props;
 const post = blogEntryToListItem(entry);
 const slug = post.slug;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 // hr（Markdown の ---）も手書き風の区切り線にする
 const components = {
 	[BLOG_EMBED_COMPONENT]: BlogEmbed,
@@ -152,6 +153,8 @@ const itemListSchema = generateArticleItemListSchema(body);
           )
         }
       </header>
+
+      <TableOfContents headings={headings} />
 
       <div class="prose prose-lg">
         <Content components={components} />
