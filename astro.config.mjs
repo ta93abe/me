@@ -138,7 +138,7 @@ export default defineConfig({
 		defaultStrategy: "hover",
 	},
 	// ブログ（src/content/blog）とスライド（src/slides/decks）の MDX。
-	// ハイライトは rehypeCodeHighlight で振り分ける（ブログは Prism、スライドは Shiki をクラス化）。
+	// ハイライトは rehypeCodeHighlight で振り分ける（どちらも Shiki をクラス化。ブログは min-dark 固定、スライドはデッキの theme）。
 	// どちらもクラスベースで、インライン style を出さない（ハッシュベース CSP と両立）。
 	markdown: {
 		syntaxHighlight: false,
