@@ -16,13 +16,16 @@ export const HEADING_ANCHOR_CLASS = "heading-anchor";
  * マウスでアドレスを取るための補助なので、支援技術とキーボードからは隠す
  * （見出しの読み上げ名を変えない。キーボードでは目次から飛べる）。
  */
+type HeadingIdsTransformer = (tree: Root, file: VFile) => void;
+
 export function rehypeBlogHeadingAnchors() {
-	const assignIds = rehypeHeadingIds();
+	// unified の Transformer 型は next 引数と undefined を含むが、中身は同期で 2 引数だけ使う
+	const assignIds = rehypeHeadingIds() as unknown as HeadingIdsTransformer;
 	return (tree: Root, file: VFile) => {
 		if (!file.path || !BLOG_DIR.test(file.path)) {
 			return;
 		}
-		assignIds(tree as never, file as never);
+		assignIds(tree, file);
 		visit(tree, "element", (node: Element) => {
 			if (!ANCHOR_TAGS.has(node.tagName)) {
 				return;
