@@ -15,6 +15,7 @@ import remarkMath from "remark-math";
 import subsetFont from "subset-font";
 
 import { PAGE_ALIASES } from "./src/config/redirects.ts";
+import { rehypeMarkMath } from "./src/lib/content/rehype-mark-math.ts";
 import { remarkBlogEmbeds } from "./src/lib/content/remark-blog-embeds.ts";
 import { RETIRED_SITE_PREFIXES } from "./src/lib/content/retired-paths.ts";
 import { copySlideMedia } from "./src/slides/copy-media.ts";
@@ -149,7 +150,12 @@ export default defineConfig({
 				remarkSlides,
 				remarkBlogEmbeds,
 			],
-			rehypePlugins: [[rehypeKatex, { strict: "ignore" }], rehypeCodeHighlight],
+			rehypePlugins: [
+				[rehypeKatex, { strict: "ignore" }],
+				// 数式のある記事だけ KaTeX の CSS を読むための印（TA-2763）
+				rehypeMarkMath,
+				rehypeCodeHighlight,
+			],
 			// 原稿の引用符をそのまま出す
 			smartypants: false,
 		}),
