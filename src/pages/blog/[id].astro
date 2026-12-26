@@ -21,6 +21,9 @@ import { hasLiveTweet, TWEET_WIDGETS_ORIGIN } from "@/lib/content/tweet-live";
 import Layout from "@/layouts/Layout.astro";
 import { formatBlogSurfaceDate, toDatetimeAttr } from "@/utils/date";
 import { formatReadingTime, getReadingTime } from "@/utils/reading-time";
+// コードの色はスライドと同じ Shiki のクラス（TA-2760）
+import "@/slides/design-system/shiki.css";
+import "@/styles/blog-code.css";
 import {
 	generateArticleItemListSchema,
 	generateBlogPostingSchema,
