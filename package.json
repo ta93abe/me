@@ -1,7 +1,7 @@
 {
 	"name": "me",
 	"version": "0.0.1",
-	"packageManager": "pnpm@12.4.2",
+	"packageManager": "pnpm@12.31.0",
 	"engines": {
 		"node": ">=22.23.4"
 	},
