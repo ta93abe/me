@@ -1,0 +1,70 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MB109FR0X9HERKMCZYVDVZ4R",
+  "session_id": "01a2c1e5-f485-72ca-bf24-4267c6acddfd",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-29T13:37:01.118383Z",
+  "checkpoints_count": 5,
+  "files_touched": [
+    "astro.config.mjs",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "src/__tests__/config/x-handle.test.ts",
+    "src/__tests__/lib/content/rehype-mark-math.test.ts",
+    "src/__tests__/lib/content/site-data.test.ts",
+    "src/__tests__/lib/content/youtube-url.test.ts",
+    "src/__tests__/slides/mdx-contract.test.ts",
+    "src/__tests__/slides/showcase.test.ts",
+    "src/__tests__/utils/collection-description.test.ts",
+    "src/__tests__/utils/schema.test.ts",
+    "src/config/site.ts",
+    "src/lib/content/rehype-mark-math.ts",
+    "src/pages/blog/[id].astro",
+    "src/pages/links.astro",
+    "src/slides/decks/showcase.mdx",
+    "src/slides/decks/snowflake-clickops-limits.mdx",
+    "src/slides/decks/snowflake-dbt.mdx",
+    "src/slides/decks/snowflake-observability.mdx",
+    "src/slides/mdx/remark-slides.ts",
+    "tests/seo.spec.ts",
+    "worker/__tests__/html-to-markdown.test.ts"
+  ],
+  "agent": "Pi",
+  "model": "gpt-6.1-sol",
+  "turn_id": "3e965b9ea925",
+  "checkpoint_transcript_start": 233,
+  "transcript_lines_at_start": 233,
+  "compact_transcript_start": 124,
+  "token_usage": {
+    "input_tokens": 51301,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 2170847,
+    "output_tokens": 3001,
+    "api_call_count": 13
+  },
+  "session_token_usage": {
+    "input_tokens": 499158,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 17575932,
+    "output_tokens": 25450,
+    "api_call_count": 122
+  },
+  "redaction": {
+    "replacements": 11,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 1,
+      "credentialed_uri": 0,
+      "entropy": 10,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 5
+  }
+}
