@@ -43,17 +43,13 @@ const breadcrumbSchema = generateBreadcrumbSchema(site, [
 			<h1 class="mb-3 font-display text-3xl font-bold text-(--text-primary)">
 				About
 			</h1>
-			<p
-				class="mb-2 font-sans text-sm font-medium tracking-wide text-(--text-muted)"
-			>
+			<p class="mb-2 font-sans text-sm font-medium tracking-wide text-(--text-muted)">
 				{SITE.handle}
 			</p>
 			<p class="mb-4 font-display text-2xl font-bold text-(--text-primary)">
 				{SITE.name}
 			</p>
-			<p class="max-w-xl text-(--text-secondary)">
-				{SITE.tagline}
-			</p>
+			<p class="max-w-xl text-(--text-secondary)">{SITE.tagline}</p>
 		</header>
 
 		<section class="mb-14" aria-labelledby="about-works-heading">
@@ -102,7 +98,9 @@ const breadcrumbSchema = generateBreadcrumbSchema(site, [
 			<SnsLinks />
 		</section>
 
-		{copy.closing ? <p class="text-(--text-secondary)">{copy.closing}</p> : null}
+		{copy.closing ? (
+			<p class="text-(--text-secondary)">{copy.closing}</p>
+		) : null}
 		<div class="mt-4">
 			<Button href="/contact/" variant="primary">Contact</Button>
 		</div>

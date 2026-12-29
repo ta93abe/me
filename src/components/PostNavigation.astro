@@ -18,36 +18,29 @@ if (!prevPost && !nextPost) {
 }
 ---
 
-<nav
-  class="font-sans mt-12 pt-8"
-  aria-label="前後の記事"
->
-  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-    {
-      prevPost ? (
-        <a
-          href={`${basePath}/${prevPost.id}/`}
-          class="group flex flex-col rounded-lg bg-(--bg-secondary) p-4 transition-colors hover:bg-(--bg-elevated)"
-        >
-          <span class="mb-1 text-sm text-(--text-muted)">← 前の記事</span>
-          <span class="font-medium text-(--text-primary) transition-colors group-hover:text-(--primary-color)">
-            {prevPost.title}
-          </span>
-        </a>
-      ) : null
-    }
-    {
-      nextPost ? (
-        <a
-          href={`${basePath}/${nextPost.id}/`}
-          class="group flex flex-col rounded-lg bg-(--bg-secondary) p-4 text-right transition-colors hover:bg-(--bg-elevated) sm:col-start-2"
-        >
-          <span class="mb-1 text-sm text-(--text-muted)">次の記事 →</span>
-          <span class="font-medium text-(--text-primary) transition-colors group-hover:text-(--primary-color)">
-            {nextPost.title}
-          </span>
-        </a>
-      ) : null
-    }
-  </div>
+<nav class="font-sans mt-12 pt-8" aria-label="前後の記事">
+	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+		{prevPost ? (
+			<a
+				href={`${basePath}/${prevPost.id}/`}
+				class="group flex flex-col rounded-lg bg-(--bg-secondary) p-4 transition-colors hover:bg-(--bg-elevated)"
+			>
+				<span class="mb-1 text-sm text-(--text-muted)">← 前の記事</span>
+				<span class="font-medium text-(--text-primary) transition-colors group-hover:text-(--primary-color)">
+					{prevPost.title}
+				</span>
+			</a>
+		) : null}
+		{nextPost ? (
+			<a
+				href={`${basePath}/${nextPost.id}/`}
+				class="group flex flex-col rounded-lg bg-(--bg-secondary) p-4 text-right transition-colors hover:bg-(--bg-elevated) sm:col-start-2"
+			>
+				<span class="mb-1 text-sm text-(--text-muted)">次の記事 →</span>
+				<span class="font-medium text-(--text-primary) transition-colors group-hover:text-(--primary-color)">
+					{nextPost.title}
+				</span>
+			</a>
+		) : null}
+	</div>
 </nav>

@@ -1,14 +1,16 @@
 ---
-import deferredFontsHref from "../styles/fonts-defer.css?url";
-import fontsHref from "../styles/fonts.css?url";
-import "../styles/global.css";
 import Footer from "@/components/Footer.astro";
 import Header from "@/components/Header.astro";
+
+import "../styles/global.css";
 import PostHog from "@/components/posthog.astro";
 import { htmlDiscoveryLinks } from "@/config/agent-discovery";
 import { SITE } from "@/config/site";
 import { canonicalPageUrl } from "@/utils/canonical";
 import { generateWebSiteSchema, stringifySchema } from "@/utils/schema";
+
+import deferredFontsHref from "../styles/fonts-defer.css?url";
+import fontsHref from "../styles/fonts.css?url";
 
 interface Props {
 	title?: string;
@@ -105,23 +107,19 @@ const discoveryLinks = htmlDiscoveryLinks(Astro.site?.href || SITE.url);
 		<meta name="author" content={SITE.author} />
 		<meta name="robots" content={robotsContent} />
 		{!omitCanonical && <link rel="canonical" href={canonicalURL} />}
-		{
-			!noindex && (
-				<link rel="alternate" type="text/markdown" href={canonicalURL} />
-			)
-		}
+		{!noindex && (
+			<link rel="alternate" type="text/markdown" href={canonicalURL} />
+		)}
 
 		<!-- Agent discovery（HTTP Link と同じ rel / href / type） -->
-		{
-			discoveryLinks.map((link) => (
-				<link
-					rel={link.rel}
-					href={link.href}
-					type={link.type}
-					title={link.title}
-				/>
-			))
-		}
+		{discoveryLinks.map((link) => (
+			<link
+				rel={link.rel}
+				href={link.href}
+				type={link.type}
+				title={link.title}
+			/>
+		))}
 
 		<!-- Open Graph / Facebook -->
 		<meta property="og:type" content={ogType} />
@@ -147,16 +145,14 @@ const discoveryLinks = htmlDiscoveryLinks(Astro.site?.href || SITE.url);
 		<meta name="twitter:image:alt" content={ogImageAlt} />
 
 		<!-- 構造化データ (JSON-LD) -->
-		{
-			includeSiteSchema && (
-				<script
-					type="application/ld+json"
-					set:html={stringifySchema(
-						generateWebSiteSchema(Astro.site?.href || SITE.url),
-					)}
-				/>
-			)
-		}
+		{includeSiteSchema && (
+			<script
+				type="application/ld+json"
+				set:html={stringifySchema(
+					generateWebSiteSchema(Astro.site?.href || SITE.url),
+				)}
+			/>
+		)}
 		<slot name="head" />
 		<PostHog />
 		<noscript>
@@ -173,13 +169,11 @@ const discoveryLinks = htmlDiscoveryLinks(Astro.site?.href || SITE.url);
 		data-theme={homeTheme ? "home" : undefined}
 	>
 		<!-- スキップリンク -->
-		{
-			!noHeader && (
-				<a href="#main-content" class="skip-link font-sans">
-					コンテンツにスキップ
-				</a>
-			)
-		}
+		{!noHeader && (
+			<a href="#main-content" class="skip-link font-sans">
+				コンテンツにスキップ
+			</a>
+		)}
 		{!noHeader && <Header />}
 		<div
 			id="main-content"

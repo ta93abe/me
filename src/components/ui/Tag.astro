@@ -17,4 +17,6 @@ const { variant = "default", class: className = "" } = Astro.props as Props;
 const classes = cn("text-xs", variantStyles[variant], className);
 ---
 
-<span class:list={[classes]}><slot /></span>
+<span class:list={[classes]}>
+	<slot />
+</span>

@@ -27,6 +27,8 @@ describe("buildSlidesCoverOgElement", () => {
 
 		const rootStyle = node.props.style as Record<string, unknown>;
 		expect(rootStyle.backgroundColor).toBe("#0e0b14");
+		// padding を 1200×630 の内側に収める（TA-2761）
+		expect(rootStyle.boxSizing).toBe("border-box");
 		expect(String(rootStyle.backgroundImage)).toContain("radial-gradient");
 
 		const json = JSON.stringify(node);

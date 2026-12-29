@@ -26,7 +26,29 @@ function enhanceFilterComponent(filterComponent: HTMLElement): void {
 	const emptyState = filterComponent.querySelector(".empty-state");
 	const resetAllBtn = filterComponent.querySelector(".reset-all-btn");
 
-	let currentTag = "all";
+	const urlParam = filterComponent.dataset.urlParam;
+	const knownTags = new Set(
+		Array.from(filterChips, (chip) => chip.dataset.tag ?? "all"),
+	);
+
+	function tagFromUrl(): string {
+		if (!urlParam) return "all";
+		const tag = new URLSearchParams(window.location.search).get(urlParam);
+		return tag && knownTags.has(tag) ? tag : "all";
+	}
+
+	function syncUrl() {
+		if (!urlParam) return;
+		const url = new URL(window.location.href);
+		if (currentTag === "all") {
+			url.searchParams.delete(urlParam);
+		} else {
+			url.searchParams.set(urlParam, currentTag);
+		}
+		window.history.replaceState(window.history.state, "", url);
+	}
+
+	let currentTag = tagFromUrl();
 
 	function syncChipStates() {
 		filterChips.forEach((chip) => {
@@ -101,17 +123,22 @@ function enhanceFilterComponent(filterComponent: HTMLElement): void {
 		updateEmptyState(visibleCount);
 	}
 
-	function resetToAll() {
-		currentTag = "all";
+	function selectTag(tag: string) {
+		currentTag = tag;
 		syncChipStates();
 		applyFilter(true);
+		syncUrl();
+	}
+
+	function resetToAll() {
+		selectTag("all");
 	}
 
 	filterChips.forEach((chip) => {
 		chip.addEventListener("click", () => {
-			currentTag = chip.dataset.tag ?? "all";
-			syncChipStates();
-			applyFilter(true);
+			const tag = chip.dataset.tag ?? "all";
+			// 選択中のタグをもう一度押したら解除する
+			selectTag(tag === currentTag ? "all" : tag);
 		});
 	});
 
@@ -119,7 +146,8 @@ function enhanceFilterComponent(filterComponent: HTMLElement): void {
 	resetAllBtn?.addEventListener("click", resetToAll);
 
 	syncChipStates();
-	applyFilter(false);
+	// URL から復元したときは件数を読み上げる
+	applyFilter(currentTag !== "all");
 }
 
 export function enhanceFilterSort(root: ParentNode = document): void {

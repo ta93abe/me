@@ -20,31 +20,33 @@ function formatJapaneseDate(date: string): string {
 	<div class="home-archive-inner">
 		<div class="home-archive-block" aria-labelledby="home-works-heading">
 			<header class="home-chapter-head">
-				<h2 id="home-works-heading" class="home-chapter-title">つくるもの</h2>
-				<a href="/works/" class="home-chapter-more">Works 一覧へ</a>
+				<h2 id="home-works-heading" class="home-chapter-title">
+					つくるもの
+				</h2>
+				<a href="/works/" class="home-chapter-more">
+					Works 一覧へ
+				</a>
 			</header>
 
 			<ul class="home-list">
-				{
-					works.map((work) => (
-						<li class="home-list-row">
-							<a
-								href={work.href}
-								target="_blank"
-								rel="noopener noreferrer"
-								class="home-work-link"
-							>
-								<span class="home-work-name">
-									{work.title}
-									<span class="home-external-mark" aria-hidden="true">
-										↗
-									</span>
+				{works.map((work) => (
+					<li class="home-list-row">
+						<a
+							href={work.href}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="home-work-link"
+						>
+							<span class="home-work-name">
+								{work.title}
+								<span class="home-external-mark" aria-hidden="true">
+									↗
 								</span>
-								<span class="home-row-excerpt">{work.excerpt}</span>
-							</a>
-						</li>
-					))
-				}
+							</span>
+							<span class="home-row-excerpt">{work.excerpt}</span>
+						</a>
+					</li>
+				))}
 			</ul>
 		</div>
 
@@ -54,27 +56,29 @@ function formatJapaneseDate(date: string): string {
 			aria-labelledby="home-talks-heading"
 		>
 			<header class="home-chapter-head">
-				<h2 id="home-talks-heading" class="home-chapter-title">話すこと</h2>
-				<a href="/talks/" class="home-chapter-more">Talks 一覧へ</a>
+				<h2 id="home-talks-heading" class="home-chapter-title">
+					話すこと
+				</h2>
+				<a href="/talks/" class="home-chapter-more">
+					Talks 一覧へ
+				</a>
 			</header>
 
 			<ul class="home-list">
-				{
-					talks.slice(0, 3).map((talk) => (
-						<li class="home-list-row">
-							<a href="/talks/" class="home-talk-link">
-								<time datetime={talk.date} class="home-talk-date">
-									{formatJapaneseDate(talk.date)}
-								</time>
-								<span class="home-talk-body">
-									<span class="home-talk-title">{talk.title}</span>
-									<span class="home-talk-event">{talk.event}</span>
-									<span class="home-row-excerpt">{talk.excerpt}</span>
-								</span>
-							</a>
-						</li>
-					))
-				}
+				{talks.slice(0, 3).map((talk) => (
+					<li class="home-list-row">
+						<a href="/talks/" class="home-talk-link">
+							<time datetime={talk.date} class="home-talk-date">
+								{formatJapaneseDate(talk.date)}
+							</time>
+							<span class="home-talk-body">
+								<span class="home-talk-title">{talk.title}</span>
+								<span class="home-talk-event">{talk.event}</span>
+								<span class="home-row-excerpt">{talk.excerpt}</span>
+							</span>
+						</a>
+					</li>
+				))}
 			</ul>
 		</div>
 	</div>

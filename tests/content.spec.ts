@@ -47,6 +47,37 @@ test.describe("Published content", () => {
 		await expect(page.locator("#blog-list article p")).toHaveCount(0);
 	});
 
+	test(
+		"article tags link to the blog index filtered by that tag",
+		{ tag: "@smoke" },
+		async ({ page }) => {
+			await page.goto("/blog/snowflake-world-tour-tokyo-2026/");
+
+			const tags = page.getByRole("list", { name: "タグ" });
+			await tags.getByRole("link", { name: "dbt" }).click();
+
+			await expect(page).toHaveURL(/\/blog\/\?tag=dbt$/);
+			await expect(
+				page.locator('[data-filter-sort] .filter-chip[data-tag="dbt"]'),
+			).toHaveAttribute("aria-pressed", "true");
+			const list = page.locator("#blog-list");
+			await expect(
+				list.getByRole("link", { name: /Snowflake World Tour Tokyo/ }),
+			).toBeVisible();
+			await expect(
+				list.getByRole("link", { name: "Hello World" }),
+			).toBeHidden();
+
+			await page
+				.locator('[data-filter-sort] .filter-chip[data-tag="all"]')
+				.click();
+			await expect(page).toHaveURL(/\/blog\/$/);
+			await expect(
+				list.getByRole("link", { name: "Hello World" }),
+			).toBeVisible();
+		},
+	);
+
 	test("missing blog slug returns the 404 playground", async ({ page }) => {
 		const response = await page.goto("/blog/does-not-exist");
 

@@ -21,20 +21,20 @@ import { SITE } from "@/config/site";
 			</p>
 
 			<div class="home-colophon-nav">
-				<h2 id="home-cta-heading" class="sr-only">次に進む</h2>
+				<h2 id="home-cta-heading" class="sr-only">
+					次に進む
+				</h2>
 				<HomeCtaNav labelledBy="home-cta-heading" />
 			</div>
 
 			<ul class="home-secondary-list" aria-label="その他のページ">
-				{
-					SECONDARY_LINKS.map((link) => (
-						<li class="home-secondary-item">
-							<a href={link.href} class="home-secondary-link">
-								{link.text}
-							</a>
-						</li>
-					))
-				}
+				{SECONDARY_LINKS.map((link) => (
+					<li class="home-secondary-item">
+						<a href={link.href} class="home-secondary-link">
+							{link.text}
+						</a>
+					</li>
+				))}
 			</ul>
 		</div>
 	</div>

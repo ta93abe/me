@@ -1,0 +1,113 @@
+---
+import type { MarkdownHeading } from "astro";
+
+import { buildBlogToc } from "@/lib/content/blog-toc";
+
+type Props = {
+	headings: MarkdownHeading[];
+};
+
+const items = buildBlogToc(Astro.props.headings);
+---
+
+{items.length > 0 && (
+	<nav class="blog-toc" aria-labelledby="blog-toc-title">
+		<details open>
+			<summary id="blog-toc-title">目次</summary>
+			<ol>
+				{items.map((item) => (
+					<li>
+						<a href={`#${item.slug}`}>{item.text}</a>
+						{item.children.length > 0 && (
+							<ol>
+								{item.children.map((child) => (
+									<li>
+										<a href={`#${child.slug}`}>{child.text}</a>
+									</li>
+								))}
+							</ol>
+						)}
+					</li>
+				))}
+			</ol>
+		</details>
+	</nav>
+)}
+
+<style>
+	/* TA-2762。色・罫線はサイトの既存トークンだけを使う */
+	.blog-toc {
+		margin-bottom: 2.5rem;
+		border-left: 2px solid var(--border-color);
+		padding-left: 1rem;
+		font-size: 0.9375rem;
+	}
+
+	.blog-toc summary {
+		cursor: pointer;
+		font-weight: 700;
+		color: var(--text-primary);
+		padding-block: 0.25rem;
+	}
+
+	.blog-toc ol {
+		list-style: none;
+		margin: 0.5rem 0 0;
+		padding: 0;
+	}
+
+	.blog-toc ol ol {
+		margin-top: 0.25rem;
+		padding-left: 1rem;
+	}
+
+	.blog-toc li + li {
+		margin-top: 0.25rem;
+	}
+
+	.blog-toc a {
+		display: inline-block;
+		padding-block: 0.25rem;
+		color: var(--text-secondary);
+		text-decoration: none;
+		text-wrap: pretty;
+	}
+
+	.blog-toc a:hover {
+		color: var(--primary-color);
+		text-decoration: underline;
+	}
+</style>
+
+<style is:global>
+	/* 見出しの共有リンク（rehype-blog-heading-anchors）。中身は空で、# は CSS で出す */
+	.prose :is(h2, h3) {
+		scroll-margin-top: 1.5rem;
+	}
+
+	.prose .heading-anchor {
+		margin-left: 0.4em;
+		color: var(--text-muted);
+		text-decoration: none;
+		opacity: 0;
+		transition: opacity 0.15s ease;
+	}
+
+	.prose .heading-anchor::before {
+		content: "#";
+	}
+
+	.prose :is(h2, h3):hover .heading-anchor {
+		opacity: 1;
+	}
+
+	.prose .heading-anchor:hover {
+		color: var(--primary-color);
+	}
+
+	@media (hover: none) {
+		.prose .heading-anchor {
+			opacity: 1;
+		}
+	}
+</style>

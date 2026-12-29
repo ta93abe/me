@@ -1,4 +1,5 @@
 ---
+import { slidePdfPath, slidePlayerPath } from "@/lib/slides/paths";
 import {
 	TALK_THUMBNAIL_HEIGHT,
 	TALK_THUMBNAIL_SIZES,
@@ -8,7 +9,6 @@ import {
 	talkYoutubeUrl,
 	type Talk,
 } from "@/lib/talks/talks";
-import { slidePdfPath, slidePlayerPath } from "@/lib/slides/paths";
 import { formatDate, toDatetimeAttr } from "@/utils/date";
 
 interface Props {
@@ -35,11 +35,7 @@ const slidePdfHref = talk.slideSlug ? slidePdfPath(talk.slideSlug) : undefined;
 			<span class="talk-card-event">{talk.event}</span>
 		</div>
 		<h2 class="talk-card-title">
-			<a
-				href={youtubeUrl}
-				target="_blank"
-				rel="noopener noreferrer"
-			>
+			<a href={youtubeUrl} target="_blank" rel="noopener noreferrer">
 				{talk.title}
 			</a>
 		</h2>
@@ -79,7 +75,8 @@ const slidePdfHref = talk.slideSlug ? slidePdfPath(talk.slideSlug) : undefined;
 					<path
 						class="talk-card-play-bg"
 						d="M66.52 7.74c-.78-2.93-2.49-5.41-5.42-6.19C55.79.13 34 0 34 0S12.21.13 6.9 1.55C3.97 2.33 2.27 4.81 1.48 7.74.06 13.05 0 24 0 24s.06 10.95 1.48 16.26c.78 2.93 2.49 5.41 5.42 6.19C12.21 47.87 34 48 34 48s21.79-.13 27.1-1.55c2.93-.78 4.64-3.26 5.42-6.19C67.94 34.95 68 24 68 24s-.06-10.95-1.48-16.26z"
-						fill="#f00"></path>
+						fill="#f00"
+					></path>
 					<path fill="#fff" d="M45 24 27 14v20z"></path>
 				</svg>
 			</span>
@@ -94,32 +91,26 @@ const slidePdfHref = talk.slideSlug ? slidePdfPath(talk.slideSlug) : undefined;
 		>
 			Recording
 		</a>
-		{
-			slidePlayerHref ? (
-				<a class="talk-card-resource is-primary" href={slidePlayerHref}>
-					Slides
-				</a>
-			) : null
-		}
-		{
-			slidePdfHref ? (
-				<a class="talk-card-resource" href={slidePdfHref}>
-					PDF
-				</a>
-			) : null
-		}
-		{
-			extraLinks.map((link) => (
-				<a
-					class="talk-card-resource"
-					href={link.href}
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					{link.label}
-				</a>
-			))
-		}
+		{slidePlayerHref ? (
+			<a class="talk-card-resource is-primary" href={slidePlayerHref}>
+				Slides
+			</a>
+		) : null}
+		{slidePdfHref ? (
+			<a class="talk-card-resource" href={slidePdfHref}>
+				PDF
+			</a>
+		) : null}
+		{extraLinks.map((link) => (
+			<a
+				class="talk-card-resource"
+				href={link.href}
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				{link.label}
+			</a>
+		))}
 	</nav>
 </article>
 
@@ -187,7 +178,11 @@ const slidePdfHref = talk.slideSlug ? slidePdfPath(talk.slideSlug) : undefined;
 
 	.talk-card-video:hover,
 	.talk-card-video:focus-visible {
-		border-color: color-mix(in srgb, var(--border-color) 40%, var(--text-muted));
+		border-color: color-mix(
+			in srgb,
+			var(--border-color) 40%,
+			var(--text-muted)
+		);
 	}
 
 	.talk-card-media {
@@ -265,13 +260,21 @@ const slidePdfHref = talk.slideSlug ? slidePdfPath(talk.slideSlug) : undefined;
 
 	.talk-card-resource:hover,
 	.talk-card-resource:focus-visible {
-		border-color: color-mix(in srgb, var(--primary-color) 45%, var(--border-color));
+		border-color: color-mix(
+			in srgb,
+			var(--primary-color) 45%,
+			var(--border-color)
+		);
 		color: var(--primary-color);
 	}
 
 	.talk-card-resource.is-primary {
 		color: var(--primary-color);
-		border-color: color-mix(in srgb, var(--primary-color) 35%, var(--border-color));
+		border-color: color-mix(
+			in srgb,
+			var(--primary-color) 35%,
+			var(--border-color)
+		);
 		background: color-mix(in srgb, var(--primary-color) 8%, var(--bg-elevated));
 	}
 

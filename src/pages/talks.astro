@@ -39,19 +39,17 @@ const lcpTalk = talks[0];
 	ogImageAlt="Talks"
 >
 	<Fragment slot="head">
-		{
-			lcpTalk ? (
-				<link
-					rel="preload"
-					as="image"
-					href={talkThumbnailUrl(lcpTalk)}
-					imagesrcset={talkThumbnailSrcset(lcpTalk)}
-					imagesizes={TALK_THUMBNAIL_SIZES}
-					fetchpriority="high"
-					referrerpolicy="no-referrer"
-				/>
-			) : null
-		}
+		{lcpTalk ? (
+			<link
+				rel="preload"
+				as="image"
+				href={talkThumbnailUrl(lcpTalk)}
+				imagesrcset={talkThumbnailSrcset(lcpTalk)}
+				imagesizes={TALK_THUMBNAIL_SIZES}
+				fetchpriority="high"
+				referrerpolicy="no-referrer"
+			/>
+		) : null}
 		<script
 			type="application/ld+json"
 			set:html={stringifySchema(collectionSchema)}
@@ -66,9 +64,7 @@ const lcpTalk = talks[0];
 			<h1 class="mb-3 font-display text-3xl font-bold text-(--text-primary)">
 				Talks
 			</h1>
-			<p class="text-(--text-secondary)">
-				{TALKS_COLLECTION_LEAD}
-			</p>
+			<p class="text-(--text-secondary)">{TALKS_COLLECTION_LEAD}</p>
 		</header>
 
 		<div class="talks-cards">
