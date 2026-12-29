@@ -14,7 +14,11 @@ import {
 const site = Astro.site?.href || SITE.url;
 const works = await getWorks();
 const description = worksCollectionDescription(works);
-const collectionSchema = generateWorksCollectionSchema(site, works, description);
+const collectionSchema = generateWorksCollectionSchema(
+	site,
+	works,
+	description,
+);
 const breadcrumbSchema = generateBreadcrumbSchema(site, [
 	{ name: "Works", path: "/works/" },
 ]);
@@ -41,9 +45,7 @@ const breadcrumbSchema = generateBreadcrumbSchema(site, [
 			<h1 class="mb-3 font-display text-3xl font-bold text-(--text-primary)">
 				Works
 			</h1>
-			<p class="text-(--text-secondary)">
-				GitHub に置いている代表作です。
-			</p>
+			<p class="text-(--text-secondary)">GitHub に置いている代表作です。</p>
 		</header>
 
 		<FeaturedWorksList source="works" />

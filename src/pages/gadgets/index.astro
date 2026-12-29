@@ -1,6 +1,6 @@
 ---
-import GadgetThumb from "@/components/gadgets/GadgetThumb.astro";
 import GadgetsViewTransitions from "@/components/gadgets/GadgetsViewTransitions.astro";
+import GadgetThumb from "@/components/gadgets/GadgetThumb.astro";
 import { SITE } from "@/config/site";
 import Layout from "@/layouts/Layout.astro";
 import { getGadgets } from "@/lib/content/site-collections";
@@ -44,35 +44,33 @@ const breadcrumbSchema = generateBreadcrumbSchema(site, [
 			</h1>
 			<p class="text-lg text-(--text-secondary)">
 				ソフトウェアは
-				<a href="/tools/" class="inline-text-link">Tools</a>
+				<a href="/tools/" class="inline-text-link">
+					Tools
+				</a>
 				に置いています。ここでは毎日触っているものと、そうしている理由だけを置きます。
 			</p>
 		</header>
 
-		<div
-			class="grid w-full grid-cols-2 gap-x-5 gap-y-10 pb-10 sm:grid-cols-3 lg:grid-cols-4"
-		>
-			{
-				gadgets.map((gadget, index) => (
-					<article class="min-w-0">
-						<a
-							href={gadgetPath(gadget.slug)}
-							data-astro-prefetch
-							aria-label={gadget.name}
-							class="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--primary-color)"
-						>
-							<div class="grid h-28 place-items-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-80 group-focus-visible:scale-[1.04] lg:h-32">
-								<GadgetThumb gadget={gadget} size="grid" priority={index < 4} />
-							</div>
-							<div class="mt-3">
-								<h2 class="line-clamp-2 text-center text-sm leading-snug text-(--text-primary)">
-									{gadget.name}
-								</h2>
-							</div>
-						</a>
-					</article>
-				))
-			}
+		<div class="grid w-full grid-cols-2 gap-x-5 gap-y-10 pb-10 sm:grid-cols-3 lg:grid-cols-4">
+			{gadgets.map((gadget, index) => (
+				<article class="min-w-0">
+					<a
+						href={gadgetPath(gadget.slug)}
+						data-astro-prefetch
+						aria-label={gadget.name}
+						class="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--primary-color)"
+					>
+						<div class="grid h-28 place-items-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-80 group-focus-visible:scale-[1.04] lg:h-32">
+							<GadgetThumb gadget={gadget} size="grid" priority={index < 4} />
+						</div>
+						<div class="mt-3">
+							<h2 class="line-clamp-2 text-center text-sm leading-snug text-(--text-primary)">
+								{gadget.name}
+							</h2>
+						</div>
+					</a>
+				</article>
+			))}
 		</div>
 	</main>
 </Layout>

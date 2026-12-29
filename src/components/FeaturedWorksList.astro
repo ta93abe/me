@@ -13,26 +13,24 @@ const isExternalHref = (href: string) =>
 ---
 
 <ul class="featured-works-list">
-	{
-		works.map((work) => {
-			const external = isExternalHref(work.href);
-			return (
-				<li>
-					<a
-						href={work.href}
-						class="featured-works-link"
-						aria-label={work.title}
-						data-featured-work={source === "works" ? true : undefined}
-						target={external ? "_blank" : undefined}
-						rel={external ? "noopener noreferrer" : undefined}
-					>
-						<span class="featured-works-title">{work.title}</span>
-						<span class="featured-works-excerpt">{work.excerpt}</span>
-					</a>
-				</li>
-			);
-		})
-	}
+	{works.map((work) => {
+		const external = isExternalHref(work.href);
+		return (
+			<li>
+				<a
+					href={work.href}
+					class="featured-works-link"
+					aria-label={work.title}
+					data-featured-work={source === "works" ? true : undefined}
+					target={external ? "_blank" : undefined}
+					rel={external ? "noopener noreferrer" : undefined}
+				>
+					<span class="featured-works-title">{work.title}</span>
+					<span class="featured-works-excerpt">{work.excerpt}</span>
+				</a>
+			</li>
+		);
+	})}
 </ul>
 
 <style>
@@ -88,9 +86,7 @@ const isExternalHref = (href: string) =>
 	document.querySelectorAll("[data-featured-work]").forEach((link) => {
 		link.addEventListener("click", () => {
 			window.posthog?.capture("home_featured_clicked", {
-				title: link
-					.querySelector(".featured-works-title")
-					?.textContent?.trim(),
+				title: link.querySelector(".featured-works-title")?.textContent?.trim(),
 				href: link.getAttribute("href"),
 				surface: "works",
 			});

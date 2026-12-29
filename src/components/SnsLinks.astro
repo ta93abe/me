@@ -1,8 +1,9 @@
 ---
 import * as simpleIcons from "simple-icons";
 import type { SimpleIcon } from "simple-icons";
-import { CUSTOM_ICONS } from "@/lib/icons/custom-icons";
+
 import { getLinks } from "@/lib/content/site-collections";
+import { CUSTOM_ICONS } from "@/lib/icons/custom-icons";
 
 interface ResolvedIcon {
 	path: string;
@@ -42,40 +43,38 @@ const links = (await getLinks()).map((link) => ({
 ---
 
 <ul class="sns-links sns-list">
-	{
-		links.map((link) => (
-			<li>
-				<a
-					href={link.url}
-					target="_blank"
-					rel="me noopener noreferrer"
-					class="sns-row"
-					aria-label={link.name}
+	{links.map((link) => (
+		<li>
+			<a
+				href={link.url}
+				target="_blank"
+				rel="me noopener noreferrer"
+				class="sns-row"
+				aria-label={link.name}
+			>
+				<svg
+					viewBox={link.iconData.viewBox}
+					class="sns-row-icon"
+					aria-hidden="true"
 				>
-					<svg
-						viewBox={link.iconData.viewBox}
-						class="sns-row-icon"
-						aria-hidden="true"
-					>
-						{link.iconData.stroke ? (
-							<path
-								d={link.iconData.path}
-								fill="none"
-								stroke={link.iconData.stroke.color}
-								stroke-width={link.iconData.stroke.width}
-								stroke-linecap="round"
-								stroke-linejoin="round"
-							/>
-						) : (
-							<path d={link.iconData.path} fill={link.iconData.hex} />
-						)}
-					</svg>
-					<span class="sns-row-name">{link.name}</span>
-					<span class="sns-row-host">{new URL(link.url).host}</span>
-				</a>
-			</li>
-		))
-	}
+					{link.iconData.stroke ? (
+						<path
+							d={link.iconData.path}
+							fill="none"
+							stroke={link.iconData.stroke.color}
+							stroke-width={link.iconData.stroke.width}
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						/>
+					) : (
+						<path d={link.iconData.path} fill={link.iconData.hex} />
+					)}
+				</svg>
+				<span class="sns-row-name">{link.name}</span>
+				<span class="sns-row-host">{new URL(link.url).host}</span>
+			</a>
+		</li>
+	))}
 </ul>
 
 <style>

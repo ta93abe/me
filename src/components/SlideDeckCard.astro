@@ -1,12 +1,12 @@
 ---
 import { getTalk } from "@/lib/content/site-collections";
-import type { DeckFrontmatter } from "@/slides/parser/types";
 import {
 	slidePdfPath,
 	slidePlayerPath,
 	talkAnchorPath,
 } from "@/lib/slides/paths";
 import { talkYoutubeUrl } from "@/lib/talks/talks";
+import type { DeckFrontmatter } from "@/slides/parser/types";
 import { formatDate, toDatetimeAttr } from "@/utils/date";
 
 interface Props {
@@ -37,47 +37,40 @@ const linkedTalk = frontmatter.talkSlug
 	</header>
 
 	<div class="slide-deck-card-meta">
-		{
-			partLabel ? (
-				<span class="slide-deck-card-part">{partLabel}</span>
-			) : null
-		}
+		{partLabel ? <span class="slide-deck-card-part">{partLabel}</span> : null}
 		<time datetime={toDatetimeAttr(frontmatter.date)}>
 			{formatDate(frontmatter.date)}
 		</time>
-		{
-			frontmatter.event ? (
-				<span class="slide-deck-card-event">{frontmatter.event}</span>
-			) : null
-		}
+		{frontmatter.event ? (
+			<span class="slide-deck-card-event">{frontmatter.event}</span>
+		) : null}
 	</div>
 
-	<nav class="slide-deck-card-actions" aria-label={`${frontmatter.title} へのリンク`}>
+	<nav
+		class="slide-deck-card-actions"
+		aria-label={`${frontmatter.title} へのリンク`}
+	>
 		<a class="slide-deck-card-action is-primary" href={playerHref}>
 			Slides
 		</a>
 		<a class="slide-deck-card-action" href={pdfHref}>
 			PDF
 		</a>
-		{
-			linkedTalk ? (
-				<a class="slide-deck-card-action" href={talkAnchorPath(linkedTalk.slug)}>
-					Talk
-				</a>
-			) : null
-		}
-		{
-			linkedTalk ? (
-				<a
-					class="slide-deck-card-action"
-					href={talkYoutubeUrl(linkedTalk)}
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					Recording
-				</a>
-			) : null
-		}
+		{linkedTalk ? (
+			<a class="slide-deck-card-action" href={talkAnchorPath(linkedTalk.slug)}>
+				Talk
+			</a>
+		) : null}
+		{linkedTalk ? (
+			<a
+				class="slide-deck-card-action"
+				href={talkYoutubeUrl(linkedTalk)}
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				Recording
+			</a>
+		) : null}
 	</nav>
 </article>
 
@@ -181,13 +174,21 @@ const linkedTalk = frontmatter.talkSlug
 
 	.slide-deck-card-action:hover,
 	.slide-deck-card-action:focus-visible {
-		border-color: color-mix(in srgb, var(--primary-color) 45%, var(--border-color));
+		border-color: color-mix(
+			in srgb,
+			var(--primary-color) 45%,
+			var(--border-color)
+		);
 		color: var(--primary-color);
 	}
 
 	.slide-deck-card-action.is-primary {
 		color: var(--primary-color);
-		border-color: color-mix(in srgb, var(--primary-color) 35%, var(--border-color));
+		border-color: color-mix(
+			in srgb,
+			var(--primary-color) 35%,
+			var(--border-color)
+		);
 		background: color-mix(in srgb, var(--primary-color) 8%, var(--bg-elevated));
 	}
 

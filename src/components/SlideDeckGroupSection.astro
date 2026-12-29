@@ -11,10 +11,7 @@ const headingId = `slide-group-${section.group.id}`;
 const totalParts = section.decks.length;
 ---
 
-<section
-	class="slide-deck-group"
-	aria-labelledby={headingId}
->
+<section class="slide-deck-group" aria-labelledby={headingId}>
 	<header class="slide-deck-group-header">
 		<h2 class="slide-deck-group-title" id={headingId}>
 			<a class="slide-deck-group-title-link" href={`#${headingId}`}>
@@ -24,15 +21,13 @@ const totalParts = section.decks.length;
 		<p class="slide-deck-group-description">{section.group.description}</p>
 	</header>
 	<div class="slide-deck-group-list">
-		{
-			section.decks.map((deck, index) => (
-				<SlideDeckCard
-					frontmatter={deck.frontmatter}
-					variant="grouped"
-					partLabel={totalParts > 1 ? `${index + 1}/${totalParts}` : undefined}
-				/>
-			))
-		}
+		{section.decks.map((deck, index) => (
+			<SlideDeckCard
+				frontmatter={deck.frontmatter}
+				variant="grouped"
+				partLabel={totalParts > 1 ? `${index + 1}/${totalParts}` : undefined}
+			/>
+		))}
 	</div>
 </section>
 

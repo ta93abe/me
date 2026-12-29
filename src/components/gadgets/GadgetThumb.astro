@@ -1,10 +1,10 @@
 ---
+import type { Gadget } from "@/lib/gadgets/gadgets";
 import {
 	GADGET_THUMB_SIZES,
 	gadgetImageUrl,
 	gadgetThumbSrcset,
 } from "@/lib/gadgets/images";
-import type { Gadget } from "@/lib/gadgets/gadgets";
 
 interface Props {
 	gadget: Gadget;
@@ -22,34 +22,32 @@ const thumbClass = [
 ];
 ---
 
-{
-	size === "grid" ? (
-		<img
-			src={image}
-			srcset={gadgetThumbSrcset(gadget.slug)}
-			sizes={GADGET_THUMB_SIZES}
-			alt=""
-			width="640"
-			height="640"
-			draggable="false"
-			decoding="async"
-			loading={priority ? "eager" : "lazy"}
-			fetchpriority={priority ? "high" : undefined}
-			data-gadget-thumb={gadget.slug}
-			class:list={thumbClass}
-		/>
-	) : (
-		<img
-			src={image}
-			alt={gadget.name}
-			width="640"
-			height="640"
-			draggable="false"
-			decoding="async"
-			loading="eager"
-			fetchpriority={priority ? "high" : undefined}
-			data-gadget-thumb={gadget.slug}
-			class:list={thumbClass}
-		/>
-	)
-}
+{size === "grid" ? (
+	<img
+		src={image}
+		srcset={gadgetThumbSrcset(gadget.slug)}
+		sizes={GADGET_THUMB_SIZES}
+		alt=""
+		width="640"
+		height="640"
+		draggable="false"
+		decoding="async"
+		loading={priority ? "eager" : "lazy"}
+		fetchpriority={priority ? "high" : undefined}
+		data-gadget-thumb={gadget.slug}
+		class:list={thumbClass}
+	/>
+) : (
+	<img
+		src={image}
+		alt={gadget.name}
+		width="640"
+		height="640"
+		draggable="false"
+		decoding="async"
+		loading="eager"
+		fetchpriority={priority ? "high" : undefined}
+		data-gadget-thumb={gadget.slug}
+		class:list={thumbClass}
+	/>
+)}

@@ -51,88 +51,77 @@ const breadcrumbSchema = generateBreadcrumbSchema(site, [
 			<h1 class="mb-4 font-display text-4xl font-bold text-(--text-primary)">
 				Tools
 			</h1>
-			{
-				copy.lead ? (
-					<p class="mb-4 text-lg text-(--text-secondary)">{copy.lead}</p>
-				) : null
-			}
-			{
-				copy.cta ? (
-					<a
-						href={copy.cta.href}
-						target="_blank"
-						rel="noopener noreferrer"
-						class="inline-text-link inline-flex items-center gap-2 text-sm font-medium"
-					>
-						{copy.cta.label}
-					</a>
-				) : null
-			}
+			{copy.lead ? (
+				<p class="mb-4 text-lg text-(--text-secondary)">{copy.lead}</p>
+			) : null}
+			{copy.cta ? (
+				<a
+					href={copy.cta.href}
+					target="_blank"
+					rel="noopener noreferrer"
+					class="inline-text-link inline-flex items-center gap-2 text-sm font-medium"
+				>
+					{copy.cta.label}
+				</a>
+			) : null}
 		</header>
 
-		{
-			copy.points?.length ? (
-				<section id="why-nix" class="mb-14" aria-labelledby="why-nix-heading">
-					<h2
-						id="why-nix-heading"
-						class="mb-4 text-lg font-bold text-(--text-primary)"
-					>
-						{copy.pointsTitle}
-					</h2>
-					<ul class="space-y-3 text-(--text-secondary)">
-						{copy.points.map((point) => (
-							<li>
-								<strong class="text-(--text-primary)">{point.label}</strong>
-								{point.text}
-							</li>
-						))}
-					</ul>
-				</section>
-			) : null
-		}
+		{copy.points?.length ? (
+			<section id="why-nix" class="mb-14" aria-labelledby="why-nix-heading">
+				<h2
+					id="why-nix-heading"
+					class="mb-4 text-lg font-bold text-(--text-primary)"
+				>
+					{copy.pointsTitle}
+				</h2>
+				<ul class="space-y-3 text-(--text-secondary)">
+					{copy.points.map((point) => (
+						<li>
+							<strong class="text-(--text-primary)">{point.label}</strong>
+							{point.text}
+						</li>
+					))}
+				</ul>
+			</section>
+		) : null}
 
 		<div class="space-y-12">
-			{
-				categories.map((category) => (
-					<section
-						id={category.id}
-						aria-labelledby={`${category.id}-heading`}
+			{categories.map((category) => (
+				<section id={category.id} aria-labelledby={`${category.id}-heading`}>
+					<h2
+						id={`${category.id}-heading`}
+						class="mb-4 text-lg font-bold text-(--text-primary)"
 					>
-						<h2
-							id={`${category.id}-heading`}
-							class="mb-4 text-lg font-bold text-(--text-primary)"
-						>
-							{category.title}
-							<span class="ml-2 text-sm font-normal text-(--text-muted)">
-								({category.tools.length})
-							</span>
-						</h2>
+						{category.title}
+						<span class="ml-2 text-sm font-normal text-(--text-muted)">
+							({category.tools.length})
+						</span>
+					</h2>
 
-						<div class="space-y-4">
-							{category.tools.map((tool) => {
-								const toolId = `${category.id}-${toId(tool.name)}`;
-								return (
-									<article id={toolId}>
-										<a
-											href={tool.url}
-											target="_blank"
-											rel="noopener noreferrer"
-											class="group block py-4 transition-colors"
-										>
-											<h3 class="mb-1 font-mono text-base font-semibold text-(--text-primary) transition-colors group-hover:text-(--primary-color) group-focus-visible:text-(--primary-color)">
-												{tool.name}
-											</h3>
-											<p class="text-sm text-(--text-secondary)">
-												{tool.description}
-											</p>
-										</a>
-									</article>
-								);
-							})}
-						</div>
-					</section>
-				))
-			}
+					<div class="space-y-4">
+						{category.tools.map((tool) => {
+							const toolId = `${category.id}-${toId(tool.name)}`;
+							return (
+								<article id={toolId}>
+									<a
+										href={tool.url}
+										target="_blank"
+										rel="noopener noreferrer"
+										class="group block py-4 transition-colors"
+									>
+										<h3 class="mb-1 font-mono text-base font-semibold text-(--text-primary) transition-colors group-hover:text-(--primary-color) group-focus-visible:text-(--primary-color)">
+											{tool.name}
+										</h3>
+										<p class="text-sm text-(--text-secondary)">
+											{tool.description}
+										</p>
+									</a>
+								</article>
+							);
+						})}
+					</div>
+				</section>
+			))}
 		</div>
 	</main>
 </Layout>

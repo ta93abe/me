@@ -7,7 +7,9 @@ import { SITE } from "@/config/site";
 	<div class="home-hero-inner">
 		<div class="home-hero-copy">
 			<p class="home-hero-kicker">{SITE.handle}</p>
-			<h1 id="hero-name" class="home-hero-name">{SITE.name}</h1>
+			<h1 id="hero-name" class="home-hero-name">
+				{SITE.name}
+			</h1>
 			<p class="home-hero-tagline">{SITE.tagline}</p>
 			<HomeCtaNav class="home-hero-cta" />
 		</div>
@@ -21,7 +23,9 @@ import { SITE } from "@/config/site";
 <script>
 	import { mountHeroEntrance } from "@/scripts/hero-entrance";
 
-	const cleanup = mountHeroEntrance(document.querySelector<HTMLElement>("#hero"));
+	const cleanup = mountHeroEntrance(
+		document.querySelector<HTMLElement>("#hero"),
+	);
 	window.addEventListener("pagehide", cleanup, { once: true });
 </script>
 
