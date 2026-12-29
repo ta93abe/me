@@ -10,7 +10,7 @@ import {
 
 const codingAgentBody = `γ-GTP もあって予測変換もそっちになるんですかね。Claude をクラウドを発音する人もいますね。
 
-ChatGPTには当初から課金し、Anthopic の勃興とともに Claude にも課金し始めました。一時期はMaxプランにしていたんですが最近はProに落としています。
+ChatGPTには当初から課金し、Anthropic の勃興とともに Claude にも課金し始めました。一時期はMaxプランにしていたんですが最近はProに落としています。
 
 2026 年 9 月時点で課金しているものです。
 
