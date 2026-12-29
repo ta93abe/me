@@ -1,0 +1,12 @@
+/*
+ * スライド用 @font-face。SlideDeck が `?url` で外部 CSS として読む。
+ * `inlineStylesheets: "always"` だと tokens.css に混ぜると日本語 woff2 が
+ * HTML に入り、サブセットが CSP ハッシュを壊す（TA-2173 / TA-2674）。
+ */
+@import "@fontsource/shippori-mincho/latin-500.css";
+@import "@fontsource/shippori-mincho/japanese-500.css";
+@import "@fontsource/shippori-mincho/latin-700.css";
+@import "@fontsource/shippori-mincho/japanese-700.css";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-700.css";

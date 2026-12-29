@@ -20,6 +20,7 @@ import {
 	stringifySchema,
 } from "@/utils/schema";
 import "katex/dist/katex.min.css";
+import slideFontsHref from "@/slides/design-system/fonts.css?url";
 import "@/slides/design-system/tokens.css";
 import "@/slides/design-system/typography.css";
 import "@/slides/design-system/layouts.css";
@@ -98,6 +99,8 @@ const linkedTalk = deck.frontmatter.talkSlug
 		<link rel="icon" type="image/png" sizes="48x48" href="/favicon.png" />
 		<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 		<meta name="generator" content={Astro.generator} />
+		<!-- @font-face は外部 CSS のままにする（TA-2173 / TA-2674）。 -->
+		<link rel="stylesheet" href={slideFontsHref} />
 		<title>{pageTitle}</title>
 		<meta name="title" content={pageTitle} />
 		<meta name="description" content={description} />

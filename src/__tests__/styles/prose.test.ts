@@ -5,12 +5,17 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync(
-	join(dirname(fileURLToPath(import.meta.url)), "../../styles/global.css"),
+	join(dirname(fileURLToPath(import.meta.url)), "../../styles/prose.css"),
 	"utf8",
 );
 
 const tweetCss = readFileSync(
 	join(dirname(fileURLToPath(import.meta.url)), "../../styles/tweet-embed.css"),
+	"utf8",
+);
+
+const blogPage = readFileSync(
+	join(dirname(fileURLToPath(import.meta.url)), "../../pages/blog/[id].astro"),
 	"utf8",
 );
 
@@ -29,6 +34,41 @@ function tweetDeclarations(selector: string): string {
 	return declarationsIn(tweetCss, selector);
 }
 
+describe("article CSS split (TA-2674)", () => {
+	const globalCss = readFileSync(
+		join(dirname(fileURLToPath(import.meta.url)), "../../styles/global.css"),
+		"utf8",
+	);
+	const layout = readFileSync(
+		join(dirname(fileURLToPath(import.meta.url)), "../../layouts/Layout.astro"),
+		"utf8",
+	);
+	const gadgetsPage = readFileSync(
+		join(
+			dirname(fileURLToPath(import.meta.url)),
+			"../../pages/gadgets/[slug].astro",
+		),
+		"utf8",
+	);
+
+	it("keeps @tailwindcss/typography and .prose rules off the shared Layout stylesheet", () => {
+		expect(globalCss).not.toContain('@plugin "@tailwindcss/typography"');
+		expect(globalCss).not.toContain('@import "./tweet-embed.css"');
+		expect(globalCss).not.toMatch(/^\.prose\b/m);
+		expect(layout).not.toMatch(/styles\/prose\.css/);
+		expect(css).toContain('@plugin "@tailwindcss/typography"');
+		expect(css).toContain('@import "tailwindcss/utilities.css" source(none)');
+		expect(css).toContain('@source inline("prose prose-lg")');
+	});
+
+	it("loads article CSS only on blog posts and gadget details", () => {
+		expect(blogPage).toContain('import "@/styles/prose.css"');
+		expect(blogPage).not.toContain('import "@/styles/tweet-embed.css"');
+		expect(gadgetsPage).toContain('import "@/styles/prose.css"');
+		expect(gadgetsPage).not.toContain('import "@/styles/tweet-embed.css"');
+	});
+});
+
 describe("blog article prose", () => {
 	it("paints the article body with primary ink, including the opening paragraph", () => {
 		expect(declarations(".prose")).toContain("color: var(--text-primary)");
@@ -42,7 +82,7 @@ describe("blog article prose", () => {
 
 	it("styles X post embeds as bordered sans-serif cards (shared with slides)", () => {
 		const card = ":is(.prose, .slide-body) .tweet-embed";
-		expect(css).toContain('@import "./tweet-embed.css";');
+		expect(css).toContain('@import "./tweet-embed.css"');
 		expect(tweetDeclarations(card)).toContain(
 			'font-family: "Inter", system-ui, sans-serif',
 		);
