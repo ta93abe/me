@@ -16,6 +16,7 @@ on:
       - "worker/**"
       - "scripts/perf/**"
       - "wrangler.jsonc"
+      - "cloudflare.config.ts"
   push:
     branches: [main]
   schedule:

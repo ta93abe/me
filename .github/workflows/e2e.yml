@@ -59,7 +59,7 @@ jobs:
           fi
           changed="$(git diff --name-only "${diff_base}...HEAD")"
           echo "$changed"
-          if [ -z "$changed" ] || echo "$changed" | grep -Eq '^(src/|public/|tests/|worker/|scripts/|infra/|playwright\.config\.ts|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig\.json|astro\.config\.mjs|wrangler\.jsonc|\.github/workflows/e2e\.yml)'; then
+          if [ -z "$changed" ] || echo "$changed" | grep -Eq '^(src/|public/|tests/|worker/|scripts/|infra/|playwright\.config\.ts|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig\.json|astro\.config\.mjs|cloudflare\.config\.ts|wrangler\.jsonc|\.github/workflows/e2e\.yml)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
