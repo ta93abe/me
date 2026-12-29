@@ -1,6 +1,6 @@
 ---
 import SnsLinks from "@/components/SnsLinks.astro";
-import { SITE } from "@/config/site";
+import { SITE, xProfileUrl } from "@/config/site";
 import Layout from "@/layouts/Layout.astro";
 import { getLinks } from "@/lib/content/site-collections";
 import { ogSectionPath } from "@/utils/og/sections";
@@ -52,7 +52,7 @@ const breadcrumbSchema = generateBreadcrumbSchema(site, [
 				いちばん更新しているのは X（{SITE.twitter}）です。
 			</p>
 			<a
-				href={`https://x.com/${SITE.handle}`}
+				href={xProfileUrl()}
 				target="_blank"
 				rel="noopener noreferrer"
 				class="inline-flex items-center gap-2 bg-(--bg-secondary) px-5 py-2.5 text-sm text-(--text-primary) transition-colors hover:bg-(--bg-tertiary)"

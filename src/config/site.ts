@@ -20,6 +20,14 @@ export const SITE = {
 
 export type SiteConfig = typeof SITE;
 
+/** スライド本文の置換トークン。MDX は `{` を式として読むので `{{ }}` は使えない。 */
+export const SLIDE_TWITTER_TOKEN = "%%site.twitter%%";
+
+export function xProfileUrl(handle: string = SITE.twitter): string {
+	const name = handle.startsWith("@") ? handle.slice(1) : handle;
+	return `https://x.com/${name}`;
+}
+
 /**
  * トップの次の行動。リストではなく導線。Gallery は出さない。
  * 代表作の一覧は `/works`。

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SITE } from "@/config/site";
+import { SITE, xProfileUrl } from "@/config/site";
 import { profileUrls } from "@/lib/content/site-data";
 import { toDatetimeAttr } from "@/utils/date";
 import {
@@ -67,7 +67,7 @@ describe("generateWebSiteSchema", () => {
 		expect(person.sameAs).toEqual(
 			expect.arrayContaining([
 				"https://github.com/ta93abe",
-				"https://x.com/ta93abe",
+				xProfileUrl(),
 				"https://linkedin.com/in/ta93abe",
 			]),
 		);
@@ -104,7 +104,7 @@ describe("generatePersonSchema", () => {
 		expect(schema.sameAs).toEqual(
 			expect.arrayContaining([
 				"https://github.com/ta93abe",
-				"https://x.com/ta93abe",
+				xProfileUrl(),
 				"https://linkedin.com/in/ta93abe",
 			]),
 		);
@@ -186,8 +186,7 @@ describe("generateContactPageSchema", () => {
 		expect(schema.mainEntity["@id"]).toBe("https://example.com/about/#person");
 		expect(schema.mainEntity.name).toBe("Takumi Abe");
 		expect(schema.description.length).toBeGreaterThanOrEqual(50);
-		expect(schema.description).toMatch(/X（@ta93abe）/);
-		expect(schema.description).not.toContain("@ta93abe_");
+		expect(schema.description).toContain(SITE.twitter);
 	});
 });
 
