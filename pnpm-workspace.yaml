@@ -10,19 +10,14 @@ allowBuilds:
   esbuild: true
   msgpackr-extract: true
   sharp: true
-  workerd: true
-
 overrides:
-  # alchemy 2.0.0-beta.79 の CLI は effect/unstable/cli を使う。これがあるのは effect 4.0.0-rc.117 まで。
-  # @effect/* も同じ rc にそろえる（範囲指定のままだと 4.1 系に上がり、alchemy が起動しない）。
-  # alchemy を上げるときに一緒に外す。
+  # Alchemy beta.79 と互換性のある Effect RC を維持する。
   "@effect/platform-node-shared": 4.0.0-rc.117
   "@effect/sql-d1": 4.0.0-rc.117
   "@effect/sql-sqlite-do": 4.0.0-rc.117
   "@effect/vitest": 4.0.0-rc.117
-  # このリポジトリの package.json と合わせた固定。Alchemy の peer 制約によるものではない。
-  # Vite の更新は Wrangler の互換性修正と分けて検証する。
-  vite: 8.3.8
+  # Astro と直接の devDependency で同じ Vite を使う。
+  vite: 8.4.6
   browserslist: ">=4.28.7"
   "rehype-katex>katex": "catalog:"
   # GHSA-42h4-gpjh-8xhf / GHSA-67qx-9g9r-35qr: removeSubsets() の CPU 過負荷と getFeed() のメディア増殖。
@@ -41,10 +36,9 @@ overrides:
 
 minimumReleaseAgeExclude:
   - alchemy@2.0.0-beta.79
-  - posthog-js@1.434.0
-  - wrangler@4.134.0
-  - wrangler@4.158.0
-  - '@posthog/core@1.54.5'
+  - posthog-js@1.434.0 || 1.467.15
+  - wrangler@4.134.0 || 4.158.0
+  - "@posthog/core@1.54.5 || 1.74.6"
   - '@posthog/types@1.412.2'
   - '@alchemy.run/cloudflare-runtime@2.0.0-beta.79'
   - '@alchemy.run/floci@2.0.0-beta.79'
@@ -61,3 +55,30 @@ minimumReleaseAgeExclude:
   - '@distilled.cloud/railway@1.0.0-rc.12'
   - '@distilled.cloud/stripe@1.0.0-rc.12'
   - miniflare@5.20260917.0-alpha
+  - "@astrojs/cloudflare@15.0.1"
+  - "@astrojs/runtime@0.1.6"
+  - "@astrojs/underscore-redirects@1.0.6"
+  - "@astrojs/vite-plugin-astro@0.1.9"
+  - "@posthog/browser-common@0.16.20"
+  - "@shikijs/core@4.8.3"
+  - "@shikijs/engine-javascript@4.8.3"
+  - "@shikijs/engine-oniguruma@4.8.3"
+  - "@shikijs/langs@4.8.3"
+  - "@shikijs/primitive@4.8.3"
+  - "@shikijs/rehype@4.8.3"
+  - "@shikijs/themes@4.8.3"
+  - "@shikijs/types@4.8.3"
+  - astro@7.5.4
+  - marked@18.4.5
+  - node-html-parser@9.0.25
+  - satori@0.67.2
+  - shiki@4.8.3
+  - tailwind-variants@4.2.2
+
+permissions:
+  e2e:
+    skills: true
+  posthog-js:
+    skills: true
+  workerd:
+    build: true

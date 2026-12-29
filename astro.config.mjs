@@ -30,9 +30,6 @@ import {
 } from "./src/utils/sitemap-lastmod.ts";
 import { subsetJapaneseWebfonts } from "./src/utils/webfont-subset.ts";
 
-/** @type {string[]} */
-let subsetReferenceDirs = [];
-
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(rootDir, "public");
 const sitemapSerialize = createStaticSitemapSerializer({
@@ -94,15 +91,14 @@ export default defineConfig({
 			// 日本語 woff2 をサイトで使う文字だけにする（TA-2173）
 			name: "subset-japanese-webfonts",
 			hooks: {
-				"astro:config:done": ({ config }) => {
-					// CSS を改名したらサーバーバンドル（SSR ページとアセット一覧）の参照も直す
-					subsetReferenceDirs = [fileURLToPath(config.build.server)];
-				},
 				"astro:build:done": async ({ dir, logger }) => {
+					// cf Build Output の assets/ と bundle/ は同じ Worker ディレクトリにある。
+					// CSS 改名後は実際にアップロードする Worker バンドル内の参照も更新する。
+					const workerBundle = fileURLToPath(new URL("../bundle/", dir));
 					const result = await subsetJapaneseWebfonts(
 						fileURLToPath(dir),
 						(font, text) => subsetFont(font, text, { targetFormat: "woff2" }),
-						subsetReferenceDirs,
+						[workerBundle],
 					);
 					const before = result.fonts.reduce(
 						(sum, f) => sum + f.beforeBytes,

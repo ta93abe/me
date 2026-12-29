@@ -42,7 +42,7 @@ jobs:
         run: pnpm test:run
 
       - name: Generate Worker types
-        run: pnpm exec wrangler types
+        run: pnpm types:workers
 
       - name: Astro check
         run: pnpm exec astro check

@@ -40,7 +40,8 @@
 ├── package.json
 ├── vitest.config.ts
 ├── playwright.config.ts
-└── wrangler.jsonc
+├── cloudflare.config.ts      # cf / Astro の Worker 設定
+└── wrangler.jsonc            # 旧 Wrangler ワークフロー用（cf の出力には使わない）
 ```
 
 ## ルーティング
@@ -137,7 +138,7 @@ pnpm install
     → Astro + Tailwind + TypeScript
     → pnpm build (astro build)
     → ./dist
-    → wrangler deploy / Alchemy infra
+    → pnpm exec cf deploy --prebuilt / Alchemy infra
     → Cloudflare Workers
 ```
 

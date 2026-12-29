@@ -21,7 +21,7 @@
 | ビルドツール | Vite | (Astroに内包) |
 | パッケージマネージャー | pnpm | Latest |
 | リンター/フォーマッター | Oxlint / Oxfmt | - |
-| デプロイ | Cloudflare Workers | Wrangler |
+| デプロイ | Cloudflare Workers | Cloudflare CLI (`cf`) |
 | 言語 | TypeScript | (Astro strict設定) |
 | Issue管理 | Linear | ta93abe team / me project |
 | PR管理 | GitHub | git + gh CLI |
@@ -47,7 +47,8 @@
 ├── worker/                    # Cloudflare Worker (静的配信 + agent endpoints)
 ├── astro.config.mjs
 ├── package.json
-└── wrangler.jsonc
+├── cloudflare.config.ts       # cf / Astro の Worker 設定
+└── wrangler.jsonc             # 移行期間の Wrangler フォールバック
 ```
 
 ### 主要ファイルの説明
@@ -67,7 +68,7 @@
   - クォート: ダブルクォート
   - Git統合有効（.gitignoreを尊重）
   - インポート自動整理（Oxfmt の `sortImports`）
-- **`wrangler.jsonc`** - Cloudflare Workers設定
+- **`cloudflare.config.ts`** - Cloudflare Workers のエントリーポイント・バインディング・トリガー
   - ワーカー名: "me"
   - アセットディレクトリ: "./dist"
   - 互換性日付: 2026-01-01
@@ -133,22 +134,18 @@ pnpm preview
 
 ### Cloudflare Workersへのデプロイ
 
-Wranglerを使用してデプロイ:
+Cloudflare CLI で事前ビルドを検証・デプロイする:
 
 ```bash
-# ビルドを作成
 pnpm build
-
-# Cloudflareにデプロイ
-npx wrangler deploy
+pnpm exec cf deploy --prebuilt --dry-run
+# 本番へのデプロイが必要な場合のみ
+pnpm deploy
 ```
 
-**設定詳細** (`wrangler.jsonc`):
-- ワーカー名: `me`
-- アセットディレクトリ: `./dist` (Astroのビルド出力)
-- 互換性日付: `2026-01-01`
+`cloudflare.config.ts` は Worker `me` を定義する。Astro は `.cloudflare/output/v1/` に Build Output を生成する。Worker 型は `pnpm types:workers` で生成する。
 
-`main` への push で Cloudflare Workers Builds がビルドとデプロイをする。ビルド変数を変えたあとは、ダッシュボードの Retry か新規 push で反映する。
+Cloudflare Workers Builds は `cloudflare.config.ts` があるブランチでは本番に `pnpm exec cf deploy --prebuilt`、非本番に `pnpm exec cf workers versions create --prebuilt` を使う。設定がない旧ブランチだけ Wrangler を使う。`wrangler.jsonc` はドキュメントにあるリモート描画などの旧ワークフロー用で、`cf` のビルド出力をデプロイするフォールバックではない。
 
 ### 環境変数
 
