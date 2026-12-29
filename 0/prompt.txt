@@ -1,0 +1,35 @@
+git diff 見て
+
+---
+
+コミットするべき
+
+---
+
+そうして
+
+---
+
+PRをマージしていってほしい。
+
+---
+
+いいよ
+
+---
+
+問題なければ全部マージしたいい
+
+---
+
+ncu
+
+---
+
+パッケージを最新にしてほしい
+
+---
+
+✓ Lockfile passes supply-chain policies
+✓ 1 dependency build came from the side-effects cache: workerd@1.20261217.1
+✗ 1 peer dependency has issues: typescript (see "pnpm peers check")
