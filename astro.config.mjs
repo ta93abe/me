@@ -15,6 +15,7 @@ import remarkMath from "remark-math";
 import subsetFont from "subset-font";
 
 import { PAGE_ALIASES } from "./src/config/redirects.ts";
+import { rehypeBlogHeadingAnchors } from "./src/lib/content/rehype-blog-heading-anchors.ts";
 import { remarkBlogEmbeds } from "./src/lib/content/remark-blog-embeds.ts";
 import { RETIRED_SITE_PREFIXES } from "./src/lib/content/retired-paths.ts";
 import { copySlideMedia } from "./src/slides/copy-media.ts";
@@ -152,7 +153,12 @@ export default defineConfig({
 				remarkSlides,
 				remarkBlogEmbeds,
 			],
-			rehypePlugins: [[rehypeKatex, { strict: "ignore" }], rehypeCodeHighlight],
+			rehypePlugins: [
+				[rehypeKatex, { strict: "ignore" }],
+				rehypeCodeHighlight,
+				// ブログの h2 / h3 に共有リンクを付ける（TA-2762）
+				rehypeBlogHeadingAnchors,
+			],
 			// 原稿の引用符をそのまま出す
 			smartypants: false,
 		}),
