@@ -1,0 +1,50 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MB128PAR60G2RP9JMX5FBS6P",
+  "session_id": "01a2c1e5-f485-72ca-bf24-4267c6acddfd",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-29T14:11:32.227859Z",
+  "branch": "docs/ta-2744-dbt-otel-draft",
+  "checkpoints_count": 1,
+  "save_step_count": 1,
+  "files_touched": [
+    ".scaffdog/blog.md",
+    ".scaffdog/config.js",
+    "src/content/blog/drafts/dbt-v2-otel-parquet-duckdb-r2.mdx"
+  ],
+  "agent": "Pi",
+  "model": "gpt-6.2-sol",
+  "turn_id": "92264e9a83e3",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 18281,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 3940042,
+    "output_tokens": 4363,
+    "api_call_count": 27
+  },
+  "session_token_usage": {
+    "input_tokens": 613304,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 32571312,
+    "output_tokens": 45766,
+    "api_call_count": 265
+  },
+  "redaction": {
+    "replacements": 14,
+    "layers": {
+      "betterleaks": 2,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 1,
+      "credentialed_uri": 0,
+      "entropy": 12,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 15
+  }
+}
