@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { SITE } from "../src/config/site.ts";
+
 async function pageHtml(
 	request: {
 		get: (url: string) => Promise<{ text: () => Promise<string> }>;
@@ -165,7 +167,7 @@ test.describe("Sitewide SEO", () => {
 			},
 			{
 				path: "/contact/",
-				needles: ["@ta93abe", "GitHub"],
+				needles: [SITE.twitter, "GitHub"],
 			},
 			{
 				path: "/slides/",
