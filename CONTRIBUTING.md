@@ -65,7 +65,26 @@ pnpm test:e2e
 
 # E2E テスト（UI モード）
 pnpm test:e2e:ui
+
+# e2e フレームワークのスモークテスト（Playwright とは別に実行）
+pnpm test:e2e:framework
 ```
+
+### e2e フレームワーク
+
+`e2e.config.ts` と `tests/**/*.e2e.ts` は [e2e](https://e2e.com/docs) 用です。
+既存の Playwright テスト（`tests/**/*.spec.ts`）とは独立しています。
+Node.js 22.22.3 以上（22 系）、または 24.8 以上が必要です。
+
+`pnpm test:e2e:framework` は本番ビルド後に preview サーバーを
+`http://127.0.0.1:4322` で起動し、テスト終了時に停止します。
+ポート 4322 は空けておいてください。
+初回実行時にブラウザーが自動ダウンロードされる場合があります。
+
+現在の1本はホーム → About → Contact の導線を検証します。
+ロケーターと通常のアサーションのみを使うため、AI モデル・API キー・ログインは不要です。
+レポートは `.e2e/report.json`、サーバーログは `.e2e/logs/app.log` に出力されます。
+CI への組み込みと `agent.act` を使う AI テストはまだ追加していません。
 
 ### 5. コミット
 
