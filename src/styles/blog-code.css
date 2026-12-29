@@ -1,0 +1,44 @@
+/*
+ * ブログ記事のコードブロック（Shiki。TA-2760）。
+ * 色は src/slides/design-system/shiki.css のクラス（min-dark）。地と角丸は .prose pre のまま。
+ * 行ハイライトはスライド（typography.css の .slide-body pre.has-highlight）と同じく、
+ * 強調する行に地とアクセントの線を付ける。他の行は沈めない（本文のコントラストを保つ）。
+ */
+
+.prose pre.shiki .line {
+	display: inline-block;
+	min-width: 100%;
+}
+
+.prose pre.shiki.has-highlight .line {
+	padding-inline: 0.5rem;
+	margin-inline: -0.5rem;
+	border-radius: 0.25rem;
+}
+
+.prose pre.shiki.has-highlight .line.line-highlighted {
+	background: rgb(255 255 255 / 0.07);
+	box-shadow: inset 0.2em 0 0 var(--primary-color);
+}
+
+/*
+ * min-dark のうち、ブログのコード地（--code-bg #1e1e1e）で 4.5:1 に届かない色を置き換える。
+ * コメントは Prism 時代のブログと同じ #8b949e。他は min-dark 自身の近い色。
+ * （スライドの TA-1357 の上書きと同じ趣旨。デッキには効かない）
+ */
+.prose pre.shiki .shiki-fg-6b737c {
+	color: #8b949e;
+}
+
+.prose pre.shiki .shiki-fg-1976d2,
+.prose pre.shiki .shiki-fg-316bcd {
+	color: #79b8ff;
+}
+
+.prose pre.shiki .shiki-fg-cd3131 {
+	color: #f97583;
+}
+
+.prose pre.shiki .shiki-fg-800080 {
+	color: #b392f0;
+}

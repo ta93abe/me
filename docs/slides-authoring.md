@@ -4,7 +4,7 @@
 
 契約の決定: [ADR-0002 (me)](https://linear.app/ta93abe/document/adr-0002-スライドは-astro-mdx-で書き型と演出は許可リストのコンポーネントで指定する-d5c0caa45852) / [ADR-0012](https://linear.app/ta93abe/document/adr-0012-アクセントは紫theme-は-light-dark-だけ-0b32786e9ca9)（`accent` は [TA-882](https://linear.app/ta93abe/issue/TA-882) で部分追記）
 
-ブログと同じ `@astrojs/mdx` で処理する（content collection `slides`）。コードはブログが Prism、スライドがビルド時 Shiki（クラス化）。プラグインは `src/slides/mdx/`。
+ブログと同じ `@astrojs/mdx` で処理する（content collection `slides`）。コードはブログもスライドもビルド時 Shiki（クラス化）。ブログは min-dark 固定（TA-2760）。プラグインは `src/slides/mdx/`。
 
 ## 置き場
 
