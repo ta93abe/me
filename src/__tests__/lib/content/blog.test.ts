@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
 	blogNeighbors,
+	blogTagHref,
+	countBlogTags,
 	sortBlogList,
 	type BlogListItem,
 } from "@/lib/content/blog";
@@ -49,5 +51,37 @@ describe("blog list helpers", () => {
 
 		const aroundNew = blogNeighbors(posts, "new");
 		expect(aroundNew.related.map((post) => post.slug)).toEqual(["old"]);
+	});
+
+	it("counts tags per post, most used first, then by name", () => {
+		const date = new Date("2026-01-01");
+		const counts = countBlogTags([
+			item({
+				slug: "a",
+				title: "A",
+				publish_date: date,
+				tags: ["dbt", "Snowflake"],
+			}),
+			item({
+				slug: "b",
+				title: "B",
+				publish_date: date,
+				tags: ["Snowflake", "Snowflake"],
+			}),
+			item({ slug: "c", title: "C", publish_date: date, tags: ["AI"] }),
+		]);
+		expect(counts).toEqual([
+			{ tag: "Snowflake", count: 2 },
+			{ tag: "AI", count: 1 },
+			{ tag: "dbt", count: 1 },
+		]);
+	});
+
+	it("builds an encoded /blog/?tag= link", () => {
+		expect(blogTagHref("Snowflake")).toBe("/blog/?tag=Snowflake");
+		expect(blogTagHref("イベントレポート")).toBe(
+			`/blog/?tag=${encodeURIComponent("イベントレポート")}`,
+		);
+		expect(blogTagHref("a&b c")).toBe("/blog/?tag=a%26b+c");
 	});
 });
