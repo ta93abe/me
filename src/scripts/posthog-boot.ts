@@ -4,6 +4,7 @@ export const POSTHOG_INIT_OPTIONS = {
 	defaults: "2026-08-30",
 	disable_surveys: true,
 	disable_session_recording: true,
+	capture_dead_clicks: false,
 	capture_performance: {
 		web_vitals: true,
 		network_timing: true,
@@ -11,6 +12,11 @@ export const POSTHOG_INIT_OPTIONS = {
 } as const;
 
 const INTERACTION_EVENTS = ["pointerdown", "keydown", "touchstart"] as const;
+const RECORDING_INTERACTION_EVENTS = [
+	"pointerdown",
+	"keydown",
+	"wheel",
+] as const;
 
 export type IdleSchedulerHost = {
 	requestIdleCallback?: (
@@ -22,6 +28,10 @@ export type IdleSchedulerHost = {
 	clearTimeout: (id: number) => void;
 	addEventListener: EventTarget["addEventListener"];
 	removeEventListener: EventTarget["removeEventListener"];
+};
+
+export type LoadSchedulerHost = IdleSchedulerHost & {
+	document?: { readyState: string };
 };
 
 export type CaptureSink = {
@@ -37,11 +47,11 @@ export type PostHogInitConfig = {
 	defaults: "2026-08-30";
 	disable_surveys: true;
 	disable_session_recording: true;
+	capture_dead_clicks: false;
 	capture_performance: {
 		web_vitals: true;
 		network_timing: true;
 	};
-	loaded?: (client: PostHogRecorder) => void;
 };
 
 export type PostHogClient = CaptureSink &
@@ -111,21 +121,85 @@ export function scheduleWhenIdleOrInteractive(
 	}
 }
 
+/**
+ * posthog-js 本体は `load` のあと idle（または最初の操作）まで読まない。
+ * 静的ページでは load 時点で LCP 候補はほぼ確定している。
+ */
+export function scheduleAfterLoadThenIdle(
+	callback: () => void,
+	host: LoadSchedulerHost,
+	timeoutMs = POSTHOG_IDLE_TIMEOUT_MS,
+): void {
+	const start = () => {
+		scheduleWhenIdleOrInteractive(callback, host, timeoutMs);
+	};
+
+	if (host.document?.readyState === "complete") {
+		start();
+		return;
+	}
+
+	host.addEventListener("load", start, { once: true });
+}
+
+/**
+ * recorder は最初の pointerdown / keydown / wheel まで読まない。
+ * `scroll` は使わない。`/slides/#slide-group-…` のような見出し直リンクで
+ * ブラウザーが自動スクロールすると、操作なしに発火する。
+ * キーボード操作は keydown、タッチは pointerdown で拾う。
+ * 操作が boot より先でも、attach 時にまとめて開始する。
+ */
+export function createDeferredSessionRecording(host: IdleSchedulerHost) {
+	let client: PostHogRecorder | undefined;
+	let interacted = false;
+	let started = false;
+
+	const tryStart = () => {
+		if (started || !interacted || !client) {
+			return;
+		}
+		started = true;
+		cleanup();
+		client.startSessionRecording();
+	};
+
+	const onInteract = () => {
+		interacted = true;
+		tryStart();
+	};
+
+	function cleanup() {
+		for (const type of RECORDING_INTERACTION_EVENTS) {
+			host.removeEventListener(type, onInteract);
+		}
+	}
+
+	for (const type of RECORDING_INTERACTION_EVENTS) {
+		host.addEventListener(type, onInteract, { once: true, passive: true });
+	}
+
+	return {
+		attach(recorder: PostHogRecorder) {
+			client = recorder;
+			tryStart();
+		},
+	};
+}
+
 export async function bootPostHog(options: {
 	apiKey: string;
 	apiHost: string;
 	load: () => Promise<{ posthog: PostHogClient }>;
 	assignWindow: (client: PostHogClient) => void;
 	queue: ReturnType<typeof createCaptureQueue>;
+	onReady?: (client: PostHogClient) => void;
 }): Promise<void> {
 	const { posthog } = await options.load();
 	posthog.init(options.apiKey, {
 		api_host: options.apiHost,
 		...POSTHOG_INIT_OPTIONS,
-		loaded(client) {
-			client.startSessionRecording();
-		},
 	});
 	options.assignWindow(posthog);
 	options.queue.flush(posthog);
+	options.onReady?.(posthog);
 }

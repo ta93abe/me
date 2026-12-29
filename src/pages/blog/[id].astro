@@ -2,14 +2,14 @@
 import { render } from "astro:content";
 
 import BlogEmbed from "@/components/blog/BlogEmbed.astro";
+import TableOfContents from "@/components/blog/TableOfContents.astro";
 import Divider from "@/components/embeds/Divider.astro";
 import Tweet from "@/components/embeds/Tweet.astro";
 import PostNavigation from "@/components/PostNavigation.astro";
 import RelatedPosts from "@/components/RelatedPosts.astro";
 import BackToTop from "@/components/ui/BackToTop.astro";
-import Tag from "@/components/ui/Tag.astro";
 import { SITE } from "@/config/site";
-import { blogNeighbors } from "@/lib/content/blog";
+import { blogNeighbors, blogTagHref } from "@/lib/content/blog";
 import { getProfileUrls } from "@/lib/content/site-collections";
 import {
 	blogEntryToListItem,
@@ -19,8 +19,12 @@ import {
 import { BLOG_EMBED_COMPONENT } from "@/lib/content/remark-blog-embeds";
 import { hasLiveTweet, TWEET_WIDGETS_ORIGIN } from "@/lib/content/tweet-live";
 import Layout from "@/layouts/Layout.astro";
+import "@/styles/prose.css";
 import { formatBlogSurfaceDate, toDatetimeAttr } from "@/utils/date";
 import { formatReadingTime, getReadingTime } from "@/utils/reading-time";
+// コードの色はスライドと同じ Shiki のクラス（TA-2760）
+import "@/slides/design-system/shiki.css";
+import "@/styles/blog-code.css";
 import {
 	generateArticleItemListSchema,
 	generateBlogPostingSchema,
@@ -45,7 +49,7 @@ type Props = {
 const { entry, allPosts } = Astro.props;
 const post = blogEntryToListItem(entry);
 const slug = post.slug;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 // hr（Markdown の ---）も手書き風の区切り線にする
 const components = {
 	[BLOG_EMBED_COMPONENT]: BlogEmbed,
@@ -144,14 +148,24 @@ const itemListSchema = generateArticleItemListSchema(body);
 
         {
           tags.length > 0 && (
-            <div class="flex flex-wrap gap-2">
+            <ul class="flex flex-wrap gap-2" aria-label="タグ">
               {tags.map((tag: string) => (
-                <Tag>{tag}</Tag>
+                <li>
+                  <a
+                    href={blogTagHref(tag)}
+                    class="font-sans inline-flex items-center rounded-full border border-(--border-color) px-3 py-1 text-xs text-(--text-muted) transition-colors hover:border-(--text-muted) hover:text-(--text-primary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--primary-color)"
+                    data-post-tag={tag}
+                  >
+                    {tag}
+                  </a>
+                </li>
               ))}
-            </div>
+            </ul>
           )
         }
       </header>
+
+      <TableOfContents headings={headings} />
 
       <div class="prose prose-lg">
         <Content components={components} />

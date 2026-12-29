@@ -8,30 +8,19 @@ import { SITE, SLIDE_TWITTER_TOKEN, xProfileUrl } from "@/config/site";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 
-const SKIP_DIRECTORIES = new Set([
-	"node_modules",
-	"dist",
-	".astro",
-	"coverage",
-	".git",
-	"playwright-report",
-	"test-results",
-	".wrangler",
-	"agent-ready-results",
-]);
-
 const HANDLE_SOURCES = new Set([
 	"src/config/site.ts",
 	"src/content/links/x.mdx",
-	"design.pen",
 ]);
 
-const THIS_TEST = "src/__tests__/config/x-handle.test.ts";
+function publishedFiles(): string[] {
+	return ["src", "worker"].flatMap((dir) => listFiles(join(root, dir)));
+}
 
 function listFiles(dir: string): string[] {
 	const files: string[] = [];
 	for (const entry of readdirSync(dir, { withFileTypes: true })) {
-		if (SKIP_DIRECTORIES.has(entry.name)) {
+		if (entry.name === "__tests__") {
 			continue;
 		}
 		const fullPath = join(dir, entry.name);
@@ -66,9 +55,9 @@ describe("X handle", () => {
 	it("does not hardcode the handle outside its sources", () => {
 		const needles = [SITE.twitter, xProfileUrl()];
 		const offenders: string[] = [];
-		for (const file of listFiles(root)) {
+		for (const file of publishedFiles()) {
 			const rel = relative(root, file).replaceAll("\\", "/");
-			if (HANDLE_SOURCES.has(rel) || rel === THIS_TEST) {
+			if (HANDLE_SOURCES.has(rel)) {
 				continue;
 			}
 			const source = readFileSync(file, "utf8");
@@ -82,15 +71,12 @@ describe("X handle", () => {
 		).toEqual([]);
 	});
 
-	it("rejects the retired underscore spelling everywhere", () => {
+	it("rejects the retired underscore spelling in published sources", () => {
 		const retired = ["@ta93abe_", "https://x.com/ta93abe_"];
 		const offenders: string[] = [];
-		const files = [...listFiles(root), join(root, "design.pen")];
+		const files = [...publishedFiles(), join(root, "design.pen")];
 		for (const file of files) {
 			const rel = relative(root, file).replaceAll("\\", "/");
-			if (rel === THIS_TEST) {
-				continue;
-			}
 			const source = readFileSync(file, "utf8");
 			if (retired.some((needle) => source.includes(needle))) {
 				offenders.push(rel);

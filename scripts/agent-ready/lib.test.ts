@@ -67,9 +67,8 @@ const sampleScan = {
 };
 
 describe("baseline.json", () => {
-	it("tracks only the still-open isitagentready fails (DNS-AID and Search for Agents)", () => {
+	it("tracks Search for Agents as the only known fail", () => {
 		expect(shippedBaseline.knownFailChecks).toEqual([
-			"discoverability.dnsAid",
 			"contentAccessibility.searchForAgents",
 		]);
 		expect(shippedBaseline.markdownPaths.map((row) => row.path)).toEqual([
@@ -235,6 +234,78 @@ describe("shouldFailJob", () => {
 				gateKnownFails: false,
 			}),
 		).toBe(true);
+	});
+
+	it("fails the regression gate while dnsAid is still failing", () => {
+		const scan = {
+			checks: {
+				discoverability: {
+					dnsAid: {
+						status: "fail",
+						message:
+							"DNS for AI Discovery (DNS-AID) well-known entrypoint records not found",
+					},
+				},
+				contentAccessibility: {
+					searchForAgents: {
+						status: "fail",
+						message: "No Search for Agents endpoint found",
+					},
+				},
+			},
+		};
+		const result = evaluateScan(scan, shippedBaseline);
+		expect(result.unexpectedFails.map((row) => row.id)).toEqual([
+			"discoverability.dnsAid",
+		]);
+		expect(result.knownFails.map((row) => row.id)).toEqual([
+			"contentAccessibility.searchForAgents",
+		]);
+		expect(
+			shouldFailJob({
+				...result,
+				markdownRegressions: [],
+				gateRegressions: true,
+				gateKnownFails: false,
+			}),
+		).toBe(true);
+		const lines = renderGithubAnnotations({ scan: result, markdown: [] });
+		expect(
+			lines.some(
+				(line) =>
+					line.startsWith("::error ") &&
+					line.includes("discoverability.dnsAid"),
+			),
+		).toBe(true);
+	});
+
+	it("stays green once dnsAid passes", () => {
+		const scan = {
+			checks: {
+				discoverability: {
+					dnsAid: {
+						status: "pass",
+						message: "DNS-AID well-known entrypoint records found",
+					},
+				},
+				contentAccessibility: {
+					searchForAgents: {
+						status: "fail",
+						message: "No Search for Agents endpoint found",
+					},
+				},
+			},
+		};
+		const result = evaluateScan(scan, shippedBaseline);
+		expect(result.unexpectedFails).toEqual([]);
+		expect(
+			shouldFailJob({
+				...result,
+				markdownRegressions: [],
+				gateRegressions: true,
+				gateKnownFails: false,
+			}),
+		).toBe(false);
 	});
 
 	it("fails known remaining fails only when that gate is on", () => {

@@ -18,6 +18,12 @@ export type AgentDiscoveryResource = {
 /**
  * HTTP `Link` と HTML `<link>` で揃える agent discovery 面。
  * rel / path / type は Worker の Link ヘッダと同じ。
+ *
+ * llms.txt は人間/LLM 向け文書。RFC 8288 `rel=describedby` で広告する
+ * （isitagentready `discoverability.linkHeaders`）。ARD カタログの type には載せない。
+ *
+ * auth.md は Agent Skill ではないので `text/markdown; profile="urn:air:agent-skills"`
+ * は付けない。describedby からも外し、api-catalog の service-doc から辿る（TA-2529）。
  */
 export const AGENT_DISCOVERY_RESOURCES = [
 	{ rel: "describedby", path: "/llms.txt", type: "text/plain" },
@@ -51,11 +57,6 @@ export const AGENT_DISCOVERY_RESOURCES = [
 		rel: "describedby",
 		path: "/.well-known/agent-card.json",
 		type: "application/json",
-	},
-	{
-		rel: "describedby",
-		path: "/auth.md",
-		type: "text/markdown",
 	},
 ] as const satisfies readonly AgentDiscoveryResource[];
 

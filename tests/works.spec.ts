@@ -30,17 +30,32 @@ test.describe("Works", () => {
 		}
 	});
 
-	test("stays reachable from the home entrance without listing works there", async ({
-		page,
-	}) => {
-		await page.goto("/");
-		await expect(page.getByRole("link", { name: /dbt-jobs/ })).toHaveCount(0);
+	test(
+		"lists featured works on home and stays reachable from the entrance",
+		{
+			tag: "@smoke",
+		},
+		async ({ page }) => {
+			await page.goto("/");
 
-		await page
-			.getByRole("navigation", { name: "主なページ" })
-			.getByRole("link", { name: "Works" })
-			.click();
-		await expect(page).toHaveURL(/\/works\/?$/);
-		await expect(page.getByRole("link", { name: /dbt-jobs/ })).toBeVisible();
-	});
+			const archive = page.locator("#archive");
+			await expect(
+				archive.getByRole("heading", { name: "つくるもの" }),
+			).toBeVisible();
+			await expect(
+				archive.getByRole("link", { name: /dbt-jobs/ }),
+			).toHaveAttribute("href", "https://github.com/ta93abe/dbt-jobs");
+			await expect(
+				archive.getByRole("link", { name: "Works 一覧へ" }),
+			).toHaveAttribute("href", "/works/");
+
+			await page
+				.locator("section#hero")
+				.getByRole("navigation", { name: "主なページ" })
+				.getByRole("link", { name: "Works" })
+				.click();
+			await expect(page).toHaveURL(/\/works\/?$/);
+			await expect(page.getByRole("link", { name: /dbt-jobs/ })).toBeVisible();
+		},
+	);
 });

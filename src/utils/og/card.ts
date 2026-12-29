@@ -2,27 +2,28 @@ import { SITE } from "../../config/site";
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
-export const OG_PADDING = 60;
+export const OG_PADDING = 76;
+export const OG_FRAME_INSET = 32;
 export const OG_TITLE_MAX_LINES = 3;
 
 export type OgImageType = "blog" | "works" | "slides" | "default";
 
-// 白黒（無彩色）と紫のアクセントだけ。サイトのトークン（global.css）と同じ値
-const MONOCHROME = {
-	background: "linear-gradient(135deg, #ffffff 0%, #f5f5f5 100%)",
-	accent: "#6b4c9a",
-	text: "#1a1a1a",
+/** トップページ（global.css `body[data-theme="home"]`）と同じ生成りの書籍用紙パレット */
+const BOOK_PAPER = {
+	paper: "#f5f1e8",
+	rule: "#d8d0c2",
+	ink: "#24211c",
+	inkSoft: "#544e45",
+	inkMuted: "#665f55",
+	accent: "#6b4358",
 } as const;
 
 export const OG_COLOR_SCHEMES = {
-	blog: MONOCHROME,
-	works: MONOCHROME,
-	slides: MONOCHROME,
-	default: MONOCHROME,
-} as const satisfies Record<
-	OgImageType,
-	{ background: string; accent: string; text: string }
->;
+	blog: BOOK_PAPER,
+	works: BOOK_PAPER,
+	slides: BOOK_PAPER,
+	default: BOOK_PAPER,
+} as const satisfies Record<OgImageType, typeof BOOK_PAPER>;
 
 export interface OgCardNode {
 	type: string;
@@ -37,6 +38,8 @@ export type OgCardLayout = "card" | "slides-cover";
 
 export interface OgCardOptions {
 	title: string;
+	/** 表紙（default）などでタイトル下に添える短い紹介文 */
+	description?: string;
 	subtitle?: string;
 	type?: OgImageType;
 	siteName?: string;
@@ -65,13 +68,13 @@ export function measureOgTitleUnits(title: string): number {
 
 export function ogTitleFontSize(title: string): number {
 	const units = measureOgTitleUnits(title.replace(/\s+/g, " ").trim());
-	if (units > 36) {
-		return 48;
+	if (units > 34) {
+		return 44;
 	}
 	if (units > 20) {
-		return 56;
+		return 52;
 	}
-	return 64;
+	return 62;
 }
 
 export function ellipsizeOgLine(line: string, maxUnits: number): string {
@@ -91,11 +94,12 @@ export function ellipsizeOgLine(line: string, maxUnits: number): string {
 }
 
 const DEFAULT_OG_HOSTNAME = new URL(SITE.url).hostname;
+const OG_INNER_WIDTH = OG_WIDTH - OG_FRAME_INSET * 2 - OG_PADDING * 2;
 
 export function wrapOgTitle(
 	title: string,
 	fontSize?: number,
-	maxWidth: number = OG_WIDTH - OG_PADDING * 2,
+	maxWidth: number = OG_INNER_WIDTH,
 ): string[] {
 	const normalized = title.replace(/\s+/g, " ").trim();
 	if (normalized.length === 0) {
@@ -163,6 +167,7 @@ export function wrapOgTitle(
 export function buildOgCardElement(options: OgCardOptions): OgCardNode {
 	const {
 		title,
+		description,
 		subtitle = SITE.author,
 		type = "default",
 		siteName = SITE.name,
@@ -170,126 +175,168 @@ export function buildOgCardElement(options: OgCardOptions): OgCardNode {
 	} = options;
 
 	const colors = OG_COLOR_SCHEMES[type];
-	const fontSize = ogTitleFontSize(title);
-	const displayTitle = wrapOgTitle(title, fontSize).join("\n");
+	const isCover = Boolean(description);
+	const fontSize = isCover ? 74 : ogTitleFontSize(title);
+	const displayTitle = wrapOgTitle(title, fontSize, OG_INNER_WIDTH).join("\n");
+	const showSectionMark =
+		!isCover && subtitle && subtitle !== siteName && subtitle !== SITE.handle;
+
+	const centerChildren: OgCardNode[] = [
+		{
+			type: "div",
+			props: {
+				style: {
+					fontSize: `${fontSize}px`,
+					fontWeight: "400",
+					color: colors.ink,
+					lineHeight: isCover ? 1.18 : 1.44,
+					letterSpacing: isCover ? "0.04em" : "0.02em",
+					width: `${OG_INNER_WIDTH}px`,
+					whiteSpace: "pre-wrap",
+					wordBreak: "break-word",
+				},
+				children: displayTitle,
+			},
+		},
+	];
+
+	if (description) {
+		centerChildren.push({
+			type: "div",
+			props: {
+				style: {
+					fontSize: "24px",
+					fontWeight: "400",
+					color: colors.inkSoft,
+					lineHeight: 1.85,
+					letterSpacing: "0.03em",
+					maxWidth: `${OG_INNER_WIDTH - 40}px`,
+				},
+				children: description,
+			},
+		});
+	}
+
+	const topChildren: OgCardNode[] = [
+		{
+			type: "div",
+			props: {
+				style: {
+					fontSize: "20px",
+					fontWeight: "400",
+					letterSpacing: "0.14em",
+					color: colors.inkMuted,
+				},
+				children: SITE.handle,
+			},
+		},
+	];
+
+	if (showSectionMark) {
+		topChildren.push({
+			type: "div",
+			props: {
+				style: {
+					fontSize: "19px",
+					fontWeight: "400",
+					letterSpacing: "0.1em",
+					color: colors.accent,
+				},
+				children: subtitle,
+			},
+		});
+	}
 
 	return {
 		type: "div",
 		props: {
 			style: {
-				width: "100%",
-				height: "100%",
+				width: `${OG_WIDTH}px`,
+				height: `${OG_HEIGHT}px`,
 				display: "flex",
-				flexDirection: "column",
-				justifyContent: "space-between",
-				padding: `${OG_PADDING}px`,
-				background: colors.background,
-				fontFamily: "Noto Sans JP",
+				padding: `${OG_FRAME_INSET}px`,
+				backgroundColor: colors.paper,
+				fontFamily: "Shippori Mincho JP, Shippori Mincho Latin",
+				boxSizing: "border-box",
 			},
 			children: [
 				{
 					type: "div",
 					props: {
 						style: {
-							display: "flex",
-							alignItems: "center",
-							gap: "16px",
-						},
-						children: [
-							{
-								type: "div",
-								props: {
-									style: {
-										width: "48px",
-										height: "48px",
-										borderRadius: "50%",
-										background: colors.accent,
-										display: "flex",
-										alignItems: "center",
-										justifyContent: "center",
-										fontSize: "24px",
-										fontWeight: "700",
-										color: "#ffffff",
-									},
-									children: "T",
-								},
-							},
-							{
-								type: "div",
-								props: {
-									style: {
-										fontSize: "24px",
-										fontWeight: "700",
-										color: colors.text,
-										opacity: 0.8,
-									},
-									children: siteName,
-								},
-							},
-						],
-					},
-				},
-				{
-					type: "div",
-					props: {
-						style: {
+							width: `${OG_WIDTH - OG_FRAME_INSET * 2}px`,
+							height: `${OG_HEIGHT - OG_FRAME_INSET * 2}px`,
 							display: "flex",
 							flexDirection: "column",
-							gap: "16px",
-							flex: 1,
-							justifyContent: "center",
-							width: "100%",
-						},
-						children: [
-							{
-								type: "div",
-								props: {
-									style: {
-										fontSize: `${fontSize}px`,
-										fontWeight: "700",
-										color: colors.text,
-										lineHeight: 1.3,
-										letterSpacing: "-0.02em",
-										width: `${OG_WIDTH - OG_PADDING * 2}px`,
-										whiteSpace: "pre-wrap",
-										wordBreak: "break-word",
-									},
-									children: displayTitle,
-								},
-							},
-						],
-					},
-				},
-				{
-					type: "div",
-					props: {
-						style: {
-							display: "flex",
 							justifyContent: "space-between",
-							alignItems: "center",
-							width: "100%",
+							padding: `48px ${OG_PADDING}px 42px`,
+							border: `1px solid ${colors.rule}`,
+							boxSizing: "border-box",
 						},
 						children: [
 							{
 								type: "div",
 								props: {
 									style: {
-										fontSize: "20px",
-										color: colors.text,
-										opacity: 0.7,
+										display: "flex",
+										alignItems: "center",
+										justifyContent: "space-between",
+										width: "100%",
 									},
-									children: subtitle,
+									children: topChildren,
 								},
 							},
 							{
 								type: "div",
 								props: {
 									style: {
-										fontSize: "18px",
-										color: colors.accent,
-										fontWeight: "600",
+										display: "flex",
+										flexDirection: "column",
+										justifyContent: "center",
+										gap: "24px",
+										flex: 1,
+										width: "100%",
 									},
-									children: hostname,
+									children: centerChildren,
+								},
+							},
+							{
+								type: "div",
+								props: {
+									style: {
+										display: "flex",
+										justifyContent: "space-between",
+										alignItems: "center",
+										width: "100%",
+										paddingTop: "22px",
+										borderTop: `1px solid ${colors.rule}`,
+									},
+									children: [
+										{
+											type: "div",
+											props: {
+												style: {
+													fontSize: "20px",
+													fontWeight: "400",
+													letterSpacing: "0.06em",
+													color: colors.inkMuted,
+												},
+												children: siteName,
+											},
+										},
+										{
+											type: "div",
+											props: {
+												style: {
+													fontSize: "19px",
+													fontWeight: "400",
+													letterSpacing: "0.08em",
+													color: colors.accent,
+												},
+												children: hostname,
+											},
+										},
+									],
 								},
 							},
 						],

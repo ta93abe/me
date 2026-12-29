@@ -1,23 +1,38 @@
 {
 	"urls": ["/", "/blog/", "/links/"],
 	"a11y": {
-		"urls": ["/blog/snowflake-world-tour-tokyo-2026/"],
+		"urls": [
+			"/blog/snowflake-world-tour-tokyo-2026/",
+			"/about/",
+			"/works/",
+			"/talks/"
+		],
 		"score": 1,
 		"audits": [
 			"link-name",
 			"color-contrast",
 			"target-size",
-			"errors-in-console"
+			"errors-in-console",
+			"label-content-name-mismatch"
 		]
 	},
 	"budgets": {
 		"performanceScore": 0.9,
+		"seoScore": 1,
+		"agenticBrowsingScore": 1,
 		"lcp": 2500,
 		"fcp": 1800,
 		"cls": 0.1,
 		"tbt": 250,
 		"ttfb": 800,
 		"si": 3000
+	},
+	"warn": {
+		"audits": {
+			"link-text": ["/"],
+			"label-content-name-mismatch": ["/about/", "/works/"],
+			"ard-schema": ["*"]
+		}
 	},
 	"browserRun": {
 		"settleMs": 5000,

@@ -2,10 +2,7 @@
 	"scanUrl": "https://ta93abe.com",
 	"apiUrl": "https://isitagentready.com/api/scan",
 	"uiUrl": "https://isitagentready.com/ta93abe.com",
-	"knownFailChecks": [
-		"discoverability.dnsAid",
-		"contentAccessibility.searchForAgents"
-	],
+	"knownFailChecks": ["contentAccessibility.searchForAgents"],
 	"knownFailIssues": {
 		"discoverability.dnsAid": "TA-897"
 	},

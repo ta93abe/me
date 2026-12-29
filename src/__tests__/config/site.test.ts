@@ -8,6 +8,11 @@ describe("SITE intro", () => {
 		expect(SITE.authorPath).toBe("/about/");
 	});
 
+	it("uses the X handle without a trailing underscore", () => {
+		expect(SITE.handle).toBe("ta93abe");
+		expect(SITE.twitter).toBe("@ta93abe");
+	});
+
 	it("uses the same positioning in the visible tagline and meta description", () => {
 		expect(SITE.tagline).toContain(
 			"データ基盤と CI を書くソフトウェアエンジニア",
