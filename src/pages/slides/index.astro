@@ -59,28 +59,24 @@ const breadcrumbSchema = generateBreadcrumbSchema(site, [
 			<p class="text-(--text-secondary)">{SLIDES_COLLECTION_LEAD}</p>
 		</header>
 
-		{
-			decks.length === 0 ? (
-				<p class="text-(--text-secondary)" role="status">
-					スライドがありません。
-				</p>
-			) : (
-				<div class="slides-index">
-					{groups.map((section) => (
-						<SlideDeckGroupSection section={section} />
-					))}
-					{
-						ungrouped.length > 0 ? (
-							<div class="slide-deck-list">
-								{ungrouped.map((deck) => (
-									<SlideDeckCard frontmatter={deck.frontmatter} />
-								))}
-							</div>
-						) : null
-					}
-				</div>
-			)
-		}
+		{decks.length === 0 ? (
+			<p class="text-(--text-secondary)" role="status">
+				スライドがありません。
+			</p>
+		) : (
+			<div class="slides-index">
+				{groups.map((section) => (
+					<SlideDeckGroupSection section={section} />
+				))}
+				{ungrouped.length > 0 ? (
+					<div class="slide-deck-list">
+						{ungrouped.map((deck) => (
+							<SlideDeckCard frontmatter={deck.frontmatter} />
+						))}
+					</div>
+				) : null}
+			</div>
+		)}
 	</main>
 </Layout>
 

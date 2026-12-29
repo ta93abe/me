@@ -10,31 +10,29 @@ type Props = {
 const items = buildBlogToc(Astro.props.headings);
 ---
 
-{
-	items.length > 0 && (
-		<nav class="blog-toc" aria-labelledby="blog-toc-title">
-			<details open>
-				<summary id="blog-toc-title">目次</summary>
-				<ol>
-					{items.map((item) => (
-						<li>
-							<a href={`#${item.slug}`}>{item.text}</a>
-							{item.children.length > 0 && (
-								<ol>
-									{item.children.map((child) => (
-										<li>
-											<a href={`#${child.slug}`}>{child.text}</a>
-										</li>
-									))}
-								</ol>
-							)}
-						</li>
-					))}
-				</ol>
-			</details>
-		</nav>
-	)
-}
+{items.length > 0 && (
+	<nav class="blog-toc" aria-labelledby="blog-toc-title">
+		<details open>
+			<summary id="blog-toc-title">目次</summary>
+			<ol>
+				{items.map((item) => (
+					<li>
+						<a href={`#${item.slug}`}>{item.text}</a>
+						{item.children.length > 0 && (
+							<ol>
+								{item.children.map((child) => (
+									<li>
+										<a href={`#${child.slug}`}>{child.text}</a>
+									</li>
+								))}
+							</ol>
+						)}
+					</li>
+				))}
+			</ol>
+		</details>
+	</nav>
+)}
 
 <style>
 	/* TA-2762。色・罫線はサイトの既存トークンだけを使う */

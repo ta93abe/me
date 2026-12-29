@@ -5,10 +5,8 @@ const enabled =
 	import.meta.env.PROD && Boolean(import.meta.env.PUBLIC_POSTHOG_PROJECT_TOKEN);
 ---
 
-{
-	enabled && (
-		<script>
-			import "../scripts/posthog";
-		</script>
-	)
-}
+{enabled && (
+	<script>
+		import "../scripts/posthog";
+	</script>
+)}

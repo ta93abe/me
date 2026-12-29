@@ -20,71 +20,67 @@ function formatJapaneseDate(date: Date | string): string {
 }
 ---
 
-{
-	leadPost && (
-		<section
-			id="journal"
-			class="home-journal"
-			aria-labelledby="home-journal-heading"
-		>
-			<div class="home-journal-inner">
-				<header class="home-chapter-head">
-					<h2 id="home-journal-heading" class="home-chapter-title">
-						最新の記事
-					</h2>
-					<a href="/blog/" class="home-chapter-more">
-						記事一覧へ
-					</a>
-				</header>
+{leadPost && (
+	<section
+		id="journal"
+		class="home-journal"
+		aria-labelledby="home-journal-heading"
+	>
+		<div class="home-journal-inner">
+			<header class="home-chapter-head">
+				<h2 id="home-journal-heading" class="home-chapter-title">
+					最新の記事
+				</h2>
+				<a href="/blog/" class="home-chapter-more">
+					記事一覧へ
+				</a>
+			</header>
 
-				<article class="home-lead-essay">
-					<time
-						datetime={toIsoDate(leadPost.publish_date)}
-						class="home-essay-date"
-					>
-						{formatJapaneseDate(leadPost.publish_date)}
-					</time>
-					<h3 class="home-lead-title">
-						<a href={`/blog/${leadPost.slug}/`} class="home-lead-link">
-							{leadPost.title}
-						</a>
-					</h3>
-					{leadPost.excerpt && (
-						<p class="home-lead-excerpt">{leadPost.excerpt}</p>
-					)}
-					<a href={`/blog/${leadPost.slug}/`} class="home-read-link">
-						続きを読む
+			<article class="home-lead-essay">
+				<time
+					datetime={toIsoDate(leadPost.publish_date)}
+					class="home-essay-date"
+				>
+					{formatJapaneseDate(leadPost.publish_date)}
+				</time>
+				<h3 class="home-lead-title">
+					<a href={`/blog/${leadPost.slug}/`} class="home-lead-link">
+						{leadPost.title}
 					</a>
-				</article>
-
-				{sidePosts.length > 0 && (
-					<ul class="home-essay-list" aria-label="その他の最近の投稿">
-						{sidePosts.map((post) => (
-							<li class="home-essay-row">
-								<a href={`/blog/${post.slug}/`} class="home-essay-link">
-									<time
-										datetime={toIsoDate(post.publish_date)}
-										class="home-essay-row-date"
-									>
-										{formatJapaneseDate(post.publish_date)}
-									</time>
-									<span class="home-essay-row-body">
-										<span class="home-essay-row-title">{post.title}</span>
-										{post.excerpt && (
-											<span class="home-essay-row-excerpt">
-												{post.excerpt}
-											</span>
-										)}
-									</span>
-								</a>
-							</li>
-						))}
-					</ul>
+				</h3>
+				{leadPost.excerpt && (
+					<p class="home-lead-excerpt">{leadPost.excerpt}</p>
 				)}
-			</div>
-		</section>
-	)
-}
+				<a href={`/blog/${leadPost.slug}/`} class="home-read-link">
+					続きを読む
+				</a>
+			</article>
+
+			{sidePosts.length > 0 && (
+				<ul class="home-essay-list" aria-label="その他の最近の投稿">
+					{sidePosts.map((post) => (
+						<li class="home-essay-row">
+							<a href={`/blog/${post.slug}/`} class="home-essay-link">
+								<time
+									datetime={toIsoDate(post.publish_date)}
+									class="home-essay-row-date"
+								>
+									{formatJapaneseDate(post.publish_date)}
+								</time>
+								<span class="home-essay-row-body">
+									<span class="home-essay-row-title">{post.title}</span>
+									{post.excerpt && (
+										<span class="home-essay-row-excerpt">{post.excerpt}</span>
+									)}
+								</span>
+							</a>
+						</li>
+					))}
+				</ul>
+			)}
+		</div>
+	</section>
+)}
 
 <style>
 	.home-journal {
@@ -193,7 +189,11 @@ function formatJapaneseDate(date: Date | string): string {
 		text-decoration: none;
 		color: var(--home-primary, var(--primary-color));
 		border-bottom: 1px solid
-			color-mix(in srgb, var(--home-primary, var(--primary-color)) 45%, transparent);
+			color-mix(
+				in srgb,
+				var(--home-primary, var(--primary-color)) 45%,
+				transparent
+			);
 		transition:
 			color 0.2s ease,
 			border-color 0.2s ease;

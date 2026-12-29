@@ -1,17 +1,17 @@
 ---
-import { SITE } from "@/config/site";
 import NotFoundPlaygroundIsland from "@/components/NotFoundPlaygroundIsland.astro";
+import { SITE } from "@/config/site";
 import Layout from "@/layouts/Layout.astro";
 ---
 
 <Layout
-  title={`404 - ページが見つかりません | ${SITE.name}`}
-  description="お探しのページは見つかりませんでした。"
-  noindex
-  omitCanonical
-  noHeader
-  noFooter
-  flushTop
+	title={`404 - ページが見つかりません | ${SITE.name}`}
+	description="お探しのページは見つかりませんでした。"
+	noindex
+	omitCanonical
+	noHeader
+	noFooter
+	flushTop
 >
-  <NotFoundPlaygroundIsland />
+	<NotFoundPlaygroundIsland />
 </Layout>

@@ -76,11 +76,11 @@
 		"@astrojs/check": "^0.9.12",
 		"@axe-core/playwright": "^4.14.1",
 		"@effect/platform-node": "4.0.0-rc.115",
-		"@playwright/test": "^1.65.2",
+		"@playwright/test": "^1.66.1",
 		"@types/hast": "^3.0.5",
 		"@types/mdast": "^4.0.4",
-		"@types/node": "^26.6.11",
-		"@types/react": "^19.3.3",
+		"@types/node": "^26.6.12",
+		"@types/react": "^19.3.4",
 		"@types/react-dom": "^19.3.0",
 		"@types/unist": "^3.0.3",
 		"@vitest/ui": "^5.1.2",
@@ -89,9 +89,9 @@
 		"effect": "4.0.0-rc.117",
 		"happy-dom": "^21.0.4",
 		"lighthouse": "^13.9.1",
-		"oxfmt": "^0.81.0",
-		"oxlint": "^1.96.0",
-		"puppeteer-core": "^26.0.0",
+		"oxfmt": "^0.84.0",
+		"oxlint": "^1.99.0",
+		"puppeteer-core": "^26.3.0",
 		"rehype-stringify": "^10.0.1",
 		"remark-gfm": "^4.0.1",
 		"remark-mdx": "^3.1.1",
@@ -103,6 +103,6 @@
 		"vfile": "^6.0.3",
 		"vite": "8.4.1",
 		"vitest": "^5.1.2",
-		"wrangler": "^4.171.0"
+		"wrangler": "^4.177.0"
 	}
 }

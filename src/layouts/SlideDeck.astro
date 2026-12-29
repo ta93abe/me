@@ -1,24 +1,25 @@
 ---
 import { getEntry, render } from "astro:content";
 
+import Divider from "@/components/embeds/Divider.astro";
+import Tweet from "@/components/embeds/Tweet.astro";
 import PostHog from "@/components/posthog.astro";
 import { SITE } from "@/config/site";
 import { getProfileUrls, getTalk } from "@/lib/content/site-collections";
-import { talkYoutubeUrl } from "@/lib/talks/talks";
 import { talkAnchorPath } from "@/lib/slides/paths";
 import { getSeriesNeighbors } from "@/lib/slides/series-neighbors";
 import { slideDeckRobotsContent } from "@/lib/slides/visibility";
-import { loadDecks } from "@/slides/load-decks";
-import type { Deck } from "@/slides/parser/types";
-import Divider from "@/components/embeds/Divider.astro";
-import Tweet from "@/components/embeds/Tweet.astro";
+import { talkYoutubeUrl } from "@/lib/talks/talks";
 import PrintSlides from "@/slides/components/PrintSlides.astro";
+import { loadDecks } from "@/slides/load-decks";
 import type { SlideDeckRenderInfo } from "@/slides/mdx/remark-slides";
+import type { Deck } from "@/slides/parser/types";
 import {
 	generateBreadcrumbSchema,
 	generateSlideDeckSchema,
 	stringifySchema,
 } from "@/utils/schema";
+
 import "katex/dist/katex.min.css";
 import slideFontsHref from "@/slides/design-system/fonts.css?url";
 import "@/slides/design-system/tokens.css";
@@ -129,215 +130,176 @@ const linkedTalk = deck.frontmatter.talkSlug
 		<meta name="twitter:image" content={ogImageURL} />
 		<meta name="twitter:image:alt" content={title} />
 
-		{
-			!print && (
-				<link rel="alternate" type="application/pdf" href={pdfHref} />
-			)
-		}
-		{
-			!print && (
-				<>
-					<script
-						type="application/ld+json"
-						set:html={stringifySchema(deckSchema)}
-					/>
-					<script
-						type="application/ld+json"
-						set:html={stringifySchema(breadcrumbSchema)}
-					/>
-				</>
-			)
-		}
+		{!print && <link rel="alternate" type="application/pdf" href={pdfHref} />}
+		{!print && (
+			<>
+				<script
+					type="application/ld+json"
+					set:html={stringifySchema(deckSchema)}
+				/>
+				<script
+					type="application/ld+json"
+					set:html={stringifySchema(breadcrumbSchema)}
+				/>
+			</>
+		)}
 		<PostHog />
 	</head>
 	<body>
-		{
-			!print && effect === "snow" && (
-				<div
-					class="deck-effect-layer"
-					data-deck-effect-layer="snow"
-					aria-hidden="true"
-				/>
-			)
-		}
+		{!print && effect === "snow" && (
+			<div
+				class="deck-effect-layer"
+				data-deck-effect-layer="snow"
+				aria-hidden="true"
+			/>
+		)}
 		<main class="stage-wrap">
-			<article
-				class="deck"
-				data-slug={slug}
-				data-length={slideCount}
-			>
-				{
-					print ? (
-						<PrintSlides>
-							<Content components={components} />
-						</PrintSlides>
-					) : (
+			<article class="deck" data-slug={slug} data-length={slideCount}>
+				{print ? (
+					<PrintSlides>
 						<Content components={components} />
-					)
-				}
+					</PrintSlides>
+				) : (
+					<Content components={components} />
+				)}
 			</article>
 		</main>
-		{
-			!print && (
-				<div class="player-ui">
-					<div
-						class="progress"
-						role="progressbar"
-						aria-label="スライドの進捗"
-						aria-valuemin="1"
-						aria-valuemax={slideCount}
-						aria-valuenow="1"
-						aria-valuetext={`1 / ${slideCount}`}
-					>
-						<i></i>
-					</div>
-					<p class="counter" aria-live="polite">
-						<span data-current>1</span><span data-click-label hidden
-							>.<span data-click-current>0</span></span
-						>
-						 / {slideCount}
-					</p>
-					<nav class="player-chrome-links" aria-label="スライド関連リンク">
-						<a class="player-chrome-link" href="/slides/">
-							一覧
-						</a>
-						<a class="player-chrome-link" href={pdfHref}>
-							PDF
-						</a>
-						{
-							linkedTalk ? (
-								<a
-									class="player-chrome-link"
-									href={talkAnchorPath(linkedTalk.slug)}
-								>
-									Talk
-								</a>
-							) : null
-						}
-						{
-							linkedTalk ? (
-								<a
-									class="player-chrome-link"
-									href={talkYoutubeUrl(linkedTalk)}
-									target="_blank"
-									rel="noopener noreferrer"
-								>
-									Recording
-								</a>
-							) : null
-						}
-					</nav>
-					{
-						hasSeriesNav && (
-							<nav
-								class="series-nav"
-								aria-label="シリーズ内の前後のスライド"
-							>
-								{seriesNeighbors.prev && (
-									<a
-										class="series-nav-link series-nav-link--prev"
-										href={`/slides/${seriesNeighbors.prev.slug}/`}
-									>
-										← {seriesNeighbors.prev.title}
-									</a>
-								)}
-								{seriesNeighbors.next && (
-									<a
-										class="series-nav-link series-nav-link--next"
-										href={`/slides/${seriesNeighbors.next.slug}/`}
-									>
-										{seriesNeighbors.next.title} →
-									</a>
-								)}
-							</nav>
-						)
-					}
+		{!print && (
+			<div class="player-ui">
+				<div
+					class="progress"
+					role="progressbar"
+					aria-label="スライドの進捗"
+					aria-valuemin="1"
+					aria-valuemax={slideCount}
+					aria-valuenow="1"
+					aria-valuetext={`1 / ${slideCount}`}
+				>
+					<i></i>
 				</div>
-			)
-		}
-		{
-			!print && (
-				<aside
-					class="presenter"
-					hidden
-					data-presenter
-					aria-label="発表者ビュー"
-				>
-					<header class="presenter-head">
-						<p class="presenter-head-label">発表者ビュー</p>
-						<p
-							class="presenter-clock"
-							data-presenter-timer
-							role="timer"
-							aria-label="経過時間"
+				<p class="counter" aria-live="polite">
+					<span data-current>1</span>
+					<span data-click-label hidden>
+						.<span data-click-current>0</span>
+					</span>
+					/ {slideCount}
+				</p>
+				<nav class="player-chrome-links" aria-label="スライド関連リンク">
+					<a class="player-chrome-link" href="/slides/">
+						一覧
+					</a>
+					<a class="player-chrome-link" href={pdfHref}>
+						PDF
+					</a>
+					{linkedTalk ? (
+						<a
+							class="player-chrome-link"
+							href={talkAnchorPath(linkedTalk.slug)}
 						>
-							00:00
-						</p>
-					</header>
-					<div class="presenter-grid">
-						<section class="presenter-notes-block">
-							<h2 class="presenter-label">ノート</h2>
-							<div class="presenter-notes-scroll">
-								<p class="presenter-notes" data-presenter-notes></p>
-							</div>
-						</section>
-						<section class="presenter-next-block">
-							<h2 class="presenter-label">次</h2>
-							<p class="presenter-next-title" data-presenter-next-title></p>
-							<p class="presenter-next-hint" data-presenter-next-hint hidden></p>
-							<p class="presenter-next-empty" data-presenter-next-empty hidden>
-								最後のスライド
-							</p>
-						</section>
-					</div>
-				</aside>
-			)
-		}
-		{
-			!print && (
-				<dialog
-					class="player-help"
-					data-help
-					aria-labelledby="player-help-title"
-				>
-					<div class="player-help-head">
-						<h2 id="player-help-title">操作</h2>
-						<form method="dialog">
-							<button
-								type="submit"
-								class="player-help-close"
-								aria-label="操作一覧を閉じる"
+							Talk
+						</a>
+					) : null}
+					{linkedTalk ? (
+						<a
+							class="player-chrome-link"
+							href={talkYoutubeUrl(linkedTalk)}
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							Recording
+						</a>
+					) : null}
+				</nav>
+				{hasSeriesNav && (
+					<nav class="series-nav" aria-label="シリーズ内の前後のスライド">
+						{seriesNeighbors.prev && (
+							<a
+								class="series-nav-link series-nav-link--prev"
+								href={`/slides/${seriesNeighbors.prev.slug}/`}
 							>
-								×
-							</button>
-						</form>
-					</div>
-					<dl>
-						<dt>→ Space</dt>
-						<dd>次のクリック、なければ次の枚</dd>
-						<dt>←</dt>
-						<dd>前のクリック、なければ前の枚</dd>
-						<dt>Home / End</dt>
-						<dd>最初 / 最後</dd>
-						<dt>f</dt>
-						<dd>フルスクリーン</dd>
-						<dt>o</dt>
-						<dd>概要グリッド</dd>
-						<dt>p</dt>
-						<dd>発表者ノート</dd>
-						<dt>?</dt>
-						<dd>この一覧</dd>
-					</dl>
-				</dialog>
-			)
-		}
-		{
-			!print && (
-				<script>
-					import "../slides/player/player.js";
-				</script>
-			)
-		}
+								← {seriesNeighbors.prev.title}
+							</a>
+						)}
+						{seriesNeighbors.next && (
+							<a
+								class="series-nav-link series-nav-link--next"
+								href={`/slides/${seriesNeighbors.next.slug}/`}
+							>
+								{seriesNeighbors.next.title} →
+							</a>
+						)}
+					</nav>
+				)}
+			</div>
+		)}
+		{!print && (
+			<aside class="presenter" hidden data-presenter aria-label="発表者ビュー">
+				<header class="presenter-head">
+					<p class="presenter-head-label">発表者ビュー</p>
+					<p
+						class="presenter-clock"
+						data-presenter-timer
+						role="timer"
+						aria-label="経過時間"
+					>
+						00:00
+					</p>
+				</header>
+				<div class="presenter-grid">
+					<section class="presenter-notes-block">
+						<h2 class="presenter-label">ノート</h2>
+						<div class="presenter-notes-scroll">
+							<p class="presenter-notes" data-presenter-notes></p>
+						</div>
+					</section>
+					<section class="presenter-next-block">
+						<h2 class="presenter-label">次</h2>
+						<p class="presenter-next-title" data-presenter-next-title></p>
+						<p class="presenter-next-hint" data-presenter-next-hint hidden></p>
+						<p class="presenter-next-empty" data-presenter-next-empty hidden>
+							最後のスライド
+						</p>
+					</section>
+				</div>
+			</aside>
+		)}
+		{!print && (
+			<dialog class="player-help" data-help aria-labelledby="player-help-title">
+				<div class="player-help-head">
+					<h2 id="player-help-title">操作</h2>
+					<form method="dialog">
+						<button
+							type="submit"
+							class="player-help-close"
+							aria-label="操作一覧を閉じる"
+						>
+							×
+						</button>
+					</form>
+				</div>
+				<dl>
+					<dt>→ Space</dt>
+					<dd>次のクリック、なければ次の枚</dd>
+					<dt>←</dt>
+					<dd>前のクリック、なければ前の枚</dd>
+					<dt>Home / End</dt>
+					<dd>最初 / 最後</dd>
+					<dt>f</dt>
+					<dd>フルスクリーン</dd>
+					<dt>o</dt>
+					<dd>概要グリッド</dd>
+					<dt>p</dt>
+					<dd>発表者ノート</dd>
+					<dt>?</dt>
+					<dd>この一覧</dd>
+				</dl>
+			</dialog>
+		)}
+		{!print && (
+			<script>
+				import "../slides/player/player.js";
+			</script>
+		)}
 	</body>
 </html>
 

@@ -50,14 +50,12 @@ const {
 const classes = button({ variant, size, disabled, class: className });
 ---
 
-{
-	href && !disabled ? (
-		<a href={href} class={classes}>
-			<slot />
-		</a>
-	) : (
-		<button type={type} disabled={disabled} class={classes}>
-			<slot />
-		</button>
-	)
-}
+{href && !disabled ? (
+	<a href={href} class={classes}>
+		<slot />
+	</a>
+) : (
+	<button type={type} disabled={disabled} class={classes}>
+		<slot />
+	</button>
+)}
