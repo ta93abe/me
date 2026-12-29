@@ -41,7 +41,7 @@
 ├── vitest.config.ts
 ├── playwright.config.ts
 ├── cloudflare.config.ts      # cf / Astro の Worker 設定
-└── wrangler.jsonc            # 移行期間の Wrangler フォールバック
+└── wrangler.jsonc            # 旧 Wrangler ワークフロー用（cf の出力には使わない）
 ```
 
 ## ルーティング

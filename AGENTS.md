@@ -145,7 +145,7 @@ pnpm deploy
 
 `cloudflare.config.ts` は Worker `me` を定義する。Astro は `.cloudflare/output/v1/` に Build Output を生成する。Worker 型は `pnpm types:workers` で生成する。
 
-Cloudflare Workers Builds ではビルドコマンドを `pnpm build`、デプロイコマンドを `pnpm exec cf deploy --prebuilt` に設定する。既存の Wrangler 設定は、ホスト側の切り替えを確認するまでフォールバックとして残す。
+Cloudflare Workers Builds は `cloudflare.config.ts` があるブランチでは本番に `pnpm exec cf deploy --prebuilt`、非本番に `pnpm exec cf workers versions create --prebuilt` を使う。設定がない旧ブランチだけ Wrangler を使う。`wrangler.jsonc` はドキュメントにあるリモート描画などの旧ワークフロー用で、`cf` のビルド出力をデプロイするフォールバックではない。
 
 ### 環境変数
 
