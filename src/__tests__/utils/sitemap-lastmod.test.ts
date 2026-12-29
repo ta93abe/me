@@ -77,6 +77,35 @@ updated: 2026-04-08
 const CONTACT_COMMIT_DATE = "2026-09-08T14:08:00Z";
 const GADGETS_COMMIT_DATE = "2026-09-18T12:58:00Z";
 const SLIDES_COMMIT_DATE = "2026-10-03T06:21:53Z";
+const HOME_INDEX_COMMIT_DATE = "2026-12-07T07:11:22Z";
+
+const HOME_SOURCE_UPDATES = [
+	{
+		relativePath: "src/components/landing/HomeHero.astro",
+		contents: "<h1>hero</h1>\n",
+		date: "2026-12-10T12:00:00Z",
+	},
+	{
+		relativePath: "src/content/blog/hello.mdx",
+		contents: "---\ntitle: hello\n---\n",
+		date: "2026-12-11T12:00:00Z",
+	},
+	{
+		relativePath: "src/content/works/site.mdx",
+		contents: "---\ntitle: site\n---\n",
+		date: "2026-12-12T12:00:00Z",
+	},
+	{
+		relativePath: "src/content/talks/event.mdx",
+		contents: "---\ntitle: event\n---\n",
+		date: "2026-12-13T12:00:00Z",
+	},
+	{
+		relativePath: "src/content/links/x.mdx",
+		contents: "---\ntitle: x\n---\n",
+		date: "2026-12-14T12:00:00Z",
+	},
+] as const;
 
 function fixtureRoot(): string {
 	const rootDir = mkdtempSync(path.join(tmpdir(), "sitemap-lastmod-"));
@@ -126,13 +155,18 @@ function commitFile(
 	});
 }
 
-/** 複数コミットの履歴があるリポジトリ。最後はスライドだけを変える。 */
-function gitHistoryFixture(): string {
+function initGitRepo(): string {
 	const rootDir = mkdtempSync(path.join(tmpdir(), "sitemap-git-"));
 	git(rootDir, ["init", "-b", "main"]);
 	git(rootDir, ["config", "user.email", "test@example.com"]);
 	git(rootDir, ["config", "user.name", "Test"]);
 	git(rootDir, ["config", "commit.gpgsign", "false"]);
+	return rootDir;
+}
+
+/** 複数コミットの履歴があるリポジトリ。最後はスライドだけを変える。 */
+function gitHistoryFixture(): string {
+	const rootDir = initGitRepo();
 	commitFile(
 		rootDir,
 		"src/pages/contact.astro",
@@ -491,6 +525,37 @@ unlisted: true
 			}).lastmod,
 		).toBeUndefined();
 	});
+
+	it.each(HOME_SOURCE_UPDATES)(
+		"updates / lastmod when $relativePath changes after index.astro",
+		({ relativePath, contents, date }) => {
+			const rootDir = initGitRepo();
+			commitFile(
+				rootDir,
+				"src/pages/index.astro",
+				"<h1>home</h1>\n",
+				HOME_INDEX_COMMIT_DATE,
+			);
+
+			const serializeBefore = createStaticSitemapSerializer({ rootDir });
+			expect(
+				serializeBefore({
+					url: "https://ta93abe.com/",
+					lastmod: BUILD_TIME,
+				}).lastmod,
+			).toBe(toW3cLastmod(HOME_INDEX_COMMIT_DATE));
+
+			commitFile(rootDir, relativePath, contents, date);
+
+			const serializeAfter = createStaticSitemapSerializer({ rootDir });
+			expect(
+				serializeAfter({
+					url: "https://ta93abe.com/",
+					lastmod: BUILD_TIME,
+				}).lastmod,
+			).toBe(toW3cLastmod(date));
+		},
+	);
 
 	it("uses per-file git dates when the clone has full history", () => {
 		const serialize = createStaticSitemapSerializer({
