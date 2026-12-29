@@ -1,0 +1,54 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MB109YW9AMA49BNHQ1SCN2FK",
+  "strategy": "manual-commit",
+  "checkpoints_count": 5,
+  "files_touched": [
+    "astro.config.mjs",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "src/__tests__/config/x-handle.test.ts",
+    "src/__tests__/lib/content/rehype-mark-math.test.ts",
+    "src/__tests__/lib/content/site-data.test.ts",
+    "src/__tests__/lib/content/youtube-url.test.ts",
+    "src/__tests__/slides/mdx-contract.test.ts",
+    "src/__tests__/slides/showcase.test.ts",
+    "src/__tests__/utils/collection-description.test.ts",
+    "src/__tests__/utils/schema.test.ts",
+    "src/config/site.ts",
+    "src/lib/content/rehype-mark-math.ts",
+    "src/pages/blog/[id].astro",
+    "src/pages/links.astro",
+    "src/slides/decks/showcase.mdx",
+    "src/slides/decks/snowflake-clickops-limits.mdx",
+    "src/slides/decks/snowflake-dbt.mdx",
+    "src/slides/decks/snowflake-observability.mdx",
+    "src/slides/mdx/remark-slides.ts",
+    "tests/seo.spec.ts",
+    "worker/__tests__/html-to-markdown.test.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "redaction": {
+    "replacements": 11,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 1,
+      "credentialed_uri": 0,
+      "entropy": 10,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
