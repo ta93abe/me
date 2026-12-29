@@ -1,49 +1,10 @@
 import rehypeShikiFromHighlighter from "@shikijs/rehype/core";
 import type { Root } from "hast";
-import { createHighlighter, createJavaScriptRegexEngine } from "shiki";
 import type { VFile } from "vfile";
 
+import { sharedShikiHighlighter } from "../../utils/shiki-highlighter.ts";
 import { transformerSlideHighlight } from "../parser/highlight.ts";
 import { rehypeShikiToClasses } from "../parser/shiki-classes.ts";
-
-/**
- * 全 bundledLanguages を読むと CI の 5s timeout を超える。
- * デッキで使う言語だけ渡し、未知は javascript に落とす。
- */
-const SLIDE_SHIKI_LANGS = [
-	"typescript",
-	"javascript",
-	"tsx",
-	"jsx",
-	"json",
-	"bash",
-	"shellscript",
-	"html",
-	"css",
-	"markdown",
-	"python",
-	"go",
-	"rust",
-	"yaml",
-	"toml",
-] as const;
-
-let highlighterPromise: ReturnType<typeof createHighlighter> | undefined;
-
-function highlighter() {
-	if (!highlighterPromise) {
-		highlighterPromise = createHighlighter({
-			themes: ["min-dark", "min-light"],
-			langs: [...SLIDE_SHIKI_LANGS],
-			// Cloudflare / workerd は Oniguruma の WASM を instantiate できない
-			engine: createJavaScriptRegexEngine(),
-		}).catch((error) => {
-			highlighterPromise = undefined;
-			throw error;
-		});
-	}
-	return highlighterPromise;
-}
 
 type AstroData = { astro?: { frontmatter?: Record<string, unknown> } };
 
@@ -59,7 +20,7 @@ export async function highlightSlideCode(
 		(file.data as AstroData).astro?.frontmatter?.theme === "light"
 			? "min-light"
 			: "min-dark";
-	const shiki = rehypeShikiFromHighlighter(await highlighter(), {
+	const shiki = rehypeShikiFromHighlighter(await sharedShikiHighlighter(), {
 		theme,
 		fallbackLanguage: "javascript",
 		transformers: [transformerSlideHighlight()],
