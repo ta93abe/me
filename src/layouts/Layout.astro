@@ -1,6 +1,6 @@
 ---
 import deferredFontsHref from "../styles/fonts-defer.css?url";
-import "../styles/fonts.css";
+import fontsHref from "../styles/fonts.css?url";
 import "../styles/global.css";
 import Footer from "@/components/Footer.astro";
 import Header from "@/components/Header.astro";
@@ -94,6 +94,9 @@ const discoveryLinks = htmlDiscoveryLinks(Astro.site?.href || SITE.url);
 		<meta name="generator" content={Astro.generator} />
 		<meta name="color-scheme" content="light" />
 		<meta name="theme-color" content="#ffffff" />
+		<!-- @font-face は外部 CSS のままにする。インラインだとサブセット後に
+		     style-src ハッシュが壊れ、日本語 woff2 URL も HTML に出る（TA-2173 / TA-2674）。 -->
+		<link rel="stylesheet" href={fontsHref} />
 
 		<!-- Primary Meta Tags -->
 		<title>{title}</title>

@@ -11,6 +11,7 @@ function readSrc(relativePath: string): string {
 }
 
 const css = readSrc("styles/global.css");
+const proseCss = readSrc("styles/prose.css");
 const slideTypography = readSrc("slides/design-system/typography.css");
 
 function declarations(selector: string): string {
@@ -23,9 +24,12 @@ function declarations(selector: string): string {
 describe("text-wrap (TA-2532)", () => {
 	it("balances site headings, card titles, and lead copy", () => {
 		expect(
-			declarations(
-				"h1,\nh2,\nh3,\n.featured-works-title,\n.talks-list-title,\n.prose .embed-card-title,\n.prose .youtube-embed-title",
-			),
+			declarations("h1,\nh2,\nh3,\n.featured-works-title,\n.talks-list-title"),
+		).toContain("text-wrap: balance");
+		expect(
+			proseCss.match(
+				/(?:^|\n)\.prose \.embed-card-title,\n\.prose \.youtube-embed-title\s*\{([^}]*)\}/,
+			)?.[1] ?? "",
 		).toContain("text-wrap: balance");
 		expect(
 			declarations(
@@ -33,12 +37,16 @@ describe("text-wrap (TA-2532)", () => {
 			),
 		).toContain("text-wrap: balance");
 		expect(
-			declarations(".prose h1,\n.prose h2,\n.prose h3,\n.prose h4"),
+			proseCss.match(
+				/(?:^|\n)\.prose h1,\n\.prose h2,\n\.prose h3,\n\.prose h4\s*\{([^}]*)\}/,
+			)?.[1] ?? "",
 		).toContain("text-wrap: balance");
 	});
 
 	it("uses pretty wrapping on prose paragraphs", () => {
-		expect(declarations(".prose p")).toContain("text-wrap: pretty");
+		expect(
+			proseCss.match(/(?:^|\n)\.prose p\s*\{([^}]*)\}/)?.[1] ?? "",
+		).toContain("text-wrap: pretty");
 	});
 
 	it("keeps slide headings balanced", () => {
@@ -48,6 +56,7 @@ describe("text-wrap (TA-2532)", () => {
 	it("does not apply word-break: auto-phrase (Limited availability)", () => {
 		const property = /^\s*word-break:\s*auto-phrase\b/m;
 		expect(css).not.toMatch(property);
+		expect(proseCss).not.toMatch(property);
 		expect(slideTypography).not.toMatch(property);
 		expect(readSrc("pages/gadgets/[slug].astro")).not.toMatch(property);
 	});
