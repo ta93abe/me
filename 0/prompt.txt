@@ -1,0 +1,26 @@
+.agent/
+        .agents/skills/.gitignore
+        .claude/skills/.gitignore
+        .cursor/skills/
+        .gemini/
+        .github/skills/
+
+---
+
+問題なければマージして
+
+---
+
+切り替えられる？
+
+---
+
+やって
+
+---
+
+サインインしたよ
+
+---
+
+iiyo
