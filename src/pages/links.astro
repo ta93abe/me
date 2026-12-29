@@ -49,10 +49,10 @@ const breadcrumbSchema = generateBreadcrumbSchema(site, [
 
 		<section class="mt-16 pt-6 text-center">
 			<p class="mb-4 text-sm text-(--text-secondary)">
-				いちばん更新しているのは X（@ta93abe_）です。
+				いちばん更新しているのは X（{SITE.twitter}）です。
 			</p>
 			<a
-				href="https://x.com/ta93abe_"
+				href={`https://x.com/${SITE.handle}`}
 				target="_blank"
 				rel="noopener noreferrer"
 				class="inline-flex items-center gap-2 bg-(--bg-secondary) px-5 py-2.5 text-sm text-(--text-primary) transition-colors hover:bg-(--bg-tertiary)"

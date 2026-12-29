@@ -31,8 +31,15 @@ export {
 	worksCollectionDescription,
 } from "@/utils/collection-description";
 
+/** JSON-LD ノード参照。同一 Person は `@id` で一度だけ定義する。 */
+interface IdRef {
+	"@id": string;
+}
+
 interface PersonFields {
 	"@type": "Person";
+	/** サイト横断の Person ノード。フラグメントは About の URL 上。 */
+	"@id": string;
 	name: string;
 	url: string;
 	jobTitle: string;
@@ -47,7 +54,7 @@ interface WebSiteSchema {
 	name: string;
 	url: string;
 	description: string;
-	author: PersonFields;
+	author: IdRef;
 	inLanguage: string;
 	potentialAction?: {
 		"@type": "SearchAction";
@@ -76,7 +83,6 @@ interface WebSiteSchemaOptions {
  */
 export const generateWebSiteSchema = (
 	siteUrl: string,
-	sameAs: readonly string[],
 	options: WebSiteSchemaOptions = {},
 ): WebSiteSchema => {
 	const origin = originBase(siteUrl);
@@ -91,7 +97,7 @@ export const generateWebSiteSchema = (
 		name: SITE.name,
 		url: `${origin}/`,
 		description: SITE.description,
-		author: personFields(siteUrl, sameAs),
+		author: personRef(siteUrl),
 		inLanguage: SITE.lang,
 	};
 
@@ -117,6 +123,15 @@ function originBase(siteUrl: string): string {
 	return siteUrl.replace(/\/+$/, "");
 }
 
+/** Person の正規 `@id`。`https://ta93abe.com/about/#person`。 */
+function personId(siteUrl: string): string {
+	return `${originBase(siteUrl)}${SITE.authorPath}#person`;
+}
+
+function personRef(siteUrl: string): IdRef {
+	return { "@id": personId(siteUrl) };
+}
+
 /** `sameAs` は Links の URL（`profileUrls(await getLinks())`）。 */
 function personFields(
 	siteUrl: string,
@@ -125,6 +140,7 @@ function personFields(
 	const origin = originBase(siteUrl);
 	return {
 		"@type": "Person",
+		"@id": personId(siteUrl),
 		name: SITE.author,
 		url: `${origin}${SITE.authorPath}`,
 		jobTitle: "Software Engineer",
@@ -381,8 +397,7 @@ interface BlogCollectionSchema {
 	}>;
 }
 
-interface BlogPostingSchema {
-	"@context": "https://schema.org";
+interface BlogPostingNode {
 	"@type": "BlogPosting";
 	headline: string;
 	description: string;
@@ -390,8 +405,8 @@ interface BlogPostingSchema {
 	inLanguage: string;
 	datePublished: string;
 	dateModified: string;
-	author: PersonFields;
-	publisher: PersonFields;
+	author: IdRef;
+	publisher: IdRef;
 	image: string;
 	mainEntityOfPage: {
 		"@type": "WebPage";
@@ -405,6 +420,11 @@ interface BlogPostingSchema {
 	keywords?: string;
 	wordCount?: number;
 	articleBody?: string;
+}
+
+interface BlogPostingGraphSchema {
+	"@context": "https://schema.org";
+	"@graph": [PersonFields, BlogPostingNode];
 }
 
 interface ArticleItemListSchema {
@@ -519,13 +539,16 @@ export const generateWorksCollectionSchema = (
 		url: `${origin}/works/`,
 		inLanguage: SITE.lang,
 		isPartOf: websitePart(origin),
-		hasPart: works.map((work) => ({
-			"@type": "SoftwareSourceCode",
-			name: work.title,
-			description: work.excerpt,
-			url: work.href,
-			codeRepository: work.href,
-		})),
+		hasPart: works.map((work) => {
+			const url = new URL(work.href, `${origin}/`).href;
+			return {
+				"@type": "SoftwareSourceCode",
+				name: work.title,
+				description: work.excerpt,
+				url,
+				codeRepository: url,
+			};
+		}),
 	};
 };
 
@@ -912,12 +935,11 @@ export const generateBlogPostingSchema = (
 		body?: string;
 	},
 	sameAs: readonly string[],
-): BlogPostingSchema => {
+): BlogPostingGraphSchema => {
 	const origin = originBase(siteUrl);
 	const url = `${origin}/blog/${post.slug}/`;
 	const datePublished = toIsoDate(post.date);
-	const schema: BlogPostingSchema = {
-		"@context": "https://schema.org",
+	const posting: BlogPostingNode = {
 		"@type": "BlogPosting",
 		headline: post.title,
 		description: post.excerpt,
@@ -927,8 +949,8 @@ export const generateBlogPostingSchema = (
 		dateModified: post.updatedDate
 			? toIsoDate(post.updatedDate)
 			: datePublished,
-		author: personFields(siteUrl, sameAs),
-		publisher: personFields(siteUrl, sameAs),
+		author: personRef(siteUrl),
+		publisher: personRef(siteUrl),
 		image: post.image,
 		mainEntityOfPage: {
 			"@type": "WebPage",
@@ -941,19 +963,22 @@ export const generateBlogPostingSchema = (
 		},
 	};
 	if (post.tags && post.tags.length > 0) {
-		schema.keywords = post.tags.join(", ");
+		posting.keywords = post.tags.join(", ");
 	}
 	if (post.body) {
 		const plain = markdownToPlainText(post.body);
 		const wordCount = countWords(plain);
 		if (wordCount > 0) {
-			schema.wordCount = wordCount;
+			posting.wordCount = wordCount;
 		}
 		if (plain) {
-			schema.articleBody = articleBodyText(plain, url);
+			posting.articleBody = articleBodyText(plain, url);
 		}
 	}
-	return schema;
+	return {
+		"@context": "https://schema.org",
+		"@graph": [personFields(siteUrl, sameAs), posting],
+	};
 };
 
 export const generateArticleItemListSchema = (

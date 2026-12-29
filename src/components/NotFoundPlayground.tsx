@@ -44,6 +44,7 @@ const handleBack = (event: React.MouseEvent<HTMLButtonElement>) => {
 
 	try {
 		if (
+			window.history.length > 1 &&
 			document.referrer &&
 			new URL(document.referrer).origin === window.location.origin
 		) {

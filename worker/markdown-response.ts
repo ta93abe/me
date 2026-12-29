@@ -1,5 +1,14 @@
 import { htmlHasNoindex } from "./html-robots.ts";
 import { htmlToAgentMarkdown } from "./html-to-markdown.ts";
+import {
+	acceptsMediaType,
+	appendHeaderToken,
+	cancelBody,
+	isHtmlContentType,
+	readTextUpToBytes,
+} from "./http-utils.ts";
+
+export { appendHeaderToken, isHtmlContentType };
 
 export const MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8";
 export const MAX_HTML_BYTES_FOR_MARKDOWN = 2_097_152;
@@ -10,30 +19,11 @@ const BODY_HEADERS_TO_DROP = [
 	"Transfer-Encoding",
 	"ETag",
 	"Last-Modified",
+	"Content-Security-Policy",
 ] as const;
 
 export function acceptsMarkdown(request: Request): boolean {
-	return (
-		request.headers.get("Accept")?.toLowerCase().includes("text/markdown") ??
-		false
-	);
-}
-
-export function appendHeaderToken(value: string | null, token: string): string {
-	if (!value) {
-		return token;
-	}
-
-	const tokens = value
-		.split(",")
-		.map((part) => part.trim().toLowerCase())
-		.filter(Boolean);
-
-	return tokens.includes(token.toLowerCase()) ? value : `${value}, ${token}`;
-}
-
-export function isHtmlContentType(value: string | null): boolean {
-	return (value ?? "").toLowerCase().includes("text/html");
+	return acceptsMediaType(request.headers.get("Accept"), "text/markdown");
 }
 
 export function htmlOriginRequest(request: Request): Request {
@@ -44,7 +34,7 @@ export function htmlOriginRequest(request: Request): Request {
 	headers.set("Accept", "text/html");
 	headers.delete("If-None-Match");
 	headers.delete("If-Modified-Since");
-	return new Request(request, {
+	return new Request(request.url, {
 		method: "GET",
 		headers,
 	});
@@ -79,10 +69,38 @@ export async function markdownResponseFromHtml(
 		return null;
 	}
 
-	const html = await htmlResponse.clone().text();
-	if (new TextEncoder().encode(html).byteLength > MAX_HTML_BYTES_FOR_MARKDOWN) {
-		return null;
+	const contentLengthHeader = htmlResponse.headers.get("Content-Length");
+	if (contentLengthHeader !== null) {
+		const contentLength = Number(contentLengthHeader);
+		if (
+			Number.isFinite(contentLength) &&
+			contentLength > MAX_HTML_BYTES_FOR_MARKDOWN
+		) {
+			return null;
+		}
 	}
+
+	const cloned = htmlResponse.clone();
+	let html: string;
+	if (cloned.body) {
+		const read = await readTextUpToBytes(
+			cloned.body,
+			MAX_HTML_BYTES_FOR_MARKDOWN,
+		);
+		if (!read.ok) {
+			return null;
+		}
+		html = read.text;
+	} else {
+		html = await cloned.text();
+		if (
+			new TextEncoder().encode(html).byteLength > MAX_HTML_BYTES_FOR_MARKDOWN
+		) {
+			return null;
+		}
+	}
+
+	await cancelBody(htmlResponse);
 
 	const converted = htmlToAgentMarkdown(html);
 	const headers = new Headers(htmlResponse.headers);

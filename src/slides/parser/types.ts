@@ -45,15 +45,3 @@ export class DeckError extends Error {
 		this.name = "DeckError";
 	}
 }
-
-export function isSlideType(value: string): value is SlideType {
-	return (SLIDE_TYPES as readonly string[]).includes(value);
-}
-
-export function isColorTheme(value: string): value is ColorTheme {
-	return (COLOR_THEMES as readonly string[]).includes(value);
-}
-
-export function isDeckEffect(value: string): value is DeckEffect {
-	return (DECK_EFFECTS as readonly string[]).includes(value);
-}

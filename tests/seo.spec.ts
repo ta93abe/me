@@ -18,7 +18,6 @@ const AGENT_DISCOVERY_SNIPPETS = [
 	'rel="service-desc" href="https://ta93abe.com/.well-known/mcp/server-card.json" type="application/json"',
 	'rel="describedby" href="https://ta93abe.com/.well-known/agent-skills/index.json" type="application/json"',
 	'rel="describedby" href="https://ta93abe.com/.well-known/agent-card.json" type="application/json"',
-	'rel="describedby" href="https://ta93abe.com/auth.md" type="text/markdown"',
 	'rel="alternate" href="https://ta93abe.com/rss.xml" type="application/rss+xml"',
 ] as const;
 
@@ -31,6 +30,10 @@ test.describe("Sitewide SEO", () => {
 			for (const snippet of AGENT_DISCOVERY_SNIPPETS) {
 				expect(html, `${path} missing ${snippet}`).toContain(snippet);
 			}
+			expect(
+				html,
+				`${path} still advertises auth.md as describedby`,
+			).not.toContain('rel="describedby" href="https://ta93abe.com/auth.md"');
 		}
 	});
 
@@ -162,7 +165,7 @@ test.describe("Sitewide SEO", () => {
 			},
 			{
 				path: "/contact/",
-				needles: ["@ta93abe_", "GitHub"],
+				needles: ["@ta93abe", "GitHub"],
 			},
 			{
 				path: "/slides/",
@@ -194,6 +197,7 @@ test.describe("Sitewide SEO", () => {
 			for (const needle of item.needles) {
 				expect(meta, item.path).toContain(needle);
 			}
+			expect(meta, item.path).not.toContain("@ta93abe_");
 		}
 	});
 
@@ -206,34 +210,40 @@ test.describe("Sitewide SEO", () => {
 		expect(html).toContain("https://ta93abe.com/gadgets/");
 	});
 
-	test("404 responses are noindex without rel=canonical", async ({
-		request,
-	}) => {
-		const paths = [
-			"/pricing/",
-			"/this-page-should-not-exist-xyz/",
-			"/blog/does-not-exist",
-		];
+	test(
+		"404 responses are noindex without rel=canonical",
+		{ tag: "@smoke" },
+		async ({ request }) => {
+			const paths = [
+				"/pricing/",
+				"/this-page-should-not-exist-xyz/",
+				"/blog/does-not-exist",
+			];
 
-		for (const path of paths) {
-			const response = await request.get(path);
-			expect(response.status(), path).toBe(404);
+			for (const path of paths) {
+				const response = await request.get(path);
+				expect(response.status(), path).toBe(404);
+				const html = await response.text();
+				expect(html, path).toContain(
+					'name="robots" content="noindex, nofollow"',
+				);
+				expect(html, path).not.toContain("application/ld+json");
+				expect(html, path).not.toMatch(/rel=["']canonical["']/);
+			}
+		},
+	);
+
+	test(
+		"static /404/ stays noindex without a self-referential canonical",
+		{ tag: "@smoke" },
+		async ({ request }) => {
+			const response = await request.get("/404/");
+			expect(response.status()).toBe(200);
 			const html = await response.text();
-			expect(html, path).toContain('name="robots" content="noindex, nofollow"');
-			expect(html, path).not.toContain("application/ld+json");
-			expect(html, path).not.toMatch(/rel=["']canonical["']/);
-		}
-	});
-
-	test("static /404/ stays noindex without a self-referential canonical", async ({
-		request,
-	}) => {
-		const response = await request.get("/404/");
-		expect(response.status()).toBe(200);
-		const html = await response.text();
-		expect(html).toContain('name="robots" content="noindex, nofollow"');
-		expect(html).not.toMatch(/rel=["']canonical["']/);
-	});
+			expect(html).toContain('name="robots" content="noindex, nofollow"');
+			expect(html).not.toMatch(/rel=["']canonical["']/);
+		},
+	);
 
 	test("SNS profile links advertise rel=me", async ({ page }) => {
 		await page.goto("/links");

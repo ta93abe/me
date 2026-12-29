@@ -253,8 +253,7 @@ test.describe("Slides", () => {
 		await expect(chrome).toBeVisible();
 		await expect(chrome).not.toHaveClass(/is-chrome-idle/);
 
-		await page.waitForTimeout(3_200);
-		await expect(chrome).toHaveClass(/is-chrome-idle/);
+		await expect(chrome).toHaveClass(/is-chrome-idle/, { timeout: 6_000 });
 
 		await page.keyboard.press("ArrowRight");
 		await expect(chrome).not.toHaveClass(/is-chrome-idle/);
@@ -371,44 +370,46 @@ test.describe("Slides", () => {
 			viewport: { width: 390, height: 844 },
 			hasTouch: true,
 		});
-		const page = await context.newPage();
-		await page.goto("/slides/showcase/#4");
+		try {
+			const page = await context.newPage();
+			await page.goto("/slides/showcase/#4");
 
-		const deck = page.locator(".deck");
-		const box = await deck.boundingBox();
-		expect(box).not.toBeNull();
-		if (!box) {
+			const deck = page.locator(".deck");
+			const box = await deck.boundingBox();
+			expect(box).not.toBeNull();
+			if (!box) {
+				return;
+			}
+
+			const startX = box.x + box.width * 0.5;
+			const startY = box.y + box.height * 0.55;
+
+			// Playwright synthesizes Touch/TouchList for dispatchEvent (WebKit uses
+			// document.createTouch). `new Touch()` is an Illegal constructor there.
+			const swipeDeck = async (endX: number) => {
+				const startTouches = [
+					{ identifier: 0, clientX: startX, clientY: startY },
+				];
+				const endTouches = [{ identifier: 0, clientX: endX, clientY: startY }];
+				await deck.dispatchEvent("touchstart", {
+					touches: startTouches,
+					changedTouches: startTouches,
+					targetTouches: startTouches,
+				});
+				await deck.dispatchEvent("touchend", {
+					touches: [],
+					changedTouches: endTouches,
+					targetTouches: [],
+				});
+			};
+
+			await swipeDeck(startX + 4);
+			await expect(page).toHaveURL(/#4$/);
+
+			await swipeDeck(startX - 120);
+			await expect(page).toHaveURL(/#5$/);
+		} finally {
 			await context.close();
-			return;
 		}
-
-		const startX = box.x + box.width * 0.5;
-		const startY = box.y + box.height * 0.55;
-
-		// Playwright synthesizes Touch/TouchList for dispatchEvent (WebKit uses
-		// document.createTouch). `new Touch()` is an Illegal constructor there.
-		const swipeDeck = async (endX: number) => {
-			const startTouches = [
-				{ identifier: 0, clientX: startX, clientY: startY },
-			];
-			const endTouches = [{ identifier: 0, clientX: endX, clientY: startY }];
-			await deck.dispatchEvent("touchstart", {
-				touches: startTouches,
-				changedTouches: startTouches,
-				targetTouches: startTouches,
-			});
-			await deck.dispatchEvent("touchend", {
-				touches: [],
-				changedTouches: endTouches,
-				targetTouches: [],
-			});
-		};
-
-		await swipeDeck(startX + 4);
-		await expect(page).toHaveURL(/#4$/);
-
-		await swipeDeck(startX - 120);
-		await expect(page).toHaveURL(/#5$/);
-		await context.close();
 	});
 });

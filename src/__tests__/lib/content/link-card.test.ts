@@ -356,4 +356,57 @@ describe("fetchLinkCard", () => {
 		expect(linkCardHtml(failed)).toContain("embed-card-no-image");
 		expectFirstPartyAssets(linkCardHtml(failed));
 	});
+
+	it("refuses private redirect hops and unsafe href schemes", async () => {
+		const privateRedirect = vi.fn(
+			async () =>
+				new Response(null, {
+					status: 302,
+					headers: { location: "http://127.0.0.1/secret" },
+				}),
+		);
+		const redirected = await fetchLinkCard("https://example.com/redirect", {
+			fetch: privateRedirect,
+		});
+		expect(redirected.title).toBe("example.com");
+		expect(privateRedirect).toHaveBeenCalledOnce();
+
+		const unsafeHtml = linkCardHtml(fallbackLinkCard("javascript:alert(1)"));
+		expect(unsafeHtml).not.toContain('href="javascript:');
+		expect(unsafeHtml).toContain('<span class="embed-card');
+	});
+
+	it("stops reading oversized HTML after the head prefix", async () => {
+		let cancelled = false;
+		const head = new TextEncoder().encode(
+			'<html><head><meta property="og:title" content="Large Page"></head><body>',
+		);
+		const filler = new Uint8Array(64_000).fill(0x61);
+		const stream = new ReadableStream<Uint8Array>({
+			start(controller) {
+				controller.enqueue(head);
+			},
+			pull(controller) {
+				controller.enqueue(filler);
+			},
+			cancel() {
+				cancelled = true;
+			},
+		});
+		const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+			const url = String(input);
+			if (url.includes("favicon") || url.includes("google.com")) {
+				return new Response("no", { status: 404 });
+			}
+			return new Response(stream, {
+				headers: { "content-type": "text/html; charset=utf-8" },
+			});
+		});
+
+		const card = await fetchLinkCard("https://example.com/large", {
+			fetch: fetchImpl,
+		});
+		expect(card.title).toBe("Large Page");
+		expect(cancelled).toBe(true);
+	});
 });

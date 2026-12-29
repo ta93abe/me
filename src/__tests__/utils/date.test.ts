@@ -68,6 +68,14 @@ describe("formatBlogSurfaceDate", () => {
 			"2026年9月1日（2026年9月16日更新）",
 		);
 	});
+
+	it("formats UTC timestamps consistently in JST across midnight boundaries", () => {
+		const publish = new Date("2026-09-06T00:00:00.000Z");
+		const reviseNextJstDay = new Date("2026-09-06T16:00:00.000Z");
+		expect(formatBlogSurfaceDate(publish, reviseNextJstDay)).toBe(
+			"2026年9月6日（2026年9月7日更新）",
+		);
+	});
 });
 
 describe("toDatetimeAttr", () => {

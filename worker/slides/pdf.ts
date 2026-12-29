@@ -1,3 +1,6 @@
+import { isPlainObject } from "../http-utils.ts";
+import { SITE_URL } from "../site-constants.ts";
+
 export { htmlHasNoindex as playerHtmlIsNoindex } from "../html-robots.ts";
 
 export type PdfJob = {
@@ -6,7 +9,7 @@ export type PdfJob = {
 	version: string;
 };
 
-export const PDF_ORIGIN = "https://ta93abe.com";
+export const PDF_ORIGIN = SITE_URL;
 export const PDF_QUEUE_NAME = "me-slides-pdf";
 
 export const PDF_PAGE = {
@@ -44,8 +47,31 @@ export const PDF_QUICK_ACTION = {
 };
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const VERSION_PATTERN = /^[a-z0-9_-]{1,64}$/i;
 const PDF_PATH = /^\/slides\/([^/]+)\.pdf$/;
 const DECK_PATH = /^\/slides\/([^/]+)$/;
+const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d] as const; // "%PDF-"
+
+export function isValidPdfJob(value: unknown): value is PdfJob {
+	if (!isPlainObject(value)) {
+		return false;
+	}
+	return (
+		typeof value.slug === "string" &&
+		SLUG_PATTERN.test(value.slug) &&
+		value.origin === PDF_ORIGIN &&
+		typeof value.version === "string" &&
+		VERSION_PATTERN.test(value.version)
+	);
+}
+
+export function isPdfBytes(bytes: ArrayBuffer | Uint8Array): boolean {
+	const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+	if (view.byteLength < PDF_MAGIC.length) {
+		return false;
+	}
+	return PDF_MAGIC.every((byte, index) => view[index] === byte);
+}
 
 export function pdfObjectKey(slug: string): string {
 	return `derived/slides/pdf/${slug}.pdf`;

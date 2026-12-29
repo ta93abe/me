@@ -287,6 +287,101 @@ describe("GET /slides/<slug>.pdf", () => {
 		expect(response.status).toBe(404);
 		expect(await response.text()).toContain("missing");
 	});
+
+	it("returns 304 on matching If-None-Match and includes Content-Length on 200", async () => {
+		const version = await deckVersion(deckHtml);
+		const content = createMemoryR2();
+		await content.put(pdfObjectKey("showcase"), pdfBytes, {
+			httpMetadata: { contentType: "application/pdf" },
+			customMetadata: { version },
+		});
+		const env = {
+			ASSETS: assets,
+			CONTENT: content,
+			PDF_QUEUE: { send: async () => undefined },
+		} as unknown as Env;
+
+		const ok = await servePdf(
+			new Request("https://ta93abe.com/slides/showcase.pdf"),
+			env,
+			"showcase",
+		);
+		expect(ok.headers.get("content-length")).toBe(String(pdfBytes.byteLength));
+
+		const notModified = await servePdf(
+			new Request("https://ta93abe.com/slides/showcase.pdf", {
+				headers: { "If-None-Match": `"${version}"` },
+			}),
+			env,
+			"showcase",
+		);
+		expect(notModified.status).toBe(304);
+		expect(notModified.headers.get("etag")).toBe(`"${version}"`);
+		expect(await notModified.text()).toBe("");
+	});
+
+	it("serves HEAD without a body and does not enqueue generation on HEAD miss", async () => {
+		const sent: unknown[] = [];
+		const content = createMemoryR2();
+		const env = {
+			ASSETS: assets,
+			CONTENT: content,
+			PDF_QUEUE: {
+				send: async (job: unknown) => {
+					sent.push(job);
+				},
+			},
+		} as unknown as Env;
+
+		const miss = await servePdf(
+			new Request("https://ta93abe.com/slides/showcase.pdf", {
+				method: "HEAD",
+			}),
+			env,
+			"showcase",
+		);
+		expect(miss.status).toBe(202);
+		expect(miss.headers.get("cache-control")).toBe("no-store");
+		expect(await miss.text()).toBe("");
+		expect(sent).toEqual([]);
+
+		const version = await deckVersion(deckHtml);
+		await content.put(pdfObjectKey("showcase"), pdfBytes, {
+			httpMetadata: { contentType: "application/pdf" },
+			customMetadata: { version },
+		});
+		const hit = await servePdf(
+			new Request("https://ta93abe.com/slides/showcase.pdf", {
+				method: "HEAD",
+			}),
+			env,
+			"showcase",
+		);
+		expect(hit.status).toBe(200);
+		expect(hit.headers.get("content-length")).toBe(String(pdfBytes.byteLength));
+		expect(await hit.text()).toBe("");
+	});
+
+	it("does not enqueue generation when ASSETS returns a non-404 error", async () => {
+		const sent: unknown[] = [];
+		const response = await servePdf(
+			new Request("https://ta93abe.com/slides/showcase.pdf"),
+			{
+				ASSETS: {
+					fetch: async () => new Response("upstream error", { status: 500 }),
+				} as unknown as Fetcher,
+				CONTENT: createMemoryR2(),
+				PDF_QUEUE: {
+					send: async (job: unknown) => {
+						sent.push(job);
+					},
+				},
+			} as unknown as Env,
+			"showcase",
+		);
+		expect(response.status).toBe(500);
+		expect(sent).toEqual([]);
+	});
 });
 
 describe("PdfWorkflow", () => {
@@ -358,6 +453,63 @@ describe("PdfWorkflow", () => {
 		});
 		expect(new Uint8Array(await stored!.arrayBuffer())).toEqual(pdfBytes);
 	});
+
+	it("rejects invalid workflow payloads and non-PDF browser responses", async () => {
+		const content = createMemoryR2();
+		const step = {
+			do: async <T>(
+				_name: string,
+				configOrCallback: unknown,
+				maybeCallback?: () => Promise<T>,
+			) => {
+				const callback =
+					typeof configOrCallback === "function"
+						? (configOrCallback as () => Promise<T>)
+						: maybeCallback;
+				return callback!();
+			},
+		};
+		const workflow = new PdfWorkflow(
+			{} as ExecutionContext,
+			{
+				BROWSER: {
+					quickAction: async () =>
+						new Response("<html>not a pdf</html>", { status: 200 }),
+				},
+				CONTENT: content,
+			} as unknown as Env,
+		);
+
+		await expect(
+			workflow.run(
+				{
+					payload: {
+						slug: "showcase",
+						origin: "https://evil.example",
+						version: "abc123",
+					},
+					timestamp: new Date(),
+					instanceId: "bad-origin",
+				} as never,
+				step as never,
+			),
+		).rejects.toThrow("Invalid PDF workflow payload");
+
+		await expect(
+			workflow.run(
+				{
+					payload: {
+						slug: "showcase",
+						origin: PDF_ORIGIN,
+						version: "abc123",
+					},
+					timestamp: new Date(),
+					instanceId: "bad-pdf",
+				} as never,
+				step as never,
+			),
+		).rejects.toThrow("non-PDF payload");
+	});
 });
 
 describe("PDF queue", () => {
@@ -405,6 +557,56 @@ describe("PDF queue", () => {
 			},
 		]);
 		expect(acks).toEqual(["m1", "m2"]);
+	});
+
+	it("acks invalid jobs without creating a workflow and retries transient errors", async () => {
+		const acks: string[] = [];
+		const retries: string[] = [];
+		const created: unknown[] = [];
+		const env = {
+			PDF_WORKFLOW: {
+				create: async (options: unknown) => {
+					created.push(options);
+					throw new Error("transient outage");
+				},
+			},
+		};
+
+		await handlePdfQueue(
+			{
+				messages: [
+					{
+						id: "bad",
+						timestamp: new Date(),
+						attempts: 1,
+						body: {
+							slug: "../evil",
+							origin: "https://evil.example",
+							version: "abc123",
+						},
+						ack: () => acks.push("bad"),
+						retry: () => retries.push("bad"),
+					},
+					{
+						id: "transient",
+						timestamp: new Date(),
+						attempts: 1,
+						body: {
+							slug: "showcase",
+							origin: PDF_ORIGIN,
+							version: "abc123",
+						},
+						ack: () => acks.push("transient"),
+						retry: () => retries.push("transient"),
+					},
+				],
+			} as never,
+			env as unknown as Env,
+		);
+
+		expect(created).toHaveLength(1);
+		expect(acks).toEqual(["bad"]);
+		expect(retries).toEqual(["transient"]);
 	});
 });
 

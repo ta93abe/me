@@ -91,11 +91,20 @@ document.addEventListener(
 		if (!slug) {
 			return;
 		}
-		nameThumbnail(slug);
 		storeSlug(slug);
+		if ("onpageswap" in window) {
+			nameThumbnail(slug);
+			window.setTimeout(clearGadgetNames, 800);
+		}
 	},
 	true,
 );
+
+window.addEventListener("pageshow", (event) => {
+	if (event.persisted) {
+		clearGadgetNames();
+	}
+});
 
 window.addEventListener("pagereveal", (event) => {
 	const reveal = event as Event & { viewTransition?: ViewTransitionLike };
@@ -113,9 +122,14 @@ window.addEventListener("pageswap", (event) => {
 	if (!swap.viewTransition) {
 		return;
 	}
-	const toPath = swap.activation?.entry?.url
-		? new URL(swap.activation.entry.url).pathname
-		: "";
+	let toPath = "";
+	if (swap.activation?.entry?.url) {
+		try {
+			toPath = new URL(swap.activation.entry.url).pathname;
+		} catch {
+			toPath = "";
+		}
+	}
 	const toSlug = gadgetSlugFromPath(toPath);
 	if (isGadgetsIndexPath(location.pathname) && toSlug) {
 		nameThumbnail(toSlug);

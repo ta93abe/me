@@ -117,6 +117,8 @@ src/pages/
 
 - Tailwind CSS ユーティリティ
 - `src/styles/global.css` のデザイントークン（CSS 変数）
+- 記事・MDX 本文の `.prose`（`@tailwindcss/typography` 含む）は `src/styles/prose.css`。ブログ記事と Gadget 詳細だけが読む
+- `build.inlineStylesheets: "always"`。webfont の `@font-face` だけ Layout / SlideDeck が `?url` で外部 CSS のまま読む（日本語サブセットと SHA-256 CSP）
 - コンポーネントスコープの `<style>`
 - `/` の見た目とモーションは [ADR-0001](https://linear.app/ta93abe/document/adr-0001-トップは紫基調のスクロール物語にする-5f56f22268fc)（紫基調のスクロール物語。他ページの紙白は維持。正は Linear）
 
@@ -144,7 +146,12 @@ pnpm install
 - ビルド時の静的生成・画像最適化・CSS tree-shaking
 - 必要な島のみクライアント JS（React / Framer Motion）
 - Cloudflare エッジ配信
-- `perf/` + `.github/workflows/perf.yml` で Lighthouse / CWV を監視
+- `perf/` + `.github/workflows/perf.yml` で Lighthouse（performance / accessibility / seo / agentic-browsing）と CWV を監視
+- `perf/budgets.json` の `warn.audits` は既知の失敗を警告に落とす。修正後にエントリを外すと fail になる
+  - TA-2621: `/` の `link-text`
+  - TA-2622: `/about/` `/works/` の `label-content-name-mismatch`
+  - preview の `ard-schema`: HTML が production 絶対 URL を advertise し、`connect-src 'self'` で localhost から読めない。スコア 0.9 かつ advertised fetch 失敗だけのとき warn。スキーマ違反やローカルマニフェスト欠落は fail。本番オリジンでは 100
+  - `llms-txt` は 404 だと Lighthouse が notApplicable にするので、カテゴリスコアとは別に必須監査として fail にする
 
 ## セキュリティ
 

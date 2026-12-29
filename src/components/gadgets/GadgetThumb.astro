@@ -9,9 +9,11 @@ import type { Gadget } from "@/lib/gadgets/gadgets";
 interface Props {
 	gadget: Gadget;
 	size: "grid" | "detail";
+	/** ファーストビューの LCP 候補画像は eager + high */
+	priority?: boolean;
 }
 
-const { gadget, size } = Astro.props;
+const { gadget, size, priority = size === "detail" } = Astro.props;
 const image = gadgetImageUrl(gadget.slug);
 const thumbClass = [
 	"pointer-events-none select-none object-contain",
@@ -31,7 +33,8 @@ const thumbClass = [
 			height="640"
 			draggable="false"
 			decoding="async"
-			loading="lazy"
+			loading={priority ? "eager" : "lazy"}
+			fetchpriority={priority ? "high" : undefined}
 			data-gadget-thumb={gadget.slug}
 			class:list={thumbClass}
 		/>
@@ -44,6 +47,7 @@ const thumbClass = [
 			draggable="false"
 			decoding="async"
 			loading="eager"
+			fetchpriority={priority ? "high" : undefined}
 			data-gadget-thumb={gadget.slug}
 			class:list={thumbClass}
 		/>

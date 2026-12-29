@@ -1,5 +1,4 @@
-const SITE_HOST = "ta93abe.com";
-const SITE_TITLE = "Takumi Abe / ta93abe";
+import { SITE_HOST, SITE_TITLE } from "../site-constants.ts";
 
 export const POPPY_PATH = "/.well-known/poppy.json";
 

@@ -72,8 +72,11 @@ const breadcrumbSchema = generateBreadcrumbSchema(site, [
 
 		{
 			copy.points?.length ? (
-				<section id="why-nix" class="mb-14">
-					<h2 class="mb-4 text-lg font-bold text-(--text-primary)">
+				<section id="why-nix" class="mb-14" aria-labelledby="why-nix-heading">
+					<h2
+						id="why-nix-heading"
+						class="mb-4 text-lg font-bold text-(--text-primary)"
+					>
 						{copy.pointsTitle}
 					</h2>
 					<ul class="space-y-3 text-(--text-secondary)">
@@ -91,8 +94,14 @@ const breadcrumbSchema = generateBreadcrumbSchema(site, [
 		<div class="space-y-12">
 			{
 				categories.map((category) => (
-					<section id={category.id}>
-						<h2 class="mb-4 text-lg font-bold text-(--text-primary)">
+					<section
+						id={category.id}
+						aria-labelledby={`${category.id}-heading`}
+					>
+						<h2
+							id={`${category.id}-heading`}
+							class="mb-4 text-lg font-bold text-(--text-primary)"
+						>
 							{category.title}
 							<span class="ml-2 text-sm font-normal text-(--text-muted)">
 								({category.tools.length})
@@ -108,9 +117,9 @@ const breadcrumbSchema = generateBreadcrumbSchema(site, [
 											href={tool.url}
 											target="_blank"
 											rel="noopener noreferrer"
-											class="block py-4 transition-colors hover:text-(--primary-color)"
+											class="group block py-4 transition-colors"
 										>
-											<h3 class="mb-1 font-mono text-base font-semibold text-(--text-primary)">
+											<h3 class="mb-1 font-mono text-base font-semibold text-(--text-primary) transition-colors group-hover:text-(--primary-color) group-focus-visible:text-(--primary-color)">
 												{tool.name}
 											</h3>
 											<p class="text-sm text-(--text-secondary)">

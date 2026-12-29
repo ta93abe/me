@@ -71,28 +71,55 @@ describe("text-muted contrast (TA-1482)", () => {
 		expect(home).not.toMatch(
 			/--(bg-secondary|bg-tertiary|text-muted|border-color):/,
 		);
-		expect(home).toMatch(/--home-paper:\s*#ffffff/);
+		const paper = home.match(/--home-paper:\s*(#[0-9a-f]{6})/i)?.[1];
+		expect(paper, "--home-paper").toBeTruthy();
+		expect(
+			contrast(hexToRgb(rootToken("text-muted")), hexToRgb(paper ?? "#000000")),
+			"--home-paper",
+		).toBeGreaterThanOrEqual(4.5);
 	});
 });
 
-describe("monochrome palette", () => {
-	// 無彩色（R=G=B）か、紫（青と赤が緑より強い）だけを許す
-	function isNeutralOrPurple(hex: string): boolean {
-		const [r, g, b] = hexToRgb(hex);
-		if (r === g && g === b) {
-			return true;
-		}
-		return b > g && r > g;
+// 無彩色（R=G=B）か、紫（青と赤が緑より強い）だけを許す
+function isNeutralOrPurple(hex: string): boolean {
+	const [r, g, b] = hexToRgb(hex);
+	if (r === g && g === b) {
+		return true;
 	}
+	return b > g && r > g;
+}
 
-	it("uses only grays and purple in the site and home tokens", () => {
-		const tokens = [block(":root"), block('body[data-theme="home"]')].join(
-			"\n",
-		);
-		const hexes = tokens.match(/#[0-9a-f]{6}\b/gi) ?? [];
-		expect(hexes.length).toBeGreaterThan(10);
+describe("monochrome palette", () => {
+	it("uses only grays and purple in the shared site tokens", () => {
+		const hexes = block(":root").match(/#[0-9a-f]{6}\b/gi) ?? [];
+		expect(hexes.length).toBeGreaterThan(8);
 		for (const hex of hexes) {
 			expect(isNeutralOrPurple(hex), hex).toBe(true);
+		}
+	});
+
+	it("keeps all home ink tokens at WCAG AA 4.5:1 on both paper and tint surfaces", () => {
+		const home = block('body[data-theme="home"]');
+		const token = (name: string) => {
+			const value = home.match(
+				new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, "i"),
+			)?.[1];
+			expect(value, name).toBeTruthy();
+			return hexToRgb(value ?? "#000000");
+		};
+		for (const surface of ["home-paper", "home-paper-tint"]) {
+			const bg = token(surface);
+			for (const ink of [
+				"home-ink",
+				"home-ink-soft",
+				"home-ink-muted",
+				"home-primary",
+			]) {
+				expect(
+					contrast(token(ink), bg),
+					`${ink} on ${surface}`,
+				).toBeGreaterThanOrEqual(4.5);
+			}
 		}
 	});
 });

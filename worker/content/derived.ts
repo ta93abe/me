@@ -4,12 +4,13 @@ import type {
 	SiteLink,
 } from "../../src/lib/content/site-data.ts";
 import { blogCollectionDescription } from "../../src/utils/collection-description.ts";
+import { CONTENT_SIGNAL, SITE_URL } from "../site-constants.ts";
 import { toDate } from "./dates.ts";
 import { sanitizeFeedHtml } from "./feed-html.ts";
 
-export const CONTENT_SIGNAL = "ai-train=no, search=yes, ai-input=yes";
+export { CONTENT_SIGNAL };
 
-const DEFAULT_ORIGIN = "https://ta93abe.com";
+const DEFAULT_ORIGIN = SITE_URL;
 
 export type FeedPost = {
 	slug: string;

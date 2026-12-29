@@ -1,0 +1,278 @@
+---
+import type { BlogListItem } from "@/lib/content/blog";
+
+interface Props {
+	posts: readonly BlogListItem[];
+}
+
+const { posts } = Astro.props;
+const [leadPost, ...otherPosts] = posts;
+const sidePosts = otherPosts.slice(0, 3);
+
+function toIsoDate(date: Date | string): string {
+	return date instanceof Date ? date.toISOString().slice(0, 10) : date;
+}
+
+function formatJapaneseDate(date: Date | string): string {
+	const [year, month, day] = toIsoDate(date).split("-");
+	if (!year || !month || !day) return toIsoDate(date);
+	return `${year}年${Number(month)}月${Number(day)}日`;
+}
+---
+
+{
+	leadPost && (
+		<section
+			id="journal"
+			class="home-journal"
+			aria-labelledby="home-journal-heading"
+		>
+			<div class="home-journal-inner">
+				<header class="home-chapter-head">
+					<h2 id="home-journal-heading" class="home-chapter-title">
+						最新の記事
+					</h2>
+					<a href="/blog/" class="home-chapter-more">
+						記事一覧へ
+					</a>
+				</header>
+
+				<article class="home-lead-essay">
+					<time
+						datetime={toIsoDate(leadPost.publish_date)}
+						class="home-essay-date"
+					>
+						{formatJapaneseDate(leadPost.publish_date)}
+					</time>
+					<h3 class="home-lead-title">
+						<a href={`/blog/${leadPost.slug}/`} class="home-lead-link">
+							{leadPost.title}
+						</a>
+					</h3>
+					{leadPost.excerpt && (
+						<p class="home-lead-excerpt">{leadPost.excerpt}</p>
+					)}
+					<a href={`/blog/${leadPost.slug}/`} class="home-read-link">
+						続きを読む
+					</a>
+				</article>
+
+				{sidePosts.length > 0 && (
+					<ul class="home-essay-list" aria-label="その他の最近の投稿">
+						{sidePosts.map((post) => (
+							<li class="home-essay-row">
+								<a href={`/blog/${post.slug}/`} class="home-essay-link">
+									<time
+										datetime={toIsoDate(post.publish_date)}
+										class="home-essay-row-date"
+									>
+										{formatJapaneseDate(post.publish_date)}
+									</time>
+									<span class="home-essay-row-body">
+										<span class="home-essay-row-title">{post.title}</span>
+										{post.excerpt && (
+											<span class="home-essay-row-excerpt">
+												{post.excerpt}
+											</span>
+										)}
+									</span>
+								</a>
+							</li>
+						))}
+					</ul>
+				)}
+			</div>
+		</section>
+	)
+}
+
+<style>
+	.home-journal {
+		background: var(--home-paper, var(--bg-primary));
+		color: var(--home-ink, var(--text-primary));
+		padding-bottom: 5.5rem;
+		scroll-margin-top: calc(var(--header-height) + 1rem);
+	}
+
+	@media (min-width: 768px) {
+		.home-journal {
+			padding-bottom: 7rem;
+		}
+	}
+
+	.home-journal-inner {
+		max-width: 60rem;
+		margin-inline: auto;
+		padding-inline: 1.5rem;
+	}
+
+	.home-chapter-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+		padding-top: 2rem;
+		padding-bottom: 1.25rem;
+		border-top: 1px solid var(--home-rule, var(--border-color));
+	}
+
+	.home-chapter-title {
+		margin: 0;
+		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
+		font-size: 0.9375rem;
+		font-weight: 400;
+		letter-spacing: 0.16em;
+		color: var(--home-ink-muted, var(--text-muted));
+	}
+
+	.home-chapter-more {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.5rem;
+		font-size: 0.875rem;
+		text-decoration: none;
+		color: var(--home-ink-muted, var(--text-muted));
+		transition: color 0.2s ease;
+	}
+
+	.home-chapter-more:hover,
+	.home-chapter-more:focus-visible {
+		color: var(--home-primary, var(--primary-color));
+	}
+
+	.home-lead-essay {
+		max-width: 40rem;
+		padding-top: 1.5rem;
+		padding-bottom: 3rem;
+	}
+
+	.home-essay-date {
+		display: block;
+		margin-bottom: 0.9rem;
+		font-size: 0.8125rem;
+		letter-spacing: 0.06em;
+		font-variant-numeric: tabular-nums;
+		color: var(--home-ink-muted, var(--text-muted));
+	}
+
+	.home-lead-title {
+		margin: 0;
+		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
+		font-size: clamp(1.5rem, 2.7vw, 2rem);
+		font-weight: 400;
+		line-height: 1.55;
+		letter-spacing: 0.03em;
+		font-feature-settings: "palt";
+	}
+
+	.home-lead-link {
+		text-decoration: none;
+		color: var(--home-ink, var(--text-primary));
+		transition: color 0.2s ease;
+	}
+
+	.home-lead-link:hover,
+	.home-lead-link:focus-visible {
+		color: var(--home-primary, var(--primary-color));
+	}
+
+	.home-lead-excerpt {
+		margin: 1.35rem 0 0;
+		font-size: 0.96875rem;
+		line-height: 2.05;
+		letter-spacing: 0.03em;
+		color: var(--home-ink-soft, var(--text-secondary));
+	}
+
+	.home-read-link {
+		display: inline-flex;
+		align-items: center;
+		margin-top: 1.5rem;
+		min-height: 2.5rem;
+		font-size: 0.875rem;
+		text-decoration: none;
+		color: var(--home-primary, var(--primary-color));
+		border-bottom: 1px solid
+			color-mix(in srgb, var(--home-primary, var(--primary-color)) 45%, transparent);
+		transition:
+			color 0.2s ease,
+			border-color 0.2s ease;
+	}
+
+	.home-read-link:hover,
+	.home-read-link:focus-visible {
+		color: var(--home-primary-hover, var(--primary-hover));
+		border-bottom-color: var(--home-primary-hover, var(--primary-hover));
+	}
+
+	.home-essay-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--home-rule, var(--border-color));
+	}
+
+	.home-essay-row {
+		border-bottom: 1px solid var(--home-rule, var(--border-color));
+	}
+
+	.home-essay-link {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.35rem 2rem;
+		padding-block: 1.4rem;
+		text-decoration: none;
+		color: inherit;
+	}
+
+	@media (min-width: 640px) {
+		.home-essay-link {
+			grid-template-columns: 9.5rem minmax(0, 1fr);
+			align-items: baseline;
+		}
+	}
+
+	.home-essay-row-date {
+		font-size: 0.8125rem;
+		letter-spacing: 0.05em;
+		font-variant-numeric: tabular-nums;
+		color: var(--home-ink-muted, var(--text-muted));
+	}
+
+	.home-essay-row-body {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		min-width: 0;
+	}
+
+	.home-essay-row-title {
+		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
+		font-size: 1.09375rem;
+		font-weight: 400;
+		line-height: 1.6;
+		letter-spacing: 0.02em;
+		color: var(--home-ink, var(--text-primary));
+		transition: color 0.2s ease;
+	}
+
+	.home-essay-row-excerpt {
+		font-size: 0.875rem;
+		line-height: 1.85;
+		color: var(--home-ink-soft, var(--text-secondary));
+	}
+
+	.home-essay-link:hover .home-essay-row-title,
+	.home-essay-link:focus-visible .home-essay-row-title {
+		color: var(--home-primary, var(--primary-color));
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.home-chapter-more,
+		.home-lead-link,
+		.home-read-link,
+		.home-essay-row-title {
+			transition: none;
+		}
+	}
+</style>

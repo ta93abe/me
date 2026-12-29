@@ -86,6 +86,7 @@ async function fetchWithRetry(url, init, attempts = 3) {
 				signal: AbortSignal.timeout(45_000),
 			});
 			if (response.status >= 500 && attempt < attempts) {
+				await response.body?.cancel();
 				await delay(1_000 * attempt);
 				continue;
 			}
@@ -153,10 +154,12 @@ async function probeAgentAuth(baseUrl) {
 		},
 		body: "{}",
 	});
+	const contentType = response.headers.get("content-type") ?? "";
+	await response.body?.cancel();
 	return evaluateAgentAuthProbe({
 		path: "/agent/auth",
 		status: response.status,
-		contentType: response.headers.get("content-type") ?? "",
+		contentType,
 	});
 }
 
@@ -168,11 +171,13 @@ async function probeMarkdown(baseUrl, pathname) {
 			"cache-control": "no-cache",
 		},
 	});
+	const contentType = response.headers.get("content-type") ?? "";
+	await response.body?.cancel();
 	return {
 		path: pathname,
 		url,
 		status: response.status,
-		contentType: response.headers.get("content-type") ?? "",
+		contentType,
 	};
 }
 
@@ -189,7 +194,6 @@ async function main() {
 
 	const scanJson = await fetchScanJson(apiUrl, siteUrl);
 	const scan = evaluateScan(scanJson, baseline);
-	scan.knownFailIssues = baseline.knownFailIssues ?? {};
 
 	let agentMarkdown = "";
 	try {
@@ -266,7 +270,7 @@ async function main() {
 
 	if (failJob) {
 		console.error(
-			"[agent-ready] regression detected (unexpected scanner fail or markdown regression)",
+			"[agent-ready] gate failed (regression or gated known fail detected)",
 		);
 		process.exit(1);
 	}

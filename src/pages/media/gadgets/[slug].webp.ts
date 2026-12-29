@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 
 import { getGadgets } from "@/lib/content/site-collections";
-import { gadgetImageBytes } from "@/lib/gadgets/images";
+import { gadgetImageBytes } from "@/lib/gadgets/images-binary";
 
 export const prerender = true;
 

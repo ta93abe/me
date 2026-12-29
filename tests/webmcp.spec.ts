@@ -17,17 +17,16 @@ test.describe("WebMCP", () => {
 					},
 				},
 			});
-			(
-				window as Window & { __webmcpTools?: { name: string }[] }
-			).__webmcpTools = tools;
+			(window as Window & { webmcpTools?: { name: string }[] }).webmcpTools =
+				tools;
 		});
 
 		await page.goto("/");
 
 		const names = await page.evaluate(() =>
 			(
-				window as Window & { __webmcpTools?: { name: string }[] }
-			).__webmcpTools?.map((tool) => tool.name),
+				window as Window & { webmcpTools?: { name: string }[] }
+			).webmcpTools?.map((tool) => tool.name),
 		);
 
 		expect(names ?? []).toEqual([]);

@@ -1,5 +1,6 @@
 import { parse, type HTMLElement } from "node-html-parser";
 
+import { escapeHtml, safeHttpHref } from "./embed-utils.ts";
 import {
 	firstPartyFaviconSrc,
 	resolveFavicon,
@@ -12,11 +13,15 @@ import {
 	resolveOgImage,
 	type OgImageCache,
 } from "./og-image.ts";
+import {
+	EMBED_USER_AGENT,
+	fetchPublicUrl,
+	publicHttpsHref,
+	readLimitedPrefix,
+} from "./public-fetch.ts";
 
 const FETCH_TIMEOUT_MS = 2500;
 const MAX_HTML_BYTES = 512_000;
-const USER_AGENT =
-	"Mozilla/5.0 (compatible; ta93abe-ogp/1.0; +https://ta93abe.com)";
 
 export type LinkCardData = {
 	href: string;
@@ -27,23 +32,12 @@ export type LinkCardData = {
 	favicon: string;
 };
 
-export type LinkCardFetcher = (url: string) => Promise<LinkCardData>;
-
 export type LinkCardFetchOptions = {
 	fetch?: typeof fetch;
 	favicons?: FaviconCache;
 	ogImages?: OgImageCache;
 	ogRetryDelayMs?: number;
 };
-
-function escapeHtml(value: string): string {
-	return value
-		.replaceAll("&", "&amp;")
-		.replaceAll("<", "&lt;")
-		.replaceAll(">", "&gt;")
-		.replaceAll('"', "&quot;")
-		.replaceAll("'", "&#39;");
-}
 
 function collapseText(value: string): string {
 	return value
@@ -71,19 +65,14 @@ export function fallbackLinkCard(href: string): LinkCardData {
 	};
 }
 
-function httpsUrl(value: string | undefined, base: string): string | undefined {
+function publicHttpsUrl(
+	value: string | undefined,
+	base: string,
+): string | undefined {
 	if (!value) {
 		return undefined;
 	}
-	try {
-		const url = new URL(value, base);
-		if (url.protocol !== "https:") {
-			return undefined;
-		}
-		return url.href;
-	} catch {
-		return undefined;
-	}
+	return publicHttpsHref(value, base);
 }
 
 function metaContent(root: HTMLElement, property: string): string {
@@ -99,7 +88,7 @@ function iconHref(root: HTMLElement, base: string): string | undefined {
 		if (!/\bicon\b/.test(rel) && rel !== "apple-touch-icon") {
 			continue;
 		}
-		const href = httpsUrl(link.getAttribute("href") ?? undefined, base);
+		const href = publicHttpsUrl(link.getAttribute("href") ?? undefined, base);
 		if (href) {
 			return href;
 		}
@@ -120,9 +109,9 @@ function fromHtml(href: string, html: string, base: string): LinkCardData {
 		metaContent(root, "twitter:description") ||
 		metaContent(root, "description");
 	const image =
-		httpsUrl(metaContent(root, "og:image:secure_url"), base) ??
-		httpsUrl(metaContent(root, "og:image"), base) ??
-		httpsUrl(metaContent(root, "twitter:image"), base);
+		publicHttpsUrl(metaContent(root, "og:image:secure_url"), base) ??
+		publicHttpsUrl(metaContent(root, "og:image"), base) ??
+		publicHttpsUrl(metaContent(root, "twitter:image"), base);
 
 	return {
 		href,
@@ -148,8 +137,13 @@ export function linkCardHtml(card: LinkCardData): string {
 		? `<span class="embed-card-thumb"><img src="${escapeHtml(image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" /></span>`
 		: "";
 	const noImage = image ? "" : " embed-card-no-image";
+	const body = `<span class="embed-card-body"><span class="embed-card-title">${title}</span>${description}<span class="embed-card-site">${favicon}<span class="embed-card-domain">${escapeHtml(card.domain)}</span></span></span>${thumb}`;
+	const safeHref = safeHttpHref(card.href);
+	if (!safeHref) {
+		return `<span class="embed-card${noImage}">${body}</span>\n`;
+	}
 
-	return `<a class="embed-card${noImage}" href="${escapeHtml(card.href)}" rel="noopener noreferrer" target="_blank"><span class="embed-card-body"><span class="embed-card-title">${title}</span>${description}<span class="embed-card-site">${favicon}<span class="embed-card-domain">${escapeHtml(card.domain)}</span></span></span>${thumb}</a>\n`;
+	return `<a class="embed-card${noImage}" href="${escapeHtml(safeHref)}" rel="noopener noreferrer" target="_blank">${body}</a>\n`;
 }
 
 export async function fetchLinkCard(
@@ -165,40 +159,55 @@ export async function fetchLinkCard(
 
 	const fetchImpl = options.fetch ?? fetch;
 	try {
-		const response = await fetchImpl(href, {
-			headers: {
-				accept: "text/html,application/xhtml+xml",
-				"accept-language": "ja,en;q=0.8",
-				"user-agent": USER_AGENT,
+		const fetched = await fetchPublicUrl(
+			href,
+			fetchImpl,
+			{
+				headers: {
+					accept: "text/html,application/xhtml+xml",
+					"accept-language": "ja,en;q=0.8",
+					"user-agent": EMBED_USER_AGENT,
+				},
+				signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
 			},
-			redirect: "follow",
-			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-		});
+			{ httpsOnly: false },
+		);
+		if (!fetched) {
+			return fallback;
+		}
+		const { response, url: base } = fetched;
 		if (!response.ok) {
+			await response.body?.cancel();
 			return fallback;
 		}
 		const contentType = response.headers.get("content-type") ?? "";
 		if (contentType && !contentType.includes("html")) {
+			await response.body?.cancel();
 			return fallback;
 		}
-		const html = (await response.text()).slice(0, MAX_HTML_BYTES);
-		const base = response.url || href;
+		const html = new TextDecoder().decode(
+			await readLimitedPrefix(response, MAX_HTML_BYTES),
+		);
 		const card = fromHtml(href, html, base);
-		return {
-			...card,
-			image: card.image
-				? await resolveOgImage(card.image, {
+		const [image, favicon] = await Promise.all([
+			card.image
+				? resolveOgImage(card.image, {
 						fetch: fetchImpl,
 						cache: options.ogImages,
 						retryDelayMs: options.ogRetryDelayMs,
 					})
-				: undefined,
-			favicon: await resolveFavicon(card.domain, {
+				: Promise.resolve(undefined),
+			resolveFavicon(card.domain, {
 				fetch: fetchImpl,
 				candidates: card.favicon ? [card.favicon] : [],
 				pageUrl: base,
 				cache: options.favicons,
 			}),
+		]);
+		return {
+			...card,
+			image,
+			favicon,
 		};
 	} catch {
 		return fallback;

@@ -1,5 +1,5 @@
-import type { ElementContent } from "hast";
-import type { Code, Heading, Root, RootContent } from "mdast";
+import type { ElementContent, Properties } from "hast";
+import type { Code, Heading, Image, Link, Root, RootContent } from "mdast";
 import type { Node, Parent } from "unist";
 import { visit } from "unist-util-visit";
 import type { VFile } from "vfile";
@@ -62,13 +62,13 @@ function text(value: string): ElementContent {
 
 function el(
 	tagName: string,
-	properties: Record<string, unknown>,
+	properties: Properties,
 	children: ElementContent[],
 ): ElementContent {
 	return {
 		type: "element",
 		tagName,
-		properties: properties as never,
+		properties,
 		children,
 	};
 }
@@ -211,32 +211,22 @@ function materialize(
 
 function rewriteMedia(nodes: Content[], slug: string): void {
 	for (const node of nodes) {
-		visit(node as Node, (child: Node) => {
-			if (child.type === "image") {
-				const image = child as unknown as { url: string };
-				if (!image.url || /^(https?:|data:|\/)/i.test(image.url)) {
-					return;
-				}
-				const cleaned = image.url.replace(/^\.\//, "");
-				image.url = cleaned.startsWith(`${slug}/`)
-					? `/slides/media/${cleaned}`
-					: `/slides/media/${slug}/${cleaned}`;
+		visit(node as Node, "image", (image: Image) => {
+			if (!image.url || /^(https?:|data:|\/)/i.test(image.url)) {
+				return;
 			}
-			if (child.type === "link") {
-				const link = child as unknown as { url: string };
-				if (
-					!link.url ||
-					!link.url.startsWith("/") ||
-					link.url.startsWith("//")
-				) {
-					return;
-				}
-				const location = trailingSlashRedirectUrl(
-					new URL(link.url, "https://ta93abe.com"),
-				);
-				if (location) {
-					link.url = `${location.pathname}${location.search}${location.hash}`;
-				}
+			const cleaned = image.url.replace(/^\.\//, "");
+			image.url = cleaned.startsWith(`${slug}/`)
+				? `/slides/media/${cleaned}`
+				: `/slides/media/${slug}/${cleaned}`;
+		});
+		visit(node as Node, "link", (link: Link) => {
+			if (!link.url || !link.url.startsWith("/") || link.url.startsWith("//")) {
+				return;
+			}
+			const location = trailingSlashRedirectUrl(new URL(link.url, SITE.url));
+			if (location) {
+				link.url = `${location.pathname}${location.search}${location.hash}`;
 			}
 		});
 	}
@@ -270,16 +260,23 @@ function dateString(value: unknown): string {
 }
 
 function coverMetaChildren(
+	file: VFile,
 	frontmatter: Record<string, unknown>,
 ): ElementContent[] {
 	const date = dateString(frontmatter.date);
+	const parsedDate = new Date(date);
+	if (!date || Number.isNaN(parsedDate.getTime())) {
+		file.fail("frontmatter の date が不正です");
+	}
 	const sep = el(
 		"span",
 		{ className: ["slide-cover-meta__sep"], ariaHidden: "true" },
 		[text("·")],
 	);
 	const details = el("p", { className: ["slide-cover-meta__details"] }, [
-		el("time", { dateTime: toDatetimeAttr(date) }, [text(formatDate(date))]),
+		el("time", { dateTime: toDatetimeAttr(parsedDate) }, [
+			text(formatDate(parsedDate)),
+		]),
 		sep,
 		el("span", {}, [text(SITE.author)]),
 		structuredClone(sep),
@@ -334,6 +331,9 @@ function parseSlide(ctx: SlideContext, chunk: RootContent[]): ParsedSlide {
 	if (type === "split") {
 		if (panes.length !== 2) {
 			ctx.fail("split は <Column /> を 1 つだけ使って左右を分けます");
+		}
+		if (panes[0].length === 0 || panes[1].length === 0) {
+			ctx.fail("<Split /> の左右どちらかが空です");
 		}
 		const left = materialize(ctx, panes[0]);
 		const right = materialize(ctx, panes[1]);
@@ -400,7 +400,7 @@ export function remarkSlides() {
 								"header",
 								{ className: ["slide-cover-meta"] },
 								[],
-								coverMetaChildren(frontmatter),
+								coverMetaChildren(file, frontmatter),
 							),
 							box("div", { className: ["slide-cover-main"] }, slide.body),
 						]

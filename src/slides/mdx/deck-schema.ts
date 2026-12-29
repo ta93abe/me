@@ -13,13 +13,26 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const nonEmpty = z.string().trim().min(1);
 
+function isCalendarDate(value: string): boolean {
+	if (!DATE.test(value)) {
+		return false;
+	}
+	const date = new Date(`${value}T00:00:00Z`);
+	return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
 /** YAML の日付（Date）も文字列も `YYYY-MM-DD` にそろえる。 */
 const deckDate = z
 	.union([z.date(), z.string()])
-	.transform((value) =>
-		value instanceof Date ? value.toISOString().slice(0, 10) : value.trim(),
-	)
-	.refine((value) => DATE.test(value), "date は YYYY-MM-DD にしてください");
+	.transform((value) => {
+		if (value instanceof Date) {
+			return Number.isNaN(value.getTime())
+				? ""
+				: value.toISOString().slice(0, 10);
+		}
+		return value.trim();
+	})
+	.refine(isCalendarDate, "date は実在する YYYY-MM-DD にしてください");
 
 /**
  * デッキの frontmatter（ADR-0002 決定 2）。色コードや未知キーは書けない（`.strict()`）。

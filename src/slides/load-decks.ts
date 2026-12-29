@@ -39,13 +39,18 @@ export function parseDeckFrontmatter(source: string, fileSlug?: string): Deck {
 	return { frontmatter: parsed.data };
 }
 
+let cachedDecks: readonly Deck[] | undefined;
+
 export async function loadDecks(): Promise<Deck[]> {
-	const decks = Object.entries(deckModules).map(([key, source]) =>
-		parseDeckFrontmatter(source, slugFromGlobKey(key)),
-	);
-	return decks.toSorted(
-		(a, b) =>
-			b.frontmatter.date.localeCompare(a.frontmatter.date) ||
-			a.frontmatter.slug.localeCompare(b.frontmatter.slug),
-	);
+	if (!cachedDecks) {
+		const decks = Object.entries(deckModules).map(([key, source]) =>
+			parseDeckFrontmatter(source, slugFromGlobKey(key)),
+		);
+		cachedDecks = decks.toSorted(
+			(a, b) =>
+				b.frontmatter.date.localeCompare(a.frontmatter.date) ||
+				a.frontmatter.slug.localeCompare(b.frontmatter.slug),
+		);
+	}
+	return [...cachedDecks];
 }

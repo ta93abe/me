@@ -11,7 +11,11 @@ export function injectDeferredFonts(): void {
 	if (!href) {
 		return;
 	}
-	if (document.querySelector(`link[href="${href}"]`)) {
+	const escapedHref =
+		typeof CSS !== "undefined" && typeof CSS.escape === "function"
+			? CSS.escape(href)
+			: href.replace(/["\\]/g, "\\$&");
+	if (document.querySelector(`link[href="${escapedHref}"]`)) {
 		return;
 	}
 	const link = document.createElement("link");

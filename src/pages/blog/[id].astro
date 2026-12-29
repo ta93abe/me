@@ -2,14 +2,14 @@
 import { render } from "astro:content";
 
 import BlogEmbed from "@/components/blog/BlogEmbed.astro";
+import TableOfContents from "@/components/blog/TableOfContents.astro";
 import Divider from "@/components/embeds/Divider.astro";
 import Tweet from "@/components/embeds/Tweet.astro";
 import PostNavigation from "@/components/PostNavigation.astro";
 import RelatedPosts from "@/components/RelatedPosts.astro";
 import BackToTop from "@/components/ui/BackToTop.astro";
-import Tag from "@/components/ui/Tag.astro";
 import { SITE } from "@/config/site";
-import { blogNeighbors } from "@/lib/content/blog";
+import { blogNeighbors, blogTagHref } from "@/lib/content/blog";
 import { getProfileUrls } from "@/lib/content/site-collections";
 import {
 	blogEntryToListItem,
@@ -19,8 +19,12 @@ import {
 import { BLOG_EMBED_COMPONENT } from "@/lib/content/remark-blog-embeds";
 import { hasLiveTweet, TWEET_WIDGETS_ORIGIN } from "@/lib/content/tweet-live";
 import Layout from "@/layouts/Layout.astro";
+import "@/styles/prose.css";
 import { formatBlogSurfaceDate, toDatetimeAttr } from "@/utils/date";
 import { formatReadingTime, getReadingTime } from "@/utils/reading-time";
+// コードの色はスライドと同じ Shiki のクラス（TA-2760）
+import "@/slides/design-system/shiki.css";
+import "@/styles/blog-code.css";
 import {
 	generateArticleItemListSchema,
 	generateBlogPostingSchema,
@@ -45,7 +49,7 @@ type Props = {
 const { entry, allPosts } = Astro.props;
 const post = blogEntryToListItem(entry);
 const slug = post.slug;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 // hr（Markdown の ---）も手書き風の区切り線にする
 const components = {
 	[BLOG_EMBED_COMPONENT]: BlogEmbed,
@@ -67,8 +71,8 @@ const readingTime = getReadingTime(body);
 const readingTimeText = formatReadingTime(readingTime);
 const publishedTime = toDatetimeAttr(publish_date);
 const modifiedTime = revise_date ? toDatetimeAttr(revise_date) : publishedTime;
-const ogImageURL = new URL(`/og/blog/${slug}.png`, Astro.site);
 const site = Astro.site?.href || SITE.url;
+const ogImageURL = new URL(`/og/blog/${slug}.png`, site);
 const blogSchema = generateBlogPostingSchema(
 	site,
 	{
@@ -128,32 +132,44 @@ const itemListSchema = generateArticleItemListSchema(body);
       ← 一覧へ戻る
     </a>
 
-    <header class="mb-12 pb-10">
-      <div class="font-sans mb-4 flex flex-wrap items-center gap-3 text-sm text-(--text-muted)">
-        <time class="font-medium" datetime={publishedTime}>
-          {formatBlogSurfaceDate(publish_date, revise_date)}
-        </time>
-        <span class="text-(--text-muted)">·</span>
-        <span>{readingTimeText}</span>
+    <article>
+      <header class="mb-12 pb-10">
+        <div class="font-sans mb-4 flex flex-wrap items-center gap-3 text-sm text-(--text-muted)">
+          <time class="font-medium" datetime={publishedTime}>
+            {formatBlogSurfaceDate(publish_date, revise_date)}
+          </time>
+          <span class="text-(--text-muted)" aria-hidden="true">·</span>
+          <span>{readingTimeText}</span>
+        </div>
+
+        <h1 class="font-display mb-6 text-3xl font-bold leading-tight tracking-tight text-(--text-primary) sm:text-4xl">
+          {title}
+        </h1>
+
+        {
+          tags.length > 0 && (
+            <ul class="flex flex-wrap gap-2" aria-label="タグ">
+              {tags.map((tag: string) => (
+                <li>
+                  <a
+                    href={blogTagHref(tag)}
+                    class="font-sans inline-flex items-center rounded-full border border-(--border-color) px-3 py-1 text-xs text-(--text-muted) transition-colors hover:border-(--text-muted) hover:text-(--text-primary) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--primary-color)"
+                    data-post-tag={tag}
+                  >
+                    {tag}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </header>
+
+      <TableOfContents headings={headings} />
+
+      <div class="prose prose-lg">
+        <Content components={components} />
       </div>
-
-      <h1 class="font-display mb-6 text-3xl font-bold leading-tight tracking-tight text-(--text-primary) sm:text-4xl">
-        {title}
-      </h1>
-
-      {
-        tags.length > 0 && (
-          <div class="flex flex-wrap gap-2">
-            {tags.map((tag: string) => (
-              <Tag>{tag}</Tag>
-            ))}
-          </div>
-        )
-      }
-    </header>
-
-    <article class="prose prose-lg">
-      <Content components={components} />
     </article>
 
     {neighbors && <PostNavigation prevPost={neighbors.prev} nextPost={neighbors.next} />}
@@ -189,21 +205,25 @@ const itemListSchema = generateArticleItemListSchema(body);
       iframe.className = "youtube-embed-frame";
       iframe.src = src;
       iframe.title = button.getAttribute("aria-label") ?? "YouTube video";
-      iframe.loading = "lazy";
-      iframe.referrerPolicy = "no-referrer";
+      iframe.referrerPolicy = "strict-origin-when-cross-origin";
       iframe.allow =
         "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
       iframe.allowFullscreen = true;
       figure.replaceChildren(iframe);
+      iframe.focus();
     });
   });
 </script>
 
-<script>
-  import { mountLiveTweets } from "@/scripts/tweet-live";
+{
+  liveTweets && (
+    <script>
+      import { mountLiveTweets } from "@/scripts/tweet-live";
 
-  mountLiveTweets();
-</script>
+      mountLiveTweets();
+    </script>
+  )
+}
 
 <script>
   import { enhanceCodeCopyButtons } from "@/scripts/blog-copy-button.ts";

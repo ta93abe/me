@@ -1,10 +1,13 @@
 export const ARTICLE_BODY_MAX_CHARS = 5000;
 
+const WORD_SEGMENTER = new Intl.Segmenter("ja", { granularity: "word" });
+
 /**
  * マークダウン源を、JSON-LD の articleBody / wordCount 向けプレーンテキストにする。
  */
 export function markdownToPlainText(markdown: string): string {
-	const withoutFences = markdown.replace(/```[\s\S]*?```/g, (block) => {
+	const normalized = markdown.replace(/\r\n/g, "\n");
+	const withoutFences = normalized.replace(/```[\s\S]*?```/g, (block) => {
 		return block.replace(/^```[^\n]*\n?/, "").replace(/```$/, "");
 	});
 
@@ -22,16 +25,14 @@ export function markdownToPlainText(markdown: string): string {
 		.replace(/^[ \t]*\d+\.[ \t]+/gm, "")
 		.replace(/^[ \t]*>[ \t]?/gm, "")
 		.replace(/<[^>]+>/g, "")
-		.replace(/\r\n/g, "\n")
 		.replace(/[ \t]+\n/g, "\n")
 		.replace(/\n{3,}/g, "\n\n")
 		.trim();
 }
 
 export function countWords(text: string): number {
-	const segmenter = new Intl.Segmenter("ja", { granularity: "word" });
 	let count = 0;
-	for (const segment of segmenter.segment(text)) {
+	for (const segment of WORD_SEGMENTER.segment(text)) {
 		if (segment.isWordLike) {
 			count += 1;
 		}

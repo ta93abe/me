@@ -41,6 +41,16 @@ describe("getReadingTime", () => {
 		const result = getReadingTime(content, 200);
 		expect(result).toBe(3);
 	});
+
+	it("does not let angle brackets inside code blocks swallow following prose", () => {
+		const content = `\`\`\`ts\nconst lt = a < b;\n\`\`\`\n\n${"あ".repeat(800)}\n\n\`\`\`ts\nconst gt = c > d;\n\`\`\``;
+		expect(getReadingTime(content)).toBe(2);
+	});
+
+	it("falls back to default speed for non-positive wordsPerMinute", () => {
+		expect(getReadingTime("あ".repeat(800), 0)).toBe(2);
+		expect(getReadingTime("あ".repeat(800), -100)).toBe(2);
+	});
 });
 
 describe("formatReadingTime", () => {

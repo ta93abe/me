@@ -323,3 +323,8 @@ Conventional Commits に従う:
 ## 次のステップ
 
 1. Agent Readiness の残タスク（DNS-AID など）
+
+<!-- entire-agent:begin -->
+Read .entire/agent-guide.md for this repository's workflow, source inspection, and verification guidance.
+@.entire/agent-guide.md
+<!-- entire-agent:end -->

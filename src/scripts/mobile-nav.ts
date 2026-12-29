@@ -60,14 +60,20 @@ function enhanceRoot(root: HTMLElement): void {
 	openButton.addEventListener("click", openMenu);
 	closeButton.addEventListener("click", closeMenu);
 
+	let closingForDesktop = false;
 	dialog.addEventListener("close", () => {
+		const skipFocus = closingForDesktop;
+		closingForDesktop = false;
 		syncOpen(false, openButton, header);
-		openButton.focus();
+		if (!skipFocus) {
+			openButton.focus();
+		}
 	});
 
 	const mediaQuery = window.matchMedia(DESKTOP_MQ);
 	const onViewportChange = (): void => {
-		if (mediaQuery.matches) {
+		if (mediaQuery.matches && dialog.open) {
+			closingForDesktop = true;
 			closeMenu();
 		}
 	};

@@ -1,6 +1,7 @@
 ---
 import FilterSort from "@/components/FilterSort.astro";
 import { SITE } from "@/config/site";
+import { countBlogTags } from "@/lib/content/blog";
 import { getBlogList } from "@/lib/content/blog-collection";
 import Layout from "@/layouts/Layout.astro";
 import { ogSectionPath } from "@/utils/og/sections";
@@ -12,7 +13,7 @@ import {
 } from "@/utils/schema";
 
 const sortedPosts = await getBlogList();
-const allTags = sortedPosts.flatMap((post) => post.tags);
+const tagCounts = countBlogTags(sortedPosts);
 const site = Astro.site?.href || SITE.url;
 const description = blogCollectionDescription(
 	sortedPosts.map((post) => post.title),
@@ -54,7 +55,7 @@ const breadcrumbSchema = generateBreadcrumbSchema(site, [
       <a
         href="/rss.xml"
         id="rss-feed-link"
-        class="shrink-0 text-(--text-muted) transition-opacity hover:opacity-60"
+        class="inline-flex shrink-0 items-center justify-center p-2 -m-2 text-(--text-muted) transition-opacity hover:opacity-60"
         aria-label="RSS フィード"
       >
         <svg
@@ -71,8 +72,9 @@ const breadcrumbSchema = generateBreadcrumbSchema(site, [
     </header>
 
     <FilterSort
-      tags={allTags}
+      tagCounts={tagCounts}
       containerId="blog-list"
+      urlParam="tag"
       hideResultCount
       hideTagLabel
     />

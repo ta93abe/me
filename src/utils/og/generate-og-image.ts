@@ -9,7 +9,7 @@ import {
 	type OgCardOptions,
 	type OgImageType,
 } from "./card";
-import { loadOgFont } from "./font";
+import { loadOgFonts, OG_FONT_FAMILY_JP } from "./font";
 import { buildSlidesCoverOgElement } from "./slides-cover";
 
 export type { OgImageType };
@@ -30,18 +30,19 @@ function buildOgElement(options: OgCardOptions) {
 export async function generateOgImage(
 	options: OgCardOptions,
 ): Promise<Uint8Array> {
-	const font = await loadOgFont();
+	const fonts = await loadOgFonts();
+	const jpFonts = fonts.filter((font) => font.name === OG_FONT_FAMILY_JP);
 
 	const svg = await satori(buildOgElement(options) as ReactNode, {
 		width: OG_WIDTH,
 		height: OG_HEIGHT,
 		fonts: [
-			{
+			...fonts,
+			// slides-cover など "Noto Sans JP" 指定のテンプレートでも日本語グリフを確実に描画
+			...jpFonts.map((font) => ({
+				...font,
 				name: "Noto Sans JP",
-				data: font,
-				weight: 700,
-				style: "normal",
-			},
+			})),
 		],
 	});
 

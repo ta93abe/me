@@ -15,7 +15,9 @@ import remarkMath from "remark-math";
 import subsetFont from "subset-font";
 
 import { PAGE_ALIASES } from "./src/config/redirects.ts";
+import { rehypeBlogHeadingAnchors } from "./src/lib/content/rehype-blog-heading-anchors.ts";
 import { remarkBlogEmbeds } from "./src/lib/content/remark-blog-embeds.ts";
+import { RETIRED_SITE_PREFIXES } from "./src/lib/content/retired-paths.ts";
 import { copySlideMedia } from "./src/slides/copy-media.ts";
 import { remarkSlideGuard } from "./src/slides/mdx/remark-slide-guard.ts";
 import { remarkSlides } from "./src/slides/mdx/remark-slides.ts";
@@ -30,10 +32,15 @@ import { subsetJapaneseWebfonts } from "./src/utils/webfont-subset.ts";
 /** @type {string[]} */
 let subsetReferenceDirs = [];
 
-const sitemapRootDir = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
+const publicDir = path.join(rootDir, "public");
 const sitemapSerialize = createStaticSitemapSerializer({
-	rootDir: sitemapRootDir,
+	rootDir,
 });
+
+const retiredRedirects = Object.fromEntries(
+	RETIRED_SITE_PREFIXES.map((prefix) => [prefix, "/"]),
+);
 
 /**
  * Astro の CspResourceEntry 相当。
@@ -54,8 +61,6 @@ const cspScriptResources = [
 	{ resource: "'self'", kind: "element" },
 	// PostHog（必要時の remote bundle）と Cloudflare Web Analytics beacon
 	{ resource: "https://*.i.posthog.com", kind: "element" },
-	{ resource: "https://us-assets.i.posthog.com", kind: "element" },
-	{ resource: "https://eu-assets.i.posthog.com", kind: "element" },
 	{ resource: "https://static.cloudflareinsights.com", kind: "element" },
 ];
 
@@ -76,8 +81,7 @@ export default defineConfig({
 	},
 	integrations: [
 		sitemap({
-			filter: (page) =>
-				includeInStaticSitemap(page, { rootDir: sitemapRootDir }),
+			filter: (page) => includeInStaticSitemap(page, { rootDir }),
 			serialize(item) {
 				return sitemapSerialize(item);
 			},
@@ -114,26 +118,23 @@ export default defineConfig({
 			name: "slide-deck-media",
 			hooks: {
 				"astro:server:setup": async () => {
-					await copySlideMedia(
-						path.join(path.dirname(fileURLToPath(import.meta.url)), "public"),
-					);
+					await copySlideMedia(publicDir);
 				},
 				"astro:build:start": async () => {
-					await copySlideMedia(
-						path.join(path.dirname(fileURLToPath(import.meta.url)), "public"),
-					);
+					await copySlideMedia(publicDir);
 				},
 			},
 		},
 	],
 	redirects: {
-		"/gallery": "/",
-		"/atelier": "/",
-		"/bookshelf": "/",
+		...retiredRedirects,
 		...PAGE_ALIASES,
 	},
 	build: {
-		inlineStylesheets: "auto",
+		// 記事 CSS を Layout から外したうえで always。@font-face は Layout /
+		// SlideDeck が `?url` で外部のまま読む（サブセットが HTML の日本語
+		// woff2 を拒否し、差し替えで style-src ハッシュが壊れるため）。
+		inlineStylesheets: "always",
 	},
 	compressHTML: true,
 	prefetch: {
@@ -141,7 +142,7 @@ export default defineConfig({
 		defaultStrategy: "hover",
 	},
 	// ブログ（src/content/blog）とスライド（src/slides/decks）の MDX。
-	// ハイライトは rehypeCodeHighlight で振り分ける（ブログは Prism、スライドは Shiki をクラス化）。
+	// ハイライトは rehypeCodeHighlight で振り分ける（どちらも Shiki をクラス化。ブログは min-dark 固定、スライドはデッキの theme）。
 	// どちらもクラスベースで、インライン style を出さない（ハッシュベース CSP と両立）。
 	markdown: {
 		syntaxHighlight: false,
@@ -152,7 +153,12 @@ export default defineConfig({
 				remarkSlides,
 				remarkBlogEmbeds,
 			],
-			rehypePlugins: [[rehypeKatex, { strict: "ignore" }], rehypeCodeHighlight],
+			rehypePlugins: [
+				[rehypeKatex, { strict: "ignore" }],
+				rehypeCodeHighlight,
+				// ブログの h2 / h3 に共有リンクを付ける（TA-2762）
+				rehypeBlogHeadingAnchors,
+			],
 			// 原稿の引用符をそのまま出す
 			smartypants: false,
 		}),
@@ -170,10 +176,11 @@ export default defineConfig({
 			algorithm: "SHA-256",
 			directives: [
 				"default-src 'self'",
+				"object-src 'none'",
 				"img-src 'self' data: blob: https:",
 				"font-src 'self' data:",
 				"media-src 'self' blob:",
-				"connect-src 'self' https://*.i.posthog.com https://us.i.posthog.com https://eu.i.posthog.com https://cloudflareinsights.com",
+				"connect-src 'self' https://*.i.posthog.com https://cloudflareinsights.com",
 				// platform.twitter.com は <Tweet live />（ブログ）の iframe。widgets.js 自体はそのページだけ script-src に足す
 				"frame-src 'self' https://www.youtube-nocookie.com https://open.spotify.com https://platform.twitter.com",
 				"base-uri 'self'",
@@ -182,19 +189,6 @@ export default defineConfig({
 			],
 			styleDirective: {
 				resources: cspStyleResources,
-				// Paper Shaders が注入する固定 CSS。先置きで注入は止めるが、
-				// ライブラリ更新漏れ時のフォールバック（TA-1483）。
-				hashes: [
-					{
-						hash: "sha256-bcX2M6hOeEgeI9Ttj3KtXWZuoRsKenyQAlXswSnLakA=",
-						kind: "element",
-					},
-					// 先置きの空 <style data-paper-shader>。Astro 7.4.12 以降は空タグのハッシュを自動で出さない。
-					{
-						hash: "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
-						kind: "element",
-					},
-				],
 			},
 			scriptDirective: {
 				resources: cspScriptResources,
@@ -205,9 +199,6 @@ export default defineConfig({
 		plugins: [optionalFontDisplayPlugin(), tailwindcss()],
 		build: {
 			cssCodeSplit: true,
-			rollupOptions: {
-				output: {},
-			},
 		},
 	},
 });

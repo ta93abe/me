@@ -22,10 +22,14 @@ const navLabelProps = labelledBy
 	: { "aria-label": ariaLabel };
 ---
 
-<nav class:list={["home-cta", className]} {...navLabelProps} {...(id ? { id } : {})}>
+<nav
+	class:list={["home-cta", className]}
+	{...navLabelProps}
+	{...(id ? { id } : {})}
+>
 	{
 		HOME_CTAS.map((cta) => (
-			<a href={cta.href} class="home-cta-link">
+			<a href={cta.href} class="home-cta-link" data-cta-label={cta.label}>
 				{cta.label}
 			</a>
 		))
@@ -36,8 +40,8 @@ const navLabelProps = labelledBy
 	.home-cta {
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: center;
-		gap: 0.35rem 1.75rem;
+		align-items: center;
+		gap: 0.4rem 2rem;
 		margin: 0;
 		padding: 0;
 	}
@@ -45,17 +49,18 @@ const navLabelProps = labelledBy
 	.home-cta-link {
 		display: inline-flex;
 		align-items: center;
-		min-height: 2.5rem;
-		padding: 0.15rem 0;
-		font-family: var(--font-sans, "Inter", system-ui, sans-serif);
-		font-size: 0.9375rem;
-		font-weight: 500;
+		min-height: 2.75rem;
+		padding: 0.35rem 0;
+		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
+		font-size: 0.96875rem;
+		font-weight: 400;
+		letter-spacing: 0.06em;
 		text-decoration: none;
-		text-underline-offset: 0.22em;
 		color: var(--home-ink-soft, var(--text-secondary));
-		border-bottom: 1px solid
-			color-mix(in srgb, var(--home-primary, var(--primary-color)) 45%, transparent);
-		transition: color 0.15s ease, border-color 0.15s ease;
+		border-bottom: 1px solid transparent;
+		transition:
+			color 0.2s ease,
+			border-color 0.2s ease;
 	}
 
 	.home-cta-link:hover,
@@ -75,7 +80,8 @@ const navLabelProps = labelledBy
 	document.querySelectorAll(".home-cta a[href]").forEach((link) => {
 		link.addEventListener("click", () => {
 			window.posthog?.capture("home_cta_clicked", {
-				label: link.textContent?.trim(),
+				label:
+					link.getAttribute("data-cta-label") ?? link.textContent?.trim(),
 				href: link.getAttribute("href"),
 			});
 		});

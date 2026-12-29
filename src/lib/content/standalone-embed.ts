@@ -6,7 +6,7 @@ import { matchStandaloneYoutubeBlock } from "./youtube-url.ts";
 
 /**
  * 段落のソースが「URL（または Markdown リンク）1 つだけ」なら埋め込みにする。
- * 判定は marked 版（`markdown.ts`）と同じ matcher を使い、X → YouTube → Spotify → リンクカードの順で決める。
+ * X → YouTube → Spotify → リンクカードの順で決める。
  */
 export function standaloneEmbed(source: string): BlogEmbed | null {
 	const text = source.trim();

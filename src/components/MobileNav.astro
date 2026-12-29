@@ -55,31 +55,29 @@ const currentPath = Astro.url.pathname;
 			</button>
 		</div>
 
-		<nav aria-label="モバイルナビゲーション">
-			<ul class="mobile-nav-list space-y-1 px-6 py-4">
-				{
-					NAV_LINKS.map((link) => {
-						const active = isActiveNavPath(link.href, currentPath);
-						return (
-							<li>
-								<a
-									href={link.href}
-									aria-current={active ? "page" : undefined}
-									class:list={[
-										"block rounded-lg px-4 py-3 text-lg font-medium transition-colors duration-200 hover:bg-(--bg-secondary) hover:text-(--text-primary)",
-										active
-											? "font-semibold text-(--text-primary)"
-											: "text-(--text-secondary)",
-									]}
-								>
-									{link.text}
-								</a>
-							</li>
-						);
-					})
-				}
-			</ul>
-		</nav>
+		<ul class="mobile-nav-list space-y-1 px-6 py-4">
+			{
+				NAV_LINKS.map((link) => {
+					const active = isActiveNavPath(link.href, currentPath);
+					return (
+						<li>
+							<a
+								href={link.href}
+								aria-current={active ? "page" : undefined}
+								class:list={[
+									"block rounded-lg px-4 py-3 text-lg font-medium transition-colors duration-200 hover:bg-(--bg-secondary) hover:text-(--text-primary)",
+									active
+										? "font-semibold text-(--text-primary)"
+										: "text-(--text-secondary)",
+								]}
+							>
+								{link.text}
+							</a>
+						</li>
+					);
+				})
+			}
+		</ul>
 	</dialog>
 </div>
 

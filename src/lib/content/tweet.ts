@@ -1,3 +1,11 @@
+import {
+	escapeHtml,
+	httpsUrl,
+	isRecord,
+	nonEmpty,
+	readJson,
+	safeHttpHref,
+} from "./embed-utils.ts";
 import { isTweetId } from "./tweet-url.ts";
 
 const SYNDICATION_URL = "https://cdn.syndication.twimg.com/tweet-result";
@@ -55,52 +63,18 @@ export type TweetEmbedData = {
 	quoted?: TweetEmbedData;
 };
 
-export type TweetFetcher = (id: string) => Promise<TweetEmbedData | null>;
-
 export type TweetFetchOptions = {
 	fetch?: typeof fetch;
 };
 
-function escapeHtml(value: string): string {
-	return value
-		.replaceAll("&", "&amp;")
-		.replaceAll("<", "&lt;")
-		.replaceAll(">", "&gt;")
-		.replaceAll('"', "&quot;")
-		.replaceAll("'", "&#39;");
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null;
-}
-
 function stringValue(value: unknown): string | undefined {
 	return typeof value === "string" ? value : undefined;
-}
-
-function nonEmpty(value: unknown): string | undefined {
-	return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
 function numberValue(value: unknown): number | undefined {
 	return typeof value === "number" && Number.isFinite(value)
 		? value
 		: undefined;
-}
-
-function httpsUrl(value: unknown): string | undefined {
-	if (typeof value !== "string") {
-		return undefined;
-	}
-	try {
-		const url = new URL(value);
-		if (url.protocol !== "https:") {
-			return undefined;
-		}
-		return url.href;
-	} catch {
-		return undefined;
-	}
 }
 
 function asRange(value: unknown): [number, number] | undefined {
@@ -126,6 +100,10 @@ function largerAvatar(url: string): string {
 
 function profileUrl(screenName: string): string {
 	return `https://x.com/${encodeURIComponent(screenName)}`;
+}
+
+function statusUrl(screenName: string, id: string): string {
+	return `https://x.com/${encodeURIComponent(screenName)}/status/${encodeURIComponent(id)}`;
 }
 
 function xLogoSvg(): string {
@@ -250,8 +228,13 @@ function renderQuoted(quoted: TweetEmbedData): string {
 }
 
 export function tweetFallbackHtml(href: string): string {
-	const display = href.replace(/^https:\/\//, "");
-	return `<blockquote class="tweet-embed tweet-embed-fallback"><a class="tweet-embed-fallback-link" href="${escapeHtml(href)}" rel="noopener noreferrer" target="_blank">${xLogoSvg()}<span class="tweet-embed-fallback-copy"><span class="tweet-embed-fallback-title">Xでポストを見る</span><span class="tweet-embed-fallback-url">${escapeHtml(display)}</span></span></a></blockquote>\n`;
+	const safeHref = safeHttpHref(href);
+	const display = (safeHref ?? href).replace(/^https:\/\//, "");
+	const inner = `${xLogoSvg()}<span class="tweet-embed-fallback-copy"><span class="tweet-embed-fallback-title">Xでポストを見る</span><span class="tweet-embed-fallback-url">${escapeHtml(display)}</span></span>`;
+	if (!safeHref) {
+		return `<blockquote class="tweet-embed tweet-embed-fallback"><span class="tweet-embed-fallback-link">${inner}</span></blockquote>\n`;
+	}
+	return `<blockquote class="tweet-embed tweet-embed-fallback"><a class="tweet-embed-fallback-link" href="${escapeHtml(safeHref)}" rel="noopener noreferrer" target="_blank">${inner}</a></blockquote>\n`;
 }
 
 export type TweetEmbedOptions = {
@@ -288,24 +271,6 @@ function syndicationRequestUrl(id: string): string {
 	url.searchParams.set("token", syndicationToken(id));
 	url.searchParams.set("features", SYNDICATION_FEATURES);
 	return url.toString();
-}
-
-async function readJson(
-	fetchImpl: typeof fetch,
-	url: string,
-): Promise<unknown> {
-	const response = await fetchImpl(url, {
-		headers: { accept: "application/json" },
-		signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-	});
-	if (!response.ok) {
-		return null;
-	}
-	const contentType = response.headers.get("content-type") ?? "";
-	if (!contentType.includes("json")) {
-		return null;
-	}
-	return response.json();
 }
 
 function collectEntities(raw: unknown): TweetTextEntity[] {
@@ -406,7 +371,14 @@ function fromSyndication(
 	const user = isRecord(data.user) ? data.user : null;
 	const screenName = user ? nonEmpty(user.screen_name) : undefined;
 	const name = user ? nonEmpty(user.name) : undefined;
-	if (!id || text === undefined || !createdAt || !screenName || !name) {
+	if (
+		!id ||
+		!isTweetId(id) ||
+		text === undefined ||
+		!createdAt ||
+		!screenName ||
+		!name
+	) {
 		return null;
 	}
 
@@ -415,7 +387,7 @@ function fromSyndication(
 
 	return {
 		id,
-		url: `https://x.com/${screenName}/status/${id}`,
+		url: statusUrl(screenName, id),
 		text,
 		createdAt,
 		displayTextRange: asRange(data.display_text_range),
@@ -448,7 +420,7 @@ function fromFxtwitter(
 	const author = isRecord(tweet.author) ? tweet.author : null;
 	const screenName = author ? nonEmpty(author.screen_name) : undefined;
 	const name = author ? nonEmpty(author.name) : undefined;
-	if (!id || text === undefined || !screenName || !name) {
+	if (!id || !isTweetId(id) || text === undefined || !screenName || !name) {
 		return null;
 	}
 
@@ -472,7 +444,7 @@ function fromFxtwitter(
 
 	return {
 		id,
-		url: `https://x.com/${screenName}/status/${id}`,
+		url: statusUrl(screenName, id),
 		text,
 		createdAt: createdAt.toISOString(),
 		author: {
@@ -506,7 +478,7 @@ export async function fetchTweetEmbed(
 
 	try {
 		const syndication = fromSyndication(
-			await readJson(fetchImpl, syndicationRequestUrl(id)),
+			await readJson(fetchImpl, syndicationRequestUrl(id), FETCH_TIMEOUT_MS),
 		);
 		if (syndication) {
 			return syndication;
@@ -516,7 +488,9 @@ export async function fetchTweetEmbed(
 	}
 
 	try {
-		return fromFxtwitter(await readJson(fetchImpl, `${FXTWITTER_URL}${id}`));
+		return fromFxtwitter(
+			await readJson(fetchImpl, `${FXTWITTER_URL}${id}`, FETCH_TIMEOUT_MS),
+		);
 	} catch {
 		return null;
 	}

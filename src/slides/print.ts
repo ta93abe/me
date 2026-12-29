@@ -1,3 +1,17 @@
+function addClassToken(
+	tag: string,
+	requiredToken: string,
+	addedToken: string,
+): string {
+	return tag.replace(/\bclass="([^"]*)"/, (full, classValue: string) => {
+		const tokens = classValue.split(/\s+/).filter(Boolean);
+		if (!tokens.includes(requiredToken) || tokens.includes(addedToken)) {
+			return full;
+		}
+		return `class="${[...tokens, addedToken].join(" ")}"`;
+	});
+}
+
 /**
  * print / PDF 用に、プレイヤー向けに出したスライドをすべて開く。
  * - 全スライドを is-active にし、hidden / inert を外す
@@ -6,18 +20,22 @@
  */
 export function revealPrintSlidesHtml(html: string): string {
 	return html
+		.replace(/<section\b[^>]*>/g, (tag) => {
+			if (!/\bclass="[^"]*\bslide\b[^"]*"/.test(tag)) {
+				return tag;
+			}
+			const activated = addClassToken(tag, "slide", "is-active");
+			return activated
+				.replace(/\s+hidden(?:=(?:"[^"]*"|'[^']*'|[^\s>]*))?(?=[\s>])/g, "")
+				.replace(/\s+inert(?:=(?:"[^"]*"|'[^']*'|[^\s>]*))?(?=[\s>])/g, "");
+		})
 		.replace(
-			/<section class="slide"(?![^>]*is-active)/g,
-			'<section class="slide is-active"',
+			/<[a-z][a-z0-9-]*\b[^>]*\bclass="[^"]*\bfragment\b[^"]*"[^>]*>/gi,
+			(tag) => addClassToken(tag, "fragment", "is-visible"),
 		)
 		.replace(
-			/(<section class="slide[^"]*"[^>]*?)\s+hidden(?:="")?\s+inert(?:="")?/g,
-			"$1",
-		)
-		.replace(/\bclass="fragment"/g, 'class="fragment is-visible"')
-		.replace(
-			/\bclass="line"(\s+data-click-highlight=)/g,
-			'class="line is-highlighted"$1',
+			/<[a-z][a-z0-9-]*\b(?=[^>]*\bdata-click-highlight=)[^>]*\bclass="[^"]*\bline\b[^"]*"[^>]*>/gi,
+			(tag) => addClassToken(tag, "line", "is-highlighted"),
 		)
 		.replace(/\s+loading="lazy"/g, "");
 }

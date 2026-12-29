@@ -28,7 +28,9 @@ import {
 describe("webfont subset helpers (TA-2173)", () => {
 	it("collects only characters outside Latin-1", () => {
 		const chars = collectNonLatinChars(["abc é 日本語。", "語🍚"]);
-		expect([...chars].sort()).toEqual(["。", "日", "本", "語", "🍚"].sort());
+		expect([...chars].toSorted()).toEqual(
+			["。", "日", "本", "語", "🍚"].toSorted(),
+		);
 	});
 
 	it("decodes character references and drops style blocks", () => {

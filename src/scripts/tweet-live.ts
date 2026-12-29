@@ -26,7 +26,6 @@ function loadWidgets(): Promise<TwitterWidgets> {
 		const script = document.createElement("script");
 		script.src = TWEET_WIDGETS_SRC;
 		script.async = true;
-		script.charset = "utf-8";
 		script.addEventListener("load", () =>
 			window.twttr?.widgets
 				? resolve(window.twttr)
@@ -60,6 +59,12 @@ async function mount(frame: HTMLElement): Promise<void> {
 	}
 }
 
+function startLiveTweet(frame: HTMLElement): void {
+	mount(frame).catch(() => {
+		// 静的カードを残す
+	});
+}
+
 /**
  * `<Tweet live />` を、画面に近づいたときに X の公式埋め込みへ差し替える。
  * widgets.js はページに live があるときだけ読む。失敗したら静的カードのまま。
@@ -69,13 +74,8 @@ export function mountLiveTweets(root: ParentNode = document): void {
 	if (frames.length === 0) {
 		return;
 	}
-	const start = (frame: HTMLElement) => {
-		mount(frame).catch(() => {
-			// 静的カードを残す
-		});
-	};
 	if (typeof window.IntersectionObserver !== "function") {
-		frames.forEach(start);
+		frames.forEach(startLiveTweet);
 		return;
 	}
 	const observer = new IntersectionObserver(
@@ -83,7 +83,7 @@ export function mountLiveTweets(root: ParentNode = document): void {
 			for (const entry of entries) {
 				if (entry.isIntersecting) {
 					observer.unobserve(entry.target);
-					start(entry.target as HTMLElement);
+					startLiveTweet(entry.target as HTMLElement);
 				}
 			}
 		},

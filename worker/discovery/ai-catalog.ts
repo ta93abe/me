@@ -1,6 +1,4 @@
-const SITE_URL = "https://ta93abe.com";
-const SITE_HOST = "ta93abe.com";
-const SITE_TITLE = "Takumi Abe / ta93abe";
+import { SITE_HOST, SITE_TITLE, SITE_URL } from "../site-constants.ts";
 
 export const HOST_DID = `did:web:${SITE_HOST}`;
 export const DID_WEB_PATH = "/.well-known/did.json";
@@ -78,7 +76,7 @@ export function aiCatalog(): AiCatalogManifest {
 			{
 				identifier: `urn:air:${SITE_HOST}:skills:index`,
 				displayName: "Agent Skills index",
-				type: "application/json",
+				type: "application/agent-skills+json",
 				url: `${SITE_URL}/.well-known/agent-skills/index.json`,
 				description:
 					"Index of Agent Skills published by ta93abe.com for crawl and discovery.",
@@ -93,7 +91,7 @@ export function aiCatalog(): AiCatalogManifest {
 			{
 				identifier: `urn:air:${SITE_HOST}:skill:site-overview`,
 				displayName: "Site Overview skill",
-				type: "application/ai-skill+md",
+				type: "application/agent-skills+md",
 				url: `${SITE_URL}/.well-known/agent-skills/site-overview/SKILL.md`,
 				description:
 					"Skill for understanding public content, discovery files, and crawl preferences on ta93abe.com.",
@@ -108,6 +106,7 @@ export function aiCatalog(): AiCatalogManifest {
 			{
 				identifier: `urn:air:${SITE_HOST}:catalog:api`,
 				displayName: "API Catalog",
+				// RFC 9727. ARD は application/* 拡張を info として許可し、ard-schema の score は落とさない。
 				type: "application/linkset+json",
 				url: `${SITE_URL}/.well-known/api-catalog`,
 				description:
@@ -120,37 +119,10 @@ export function aiCatalog(): AiCatalogManifest {
 					"List the discovery APIs on ta93abe.com",
 				],
 			},
-			{
-				identifier: `urn:air:${SITE_HOST}:doc:llms`,
-				displayName: "llms.txt",
-				type: "text/plain",
-				url: `${SITE_URL}/llms.txt`,
-				description:
-					"Plain-text overview of public pages and machine-readable discovery URLs.",
-				tags: ["llms.txt", "portfolio"],
-				capabilities: ["site-overview"],
-				representativeQueries: [
-					"ta93abe のブログは？",
-					"About はどこ？",
-					"Summarize ta93abe.com for an LLM.",
-					"List the public pages on this site.",
-				],
-			},
-			{
-				identifier: `urn:air:${SITE_HOST}:auth:public`,
-				displayName: "auth.md",
-				type: "text/markdown",
-				url: `${SITE_URL}/auth.md`,
-				description:
-					"Agent authentication notes. Public content requires no credential.",
-				tags: ["auth", "anonymous"],
-				capabilities: ["anonymous-access"],
-				representativeQueries: [
-					"ta93abe.com は認証が必要？",
-					"Does ta93abe.com require authentication?",
-					"How should an agent register for public access?",
-				],
-			},
+			// llms.txt / auth.md は人間・LLM 向け文書。ARD 標準 discovery type
+			// ではない（text/plain、profile 無し text/markdown）ので entries に載せない。
+			// 配信は /llms.txt（text/plain）と /auth.md（text/markdown）のまま。
+			// 辿り先は host.documentationUrl と api-catalog の service-doc（TA-2529）。
 		],
 	};
 }

@@ -1,0 +1,141 @@
+---
+import HomeCtaNav from "@/components/landing/HomeCtaNav.astro";
+import { SECONDARY_LINKS } from "@/config/navigation";
+import { SITE } from "@/config/site";
+---
+
+<section
+	id="colophon"
+	class="home-colophon"
+	aria-labelledby="home-manifesto-heading"
+>
+	<div class="home-colophon-inner">
+		<div class="home-colophon-copy">
+			<h2 id="home-manifesto-heading" class="home-manifesto-heading">
+				入口として
+			</h2>
+			<p class="home-manifesto-lede">{SITE.tagline}</p>
+			<p class="home-manifesto-body">
+				代表作の一覧は Works に、近況は Blog に置く。About と Contact
+				から、仕事の背景と連絡先へ進める。
+			</p>
+
+			<div class="home-colophon-nav">
+				<h2 id="home-cta-heading" class="sr-only">次に進む</h2>
+				<HomeCtaNav labelledBy="home-cta-heading" />
+			</div>
+
+			<ul class="home-secondary-list" aria-label="その他のページ">
+				{
+					SECONDARY_LINKS.map((link) => (
+						<li class="home-secondary-item">
+							<a href={link.href} class="home-secondary-link">
+								{link.text}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+	</div>
+</section>
+
+<style>
+	.home-colophon {
+		background: var(--home-paper-tint, var(--bg-secondary));
+		color: var(--home-ink, var(--text-primary));
+		border-top: 1px solid var(--home-rule, var(--border-color));
+		padding-block: 4.5rem 5rem;
+		scroll-margin-top: calc(var(--header-height) + 1rem);
+	}
+
+	@media (min-width: 768px) {
+		.home-colophon {
+			padding-block: 6rem 6.5rem;
+		}
+	}
+
+	.home-colophon-inner {
+		max-width: 60rem;
+		margin-inline: auto;
+		padding-inline: 1.5rem;
+	}
+
+	.home-colophon-copy {
+		max-width: 38rem;
+	}
+
+	.home-manifesto-heading {
+		margin: 0 0 1.5rem;
+		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
+		font-size: 0.9375rem;
+		font-weight: 400;
+		letter-spacing: 0.16em;
+		color: var(--home-ink-muted, var(--text-muted));
+	}
+
+	.home-manifesto-lede {
+		margin: 0 0 1rem;
+		font-size: 1.0625rem;
+		line-height: 1.95;
+		letter-spacing: 0.02em;
+		color: var(--home-ink, var(--text-primary));
+	}
+
+	.home-manifesto-body {
+		margin: 0;
+		font-size: 0.9375rem;
+		line-height: 2;
+		letter-spacing: 0.02em;
+		color: var(--home-ink-soft, var(--text-secondary));
+	}
+
+	.home-colophon-nav {
+		margin-top: 2.25rem;
+	}
+
+	.home-secondary-list {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0;
+		margin: 1.75rem 0 0;
+		padding: 1.5rem 0 0;
+		border-top: 1px solid var(--home-rule, var(--border-color));
+		list-style: none;
+	}
+
+	.home-secondary-item {
+		display: inline-flex;
+		align-items: center;
+	}
+
+	.home-secondary-item + .home-secondary-item::before {
+		content: "・";
+		margin-inline: 0.45rem;
+		color: var(--home-ink-muted, var(--text-muted));
+	}
+
+	.home-secondary-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.25rem;
+		font-family: var(--font-display, "Shippori Mincho", "Georgia", serif);
+		font-size: 0.875rem;
+		letter-spacing: 0.05em;
+		text-decoration: none;
+		color: var(--home-ink-muted, var(--text-muted));
+		transition: color 0.2s ease;
+	}
+
+	.home-secondary-link:hover,
+	.home-secondary-link:focus-visible {
+		color: var(--home-primary, var(--primary-color));
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.home-secondary-link {
+			transition: none;
+		}
+	}
+</style>

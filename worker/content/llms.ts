@@ -1,4 +1,6 @@
-const DEFAULT_ORIGIN = "https://ta93abe.com";
+import { SITE_TITLE, SITE_URL } from "../site-constants.ts";
+
+const DEFAULT_ORIGIN = SITE_URL;
 
 export type LlmsFileListItem = {
 	name: string;
@@ -6,7 +8,7 @@ export type LlmsFileListItem = {
 	description: string;
 };
 
-export const LLMS_SITE_TITLE = "Takumi Abe / ta93abe";
+export const LLMS_SITE_TITLE = SITE_TITLE;
 export const LLMS_SITE_DESCRIPTION =
 	"Personal portfolio site for Takumi Abe (ta93abe), including blog posts, talks, slides, tools, gadgets, and social links.";
 

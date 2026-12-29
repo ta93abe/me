@@ -1,29 +1,33 @@
-import { isHtmlContentType } from "./markdown-response.ts";
+import { isHtmlContentType } from "./http-utils.ts";
 
 const HEAD_SCAN_LIMIT = 100_000;
+const HEAD_END_PATTERN = /<\/head>/i;
+const HTML_COMMENT_PATTERN = /<!--[\s\S]*?-->/g;
 
 const CSP_META_TAG =
 	/<meta\s+[^>]*http-equiv\s*=\s*["']content-security-policy["'][^>]*>/i;
+const CONTENT_DOUBLE_QUOTED = /\scontent\s*=\s*"([^"]*)"/i;
+const CONTENT_SINGLE_QUOTED = /\scontent\s*=\s*'([^']*)'/i;
 
 function unescapeHtmlAttr(value: string): string {
 	return value
 		.replaceAll("&quot;", '"')
 		.replaceAll("&#34;", '"')
+		.replaceAll("&#x22;", '"')
+		.replaceAll("&#X22;", '"')
 		.replaceAll("&apos;", "'")
 		.replaceAll("&#39;", "'")
+		.replaceAll("&#x27;", "'")
+		.replaceAll("&#X27;", "'")
 		.replaceAll("&amp;", "&");
 }
 
-function attrValue(tag: string, name: string): string | null {
-	const doubleQuoted = tag.match(
-		new RegExp(`\\s${name}\\s*=\\s*"([^"]*)"`, "i"),
-	);
+function contentAttrValue(tag: string): string | null {
+	const doubleQuoted = tag.match(CONTENT_DOUBLE_QUOTED);
 	if (doubleQuoted?.[1] !== undefined) {
 		return unescapeHtmlAttr(doubleQuoted[1]);
 	}
-	const singleQuoted = tag.match(
-		new RegExp(`\\s${name}\\s*=\\s*'([^']*)'`, "i"),
-	);
+	const singleQuoted = tag.match(CONTENT_SINGLE_QUOTED);
 	if (singleQuoted?.[1] !== undefined) {
 		return unescapeHtmlAttr(singleQuoted[1]);
 	}
@@ -31,11 +35,12 @@ function attrValue(tag: string, name: string): string | null {
 }
 
 function headPrefix(html: string): string {
-	const end = html.indexOf("</head>");
-	if (end === -1) {
-		return html.slice(0, HEAD_SCAN_LIMIT);
-	}
-	return html.slice(0, Math.min(end + "</head>".length, HEAD_SCAN_LIMIT));
+	const end = html.search(HEAD_END_PATTERN);
+	const slice =
+		end === -1
+			? html.slice(0, HEAD_SCAN_LIMIT)
+			: html.slice(0, Math.min(end + "</head>".length, HEAD_SCAN_LIMIT));
+	return slice.replace(HTML_COMMENT_PATTERN, "");
 }
 
 /**
@@ -47,8 +52,9 @@ export function extractCspFromHtml(html: string): string | null {
 	if (!tag) {
 		return null;
 	}
-	const content = attrValue(tag, "content");
-	return content?.trim() ? content.trim() : null;
+	const content = contentAttrValue(tag);
+	const sanitized = content?.replace(/[\r\n]+/g, " ").trim();
+	return sanitized ? sanitized : null;
 }
 
 /**
@@ -57,6 +63,74 @@ export function extractCspFromHtml(html: string): string | null {
  * 既にヘッダがある応答（blog など）はそのまま返す。
  */
 const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
+
+async function readHeadAndStream(body: ReadableStream<Uint8Array>): Promise<{
+	prefix: string;
+	stream: ReadableStream<Uint8Array>;
+}> {
+	const reader = body.getReader();
+	const decoder = new TextDecoder("utf-8", { fatal: false });
+	const buffered: Uint8Array[] = [];
+	let decoded = "";
+	let totalBytes = 0;
+	let finished = false;
+
+	while (totalBytes < HEAD_SCAN_LIMIT) {
+		const { done, value } = await reader.read();
+		if (done) {
+			finished = true;
+			break;
+		}
+		buffered.push(value);
+		totalBytes += value.byteLength;
+		decoded += decoder.decode(value, { stream: true });
+		if (HEAD_END_PATTERN.test(decoded)) {
+			break;
+		}
+	}
+	decoded += decoder.decode();
+
+	if (finished) {
+		reader.releaseLock();
+	}
+
+	let index = 0;
+	const stream = new ReadableStream<Uint8Array>({
+		async pull(controller) {
+			if (index < buffered.length) {
+				controller.enqueue(buffered[index++]);
+				if (finished && index >= buffered.length) {
+					controller.close();
+				}
+				return;
+			}
+			if (finished) {
+				controller.close();
+				return;
+			}
+			const { done, value } = await reader.read();
+			if (done) {
+				finished = true;
+				reader.releaseLock();
+				controller.close();
+				return;
+			}
+			controller.enqueue(value);
+		},
+		async cancel(reason) {
+			if (!finished) {
+				finished = true;
+				try {
+					await reader.cancel(reason);
+				} finally {
+					reader.releaseLock();
+				}
+			}
+		},
+	});
+
+	return { prefix: decoded, stream };
+}
 
 export async function promoteHtmlCspHeader(
 	response: Response,
@@ -74,10 +148,10 @@ export async function promoteHtmlCspHeader(
 		return response;
 	}
 
-	const html = await response.text();
-	const csp = extractCspFromHtml(html);
+	const { prefix, stream } = await readHeadAndStream(response.body);
+	const csp = extractCspFromHtml(prefix);
 	if (!csp) {
-		return new Response(html, {
+		return new Response(stream, {
 			status: response.status,
 			statusText: response.statusText,
 			headers: response.headers,
@@ -86,7 +160,7 @@ export async function promoteHtmlCspHeader(
 
 	const headers = new Headers(response.headers);
 	headers.set("Content-Security-Policy", csp);
-	return new Response(html, {
+	return new Response(stream, {
 		status: response.status,
 		statusText: response.statusText,
 		headers,

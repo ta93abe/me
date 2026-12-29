@@ -9,12 +9,17 @@ on:
     branches:
       - main
 
+concurrency:
+  group: verify-lockfile-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
     steps:

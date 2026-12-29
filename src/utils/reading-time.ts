@@ -1,3 +1,5 @@
+const DEFAULT_WORDS_PER_MINUTE = 400;
+
 /**
  * Calculate reading time for content
  * @param content - The text content to analyze
@@ -6,19 +8,23 @@
  */
 export const getReadingTime = (
 	content: string,
-	wordsPerMinute = 400,
+	wordsPerMinute = DEFAULT_WORDS_PER_MINUTE,
 ): number => {
-	// For Japanese text, count characters instead of words
-	// Remove HTML tags, code blocks, and whitespace
+	const rate =
+		Number.isFinite(wordsPerMinute) && wordsPerMinute > 0
+			? wordsPerMinute
+			: DEFAULT_WORDS_PER_MINUTE;
+
+	// Strip code before HTML tags so `<`/`>` operators inside code do not eat across fences
 	const cleanContent = content
-		.replace(/<[^>]*>/g, "") // Remove HTML tags
 		.replace(/```[\s\S]*?```/g, "") // Remove code blocks
 		.replace(/`[^`]*`/g, "") // Remove inline code
+		.replace(/<[^>]*>/g, "") // Remove HTML tags
 		.replace(/\s+/g, ""); // Remove whitespace
 
 	// Calculate based on character count for Japanese
 	const characters = cleanContent.length;
-	const minutes = Math.ceil(characters / wordsPerMinute);
+	const minutes = Math.ceil(characters / rate);
 
 	return Math.max(1, minutes);
 };

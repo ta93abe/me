@@ -169,4 +169,38 @@ describe("resolveFavicon", () => {
 		expect(first).toMatch(/^data:image\/png;base64,/);
 		expect(fetchImpl).toHaveBeenCalledOnce();
 	});
+
+	it("blocks private candidates, private redirects, and oversized favicons", async () => {
+		const requested: string[] = [];
+		const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+			const url = String(input);
+			requested.push(url);
+			if (url === "https://example.com/redirect.png") {
+				return new Response(null, {
+					status: 302,
+					headers: { location: "https://127.0.0.1/secret.png" },
+				});
+			}
+			if (url === "https://example.com/big.png") {
+				return new Response(new Uint8Array(40_000), {
+					headers: {
+						"content-type": "image/png",
+						"content-length": "40000",
+					},
+				});
+			}
+			return new Response("no", { status: 404 });
+		});
+
+		const favicon = await resolveFavicon("example.com", {
+			fetch: fetchImpl,
+			candidates: [
+				"https://127.0.0.1/icon.png",
+				"https://example.com/redirect.png",
+				"https://example.com/big.png",
+			],
+		});
+		expect(favicon).toBe(DEFAULT_EMBED_FAVICON);
+		expect(requested.some((url) => url.includes("127.0.0.1"))).toBe(false);
+	});
 });

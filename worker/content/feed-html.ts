@@ -4,7 +4,7 @@ import { parse } from "node-html-parser";
 const marked = new Marked({ gfm: true });
 
 const UNSAFE_SELECTOR =
-	"script, style, iframe, object, embed, noscript, link, meta";
+	"script, style, iframe, object, embed, noscript, link, meta, svg, math, base, form, input, button, textarea, select, template, applet, frame, frameset";
 
 const URL_ATTRS = new Set([
 	"href",
@@ -14,28 +14,48 @@ const URL_ATTRS = new Set([
 	"poster",
 	"data",
 	"xlink:href",
+	"background",
+	"ping",
+	"cite",
+	"longdesc",
 ]);
+
+const SAFE_URL_SCHEME = /^(?:https?|mailto):/;
+const SAFE_DATA_IMAGE_URL = /^data:image\/(?:png|jpeg|jpg|gif|webp);base64,/;
+const HAS_URL_SCHEME = /^[a-z][a-z0-9+.-]*:/;
+
+function fromSafeCodePoint(code: number): string {
+	if (!Number.isInteger(code) || code < 0 || code > 0x10ffff) {
+		return "";
+	}
+	return String.fromCodePoint(code);
+}
 
 function decodeHtmlEntities(value: string): string {
 	return value
 		.replace(/&colon;/gi, ":")
 		.replace(/&tab;/gi, "\t")
 		.replace(/&newline;/gi, "\n")
-		.replace(/&#x([0-9a-fA-F]+);?/g, (_, hex: string) => {
-			const code = Number.parseInt(hex, 16);
-			return Number.isFinite(code) ? String.fromCodePoint(code) : "";
-		})
-		.replace(/&#(\d+);?/g, (_, dec: string) => {
-			const code = Number(dec);
-			return Number.isFinite(code) ? String.fromCodePoint(code) : "";
-		});
+		.replace(/&#x([0-9a-fA-F]+);?/g, (_, hex: string) =>
+			fromSafeCodePoint(Number.parseInt(hex, 16)),
+		)
+		.replace(/&#(\d+);?/g, (_, dec: string) =>
+			fromSafeCodePoint(Number.parseInt(dec, 10)),
+		);
 }
 
 function stripUrlNoise(value: string): string {
 	let result = "";
 	for (const char of value) {
 		const code = char.codePointAt(0) ?? 0;
-		if (code <= 0x20 || code === 0xa0 || code === 0x200b) {
+		if (
+			code <= 0x20 ||
+			code === 0x7f ||
+			code === 0xa0 ||
+			code === 0x200b ||
+			code === 0xfeff ||
+			code === 0xfffd
+		) {
 			continue;
 		}
 		result += char;
@@ -45,10 +65,14 @@ function stripUrlNoise(value: string): string {
 
 function isDangerousUrl(value: string): boolean {
 	const normalized = stripUrlNoise(decodeHtmlEntities(value)).toLowerCase();
+	if (normalized.length === 0) {
+		return false;
+	}
+	if (!HAS_URL_SCHEME.test(normalized)) {
+		return false;
+	}
 	return (
-		normalized.startsWith("javascript:") ||
-		normalized.startsWith("vbscript:") ||
-		normalized.startsWith("data:text/html")
+		!SAFE_URL_SCHEME.test(normalized) && !SAFE_DATA_IMAGE_URL.test(normalized)
 	);
 }
 
@@ -67,7 +91,7 @@ export function sanitizeFeedHtml(html: string): string {
 	for (const node of root.querySelectorAll("*")) {
 		for (const [name, value] of Object.entries(node.attributes)) {
 			const attr = name.toLowerCase();
-			if (attr.startsWith("on") || attr === "style") {
+			if (attr.startsWith("on") || attr === "style" || attr === "srcdoc") {
 				node.removeAttribute(name);
 				continue;
 			}

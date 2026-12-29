@@ -62,6 +62,18 @@ describe("deck MDX contract (ADR-0002)", () => {
 		expect(html).not.toMatch(/<(?:pre|span)[^>]*\sstyle=/);
 	});
 
+	it("preserves overlapping click highlight steps on shared lines", async () => {
+		const { html, info } = await compileDeck(
+			deck(
+				"<Code />\n\n```ts {1-2|2-3}\nconst a = 1;\nconst b = 2;\nconst c = 3;\n```",
+			),
+		);
+		expect(info.slides[0].clicks).toBe(1);
+		expect(html).toContain('data-click-highlight="0"');
+		expect(html).toContain('data-click-highlight="0,1"');
+		expect(html).toContain('data-click-highlight="1"');
+	});
+
 	it("follows theme: light for code", async () => {
 		const { html } = await compileDeck(
 			deck("<Code />\n\n```ts\nconst a = 1;\n```", "theme: light"),
@@ -167,6 +179,7 @@ describe("deck MDX contract violations fail the build", () => {
 			/<Split \/> のスライドだけ/,
 		],
 		["split without column", "<Split />\n\n# a", /<Column \/> を 1 つだけ/],
+		["empty split pane", "<Split />\n\n<Column />\n\n# 右", /左右どちらかが空/],
 		["empty click part", "a\n\n<Click />\n\n<Click />\n\nb", /あいだが空/],
 		[
 			"clicks without list",

@@ -55,6 +55,10 @@ describe("deck frontmatter", () => {
 			"title: Demo\ndate: 2026-09-06\ndescription: demo\nslug: Demo_1",
 		],
 		["bad date", "title: Demo\ndate: 9/6\ndescription: demo\nslug: demo"],
+		[
+			"impossible calendar date",
+			'title: Demo\ndate: "2026-02-30"\ndescription: demo\nslug: demo',
+		],
 		["missing description", "title: Demo\ndate: 2026-09-06\nslug: demo"],
 		["bad accent", `${base}\naccent: purple`],
 	])("rejects %s", (_name, frontmatter) => {

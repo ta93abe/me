@@ -26,6 +26,7 @@ const SLIDE_ANIM_FALLBACK_MS = 450;
 let chromeIdleTimer = null;
 let slideAnimTimer = null;
 let slideAnimating = false;
+let activeAnimCleanup = null;
 
 if (!deck || slides.length === 0) {
 	throw new Error("deck is missing");
@@ -71,6 +72,11 @@ function clearSlideAnimTimer() {
 
 function finishSlideAnimation(outgoing, incoming) {
 	clearSlideAnimTimer();
+	if (activeAnimCleanup) {
+		const cleanup = activeAnimCleanup;
+		activeAnimCleanup = null;
+		cleanup();
+	}
 	slideAnimating = false;
 	deck.classList.remove("is-slide-animating");
 	outgoing?.classList.remove("is-leaving", "is-slide-run");
@@ -88,6 +94,11 @@ function animateSlideChange(fromIndex, toIndex) {
 	}
 
 	clearSlideAnimTimer();
+	if (activeAnimCleanup) {
+		const cleanup = activeAnimCleanup;
+		activeAnimCleanup = null;
+		cleanup();
+	}
 	slideAnimating = true;
 	const direction = toIndex > fromIndex ? 1 : -1;
 
@@ -114,7 +125,6 @@ function animateSlideChange(fromIndex, toIndex) {
 	});
 
 	const onDone = () => {
-		incoming.removeEventListener("transitionend", onTransitionEnd);
 		finishSlideAnimation(outgoing, incoming);
 	};
 
@@ -131,6 +141,9 @@ function animateSlideChange(fromIndex, toIndex) {
 		onDone();
 	};
 
+	activeAnimCleanup = () => {
+		incoming.removeEventListener("transitionend", onTransitionEnd);
+	};
 	incoming.addEventListener("transitionend", onTransitionEnd);
 	slideAnimTimer = window.setTimeout(onDone, SLIDE_ANIM_FALLBACK_MS);
 }
@@ -241,11 +254,11 @@ function renderClicks(slide) {
 	});
 	const highlights = slide.querySelectorAll("[data-click-highlight]");
 	highlights.forEach((node) => {
-		const step = Number.parseInt(
-			node.getAttribute("data-click-highlight") ?? "0",
-			10,
-		);
-		node.classList.toggle("is-highlighted", overview || click === step);
+		const raw = node.getAttribute("data-click-highlight") ?? "0";
+		const steps = raw
+			.split(",")
+			.map((part) => Number.parseInt(part.trim(), 10));
+		node.classList.toggle("is-highlighted", overview || steps.includes(click));
 	});
 }
 
@@ -422,6 +435,30 @@ function toggleHelp() {
 	syncChromeIdlePolicy();
 }
 
+function isEditableTarget(target) {
+	if (!(target instanceof Element)) {
+		return false;
+	}
+	return Boolean(
+		target.closest(
+			"input, textarea, select, [contenteditable=''], [contenteditable='true']",
+		),
+	);
+}
+
+function isInteractiveSpaceTarget(target) {
+	if (!(target instanceof Element)) {
+		return false;
+	}
+	return Boolean(target.closest('a[href], button, summary, [role="button"]'));
+}
+
+if (helpDialog instanceof HTMLDialogElement) {
+	helpDialog.addEventListener("close", () => {
+		syncChromeIdlePolicy();
+	});
+}
+
 window.addEventListener("keydown", (event) => {
 	wakeChrome();
 
@@ -429,7 +466,8 @@ window.addEventListener("keydown", (event) => {
 		event.defaultPrevented ||
 		event.metaKey ||
 		event.ctrlKey ||
-		event.altKey
+		event.altKey ||
+		isEditableTarget(event.target)
 	) {
 		return;
 	}
@@ -439,6 +477,22 @@ window.addEventListener("keydown", (event) => {
 			event.preventDefault();
 			helpDialog.close();
 		}
+		return;
+	}
+
+	if (overview && (event.key === "Enter" || event.key === " ")) {
+		const focusedSlide =
+			event.target instanceof Element ? event.target.closest(".slide") : null;
+		if (focusedSlide) {
+			event.preventDefault();
+			const nextIndex =
+				Number.parseInt(focusedSlide.getAttribute("data-index") ?? "1", 10) - 1;
+			go(nextIndex, 0);
+			return;
+		}
+	}
+
+	if (event.key === " " && isInteractiveSpaceTarget(event.target)) {
 		return;
 	}
 
@@ -466,9 +520,9 @@ window.addEventListener("keydown", (event) => {
 		case "F":
 			event.preventDefault();
 			if (document.fullscreenElement) {
-				void document.exitFullscreen();
+				document.exitFullscreen().catch(() => {});
 			} else {
-				void document.documentElement.requestFullscreen();
+				document.documentElement.requestFullscreen().catch(() => {});
 			}
 			break;
 		case "o":

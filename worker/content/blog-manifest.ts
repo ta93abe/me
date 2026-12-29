@@ -1,3 +1,5 @@
+import { cancelBody, logStructuredError } from "../http-utils.ts";
+import { toDate } from "./dates.ts";
 import {
 	buildLlmsBlogSection,
 	buildLlmsFullDocument,
@@ -32,14 +34,6 @@ export type BlogManifest = {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null;
-}
-
-function toDate(value: unknown): Date | undefined {
-	if (typeof value !== "string" || value.length === 0) {
-		return undefined;
-	}
-	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
 export function manifestPostsFromJson(value: unknown): LlmsFullPost[] {
@@ -88,10 +82,15 @@ export async function loadBlogManifestPosts(
 			new Request(new URL(BLOG_MANIFEST_PATH, origin)),
 		);
 		if (!response.ok) {
+			await cancelBody(response);
 			return [];
 		}
 		return manifestPostsFromJson(await response.json());
-	} catch {
+	} catch (error) {
+		logStructuredError("blog_manifest_load_failed", {
+			path: BLOG_MANIFEST_PATH,
+			error: error instanceof Error ? error.message : String(error),
+		});
 		return [];
 	}
 }

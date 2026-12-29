@@ -43,31 +43,35 @@ function rgbToHsl(
 	return [h, s, l];
 }
 
+function hue2rgb(p: number, q: number, t: number): number {
+	let tt = t;
+	if (tt < 0) {
+		tt += 1;
+	}
+	if (tt > 1) {
+		tt -= 1;
+	}
+	if (tt < 1 / 6) {
+		return p + (q - p) * 6 * tt;
+	}
+	if (tt < 1 / 2) {
+		return q;
+	}
+	if (tt < 2 / 3) {
+		return p + (q - p) * (2 / 3 - tt) * 6;
+	}
+	return p;
+}
+
+function clampChannel(value: number): number {
+	return Math.max(0, Math.min(255, value));
+}
+
 function hslToRgb(h: number, s: number, l: number): [number, number, number] {
 	if (s === 0) {
 		const v = Math.round(l * 255);
 		return [v, v, v];
 	}
-
-	const hue2rgb = (p: number, q: number, t: number) => {
-		let tt = t;
-		if (tt < 0) {
-			tt += 1;
-		}
-		if (tt > 1) {
-			tt -= 1;
-		}
-		if (tt < 1 / 6) {
-			return p + (q - p) * 6 * tt;
-		}
-		if (tt < 1 / 2) {
-			return q;
-		}
-		if (tt < 2 / 3) {
-			return p + (q - p) * (2 / 3 - tt) * 6;
-		}
-		return p;
-	};
 
 	const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
 	const p = 2 * l - q;
@@ -79,8 +83,7 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
 }
 
 function toHex(r: number, g: number, b: number): string {
-	const clamp = (value: number) => Math.max(0, Math.min(255, value));
-	return `#${[clamp(r), clamp(g), clamp(b)]
+	return `#${[clampChannel(r), clampChannel(g), clampChannel(b)]
 		.map((channel) => channel.toString(16).padStart(2, "0"))
 		.join("")}`;
 }

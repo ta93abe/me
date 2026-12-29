@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-	linkBlockStartIndex,
+	isPublicHttpUrl,
 	matchStandaloneLinkBlock,
 	parseLinkUrl,
 } from "@/lib/content/link-url";
@@ -28,13 +28,28 @@ describe("parseLinkUrl", () => {
 		).toBeNull();
 	});
 
-	it("rejects private, script, and non-http URLs", () => {
+	it("rejects private, loopback, metadata, IPv6 internal, and non-http URLs", () => {
 		expect(parseLinkUrl("javascript:alert(1)")).toBeNull();
 		expect(parseLinkUrl("data:text/html,hi")).toBeNull();
 		expect(parseLinkUrl("https://localhost/secret")).toBeNull();
+		expect(parseLinkUrl("https://localhost./secret")).toBeNull();
+		expect(parseLinkUrl("https://sub.localhost/secret")).toBeNull();
+		expect(parseLinkUrl("https://metadata.google.internal/")).toBeNull();
 		expect(parseLinkUrl("https://127.0.0.1/")).toBeNull();
+		expect(parseLinkUrl("https://127.0.0.2/")).toBeNull();
+		expect(parseLinkUrl("https://0.0.0.0/")).toBeNull();
+		expect(parseLinkUrl("https://100.64.0.1/")).toBeNull();
+		expect(
+			parseLinkUrl("https://169.254.169.254/latest/meta-data/"),
+		).toBeNull();
 		expect(parseLinkUrl("https://192.168.0.8/")).toBeNull();
+		expect(parseLinkUrl("https://[::1]/")).toBeNull();
+		expect(parseLinkUrl("https://[::]/")).toBeNull();
+		expect(parseLinkUrl("https://[::ffff:127.0.0.1]/")).toBeNull();
+		expect(parseLinkUrl("https://[fc00::1]/")).toBeNull();
+		expect(parseLinkUrl("https://[fe80::1]/")).toBeNull();
 		expect(parseLinkUrl("not a url")).toBeNull();
+		expect(isPublicHttpUrl(new URL("https://100.128.0.1/"))).toBe(true);
 	});
 });
 
@@ -72,12 +87,5 @@ describe("matchStandaloneLinkBlock", () => {
 			matchStandaloneLinkBlock("See https://example.com here.\n"),
 		).toBeNull();
 		expect(matchStandaloneLinkBlock("x.com/jack\n")).toBeNull();
-	});
-});
-
-describe("linkBlockStartIndex", () => {
-	it("finds the next standalone http(s) URL candidate", () => {
-		expect(linkBlockStartIndex("Hello\n\nhttps://example.com\n")).toBe(6);
-		expect(linkBlockStartIndex("no links")).toBeUndefined();
 	});
 });

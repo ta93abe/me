@@ -30,7 +30,7 @@ if (shallow !== "true") {
 }
 
 try {
-	git(["fetch", "--unshallow"]);
+	git(["fetch", "--unshallow"], { timeout: 30_000 });
 	const after = git(["rev-parse", "--is-shallow-repository"]);
 	console.log(
 		`[unshallow-git] git fetch --unshallow: ok (is-shallow-repository: ${after})`,

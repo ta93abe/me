@@ -249,4 +249,31 @@ describe("fetchTweetEmbed", () => {
 		const fetchImpl = vi.fn(async () => new Response("no", { status: 500 }));
 		expect(await fetchTweetEmbed("20", { fetch: fetchImpl })).toBeNull();
 	});
+
+	it("encodes screen_name and rejects invalid quoted tweet ids", async () => {
+		const fetchImpl = vi.fn(
+			async () =>
+				new Response(
+					JSON.stringify({
+						id_str: "20",
+						text: "hello",
+						created_at: "2026-01-01T00:00:00.000Z",
+						user: { name: "A", screen_name: "a/b?x=1" },
+						quoted_tweet: {
+							id_str: "../evil",
+							text: "bad",
+							created_at: "2026-01-01T00:00:00.000Z",
+							user: { name: "B", screen_name: "b" },
+						},
+					}),
+					{ headers: { "content-type": "application/json" } },
+				),
+		);
+		const tweet = await fetchTweetEmbed("20", { fetch: fetchImpl });
+		expect(tweet?.url).toBe("https://x.com/a%2Fb%3Fx%3D1/status/20");
+		expect(tweet?.quoted).toBeUndefined();
+		expect(tweetEmbedHtml("javascript:alert(1)", null)).not.toContain(
+			'href="javascript:',
+		);
+	});
 });

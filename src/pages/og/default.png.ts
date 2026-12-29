@@ -7,8 +7,9 @@ export const prerender = true;
 
 export const GET: APIRoute = async () => {
 	const png = await generateOgImage({
-		title: SITE.tagline,
-		subtitle: SITE.name,
+		title: SITE.name,
+		description: SITE.tagline,
+		subtitle: SITE.handle,
 		type: "default",
 	});
 
