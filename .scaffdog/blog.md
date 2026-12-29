@@ -1,6 +1,6 @@
 ---
 name: blog
-root: src/content/blog/drafts
+root: src/content/blog
 output: .
 questions:
   slug: 記事のスラッグ
@@ -18,6 +18,7 @@ excerpt: >-
   公開前に記事の要約を書く。
 tags: []
 date: {{ inputs.date }}
+published: false
 ---
 
 ## はじめに
