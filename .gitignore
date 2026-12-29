@@ -39,6 +39,9 @@ pnpm-debug.log*
 .playwright-mcp/
 screenshots/
 
+# E2E runner output
+/.e2e/
+
 # Performance CI (Lighthouse / Browser Run CWV)
 /perf-results/
 
