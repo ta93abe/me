@@ -3,7 +3,7 @@ packages:
 
 # Share the renderer and stylesheet version to keep their class names in sync.
 catalog:
-  katex: ^0.19.1
+  katex: ^0.19.2
 
 allowBuilds:
   core-js: true
