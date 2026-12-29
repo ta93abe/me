@@ -48,6 +48,20 @@ describe("runtime inline styles (TA-1483)", () => {
 		expect(config).not.toMatch(/resource: "'unsafe-inline'", kind: "element"/);
 		expect(config).not.toMatch(/style-src-elem[^;]*unsafe-inline/);
 	});
+
+	it("inlines project stylesheets except webfont @font-face (TA-2674)", () => {
+		expect(readRepo("astro.config.mjs")).toMatch(
+			/inlineStylesheets:\s*"always"/,
+		);
+		expect(readSrc("layouts/Layout.astro")).toMatch(/fonts\.css\?url/);
+		expect(readSrc("layouts/Layout.astro")).not.toMatch(
+			/import\s+"\.\.\/styles\/fonts\.css"/,
+		);
+		expect(readSrc("layouts/SlideDeck.astro")).toMatch(/fonts\.css\?url/);
+		expect(readSrc("layouts/SlideDeck.astro")).not.toMatch(
+			/import\s+"@\/slides\/design-system\/fonts\.css"/,
+		);
+	});
 });
 
 describe("hash-based CSP inline guards (#124 / #325)", () => {
