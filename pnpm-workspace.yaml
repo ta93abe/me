@@ -1,6 +1,10 @@
 packages:
   - "."
 
+# Share the renderer and stylesheet version to keep their class names in sync.
+catalog:
+  katex: ^0.19.1
+
 allowBuilds:
   core-js: true
   esbuild: true
@@ -20,6 +24,7 @@ overrides:
   # Vite の更新は Wrangler の互換性修正と分けて検証する。
   vite: 8.3.8
   browserslist: ">=4.28.7"
+  "rehype-katex>katex": "catalog:"
   # GHSA-42h4-gpjh-8xhf / GHSA-67qx-9g9r-35qr: removeSubsets() の CPU 過負荷と getFeed() のメディア増殖。
   # css-select 5/6 は ^3 を宣言するが、4.1.2 に寄せても svgo / node-html-parser の経路は通る。
   # 上流（svgo / node-html-parser）が css-select 7 + 修正済み domutils を取るまで。

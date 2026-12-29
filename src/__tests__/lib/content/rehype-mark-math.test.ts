@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+
 import rehypeKatex from "rehype-katex";
 import rehypeStringify from "rehype-stringify";
 import remarkMath from "remark-math";
@@ -9,12 +12,12 @@ import { describe, expect, it } from "vitest";
 
 import { HAS_MATH_KEY, rehypeMarkMath } from "@/lib/content/rehype-mark-math";
 
-async function frontmatterOf(markdown: string) {
+async function compileMath(markdown: string) {
 	const file = new VFile({
 		path: "/repo/src/content/blog/demo.mdx",
 		value: markdown,
 	});
-	await unified()
+	const result = await unified()
 		.use(remarkParse)
 		.use(remarkMath)
 		.use(remarkRehype)
@@ -22,8 +25,14 @@ async function frontmatterOf(markdown: string) {
 		.use(rehypeMarkMath)
 		.use(rehypeStringify)
 		.process(file);
-	return (file.data as { astro?: { frontmatter?: Record<string, unknown> } })
-		.astro?.frontmatter;
+	const frontmatter = (
+		file.data as { astro?: { frontmatter?: Record<string, unknown> } }
+	).astro?.frontmatter;
+	return { html: String(result), frontmatter };
+}
+
+async function frontmatterOf(markdown: string) {
+	return (await compileMath(markdown)).frontmatter;
 }
 
 describe("rehypeMarkMath (TA-2763)", () => {
@@ -37,6 +46,18 @@ describe("rehypeMarkMath (TA-2763)", () => {
 
 	it("flags posts with display math", async () => {
 		expect((await frontmatterOf("$$\nx^2\n$$\n"))?.[HAS_MATH_KEY]).toBe(true);
+	});
+
+	it("styles the superscript classes emitted by the math renderer", async () => {
+		const { html } = await compileMath("$x^2$");
+		const sizingClass = html.match(/\b((?:katex-)?sizing)\s/)?.[1];
+		expect(sizingClass).toBeDefined();
+		const require = createRequire(import.meta.url);
+		const css = readFileSync(
+			require.resolve("katex/dist/katex.min.css"),
+			"utf8",
+		);
+		expect(css).toContain(`.${sizingClass}.reset-size`);
 	});
 
 	it("does not flag a single dollar amount", async () => {

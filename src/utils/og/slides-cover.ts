@@ -121,6 +121,8 @@ export function buildSlidesCoverOgElement(
 			style: {
 				width: "100%",
 				height: "100%",
+				// padding を高さに含める。content-box だと 630px を超えてタイトル下端とホスト名が切れる（TA-2761）
+				boxSizing: "border-box",
 				display: "flex",
 				flexDirection: "column",
 				justifyContent: "space-between",
