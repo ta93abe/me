@@ -16,6 +16,7 @@ import subsetFont from "subset-font";
 
 import { PAGE_ALIASES } from "./src/config/redirects.ts";
 import { rehypeBlogHeadingAnchors } from "./src/lib/content/rehype-blog-heading-anchors.ts";
+import { rehypeMarkMath } from "./src/lib/content/rehype-mark-math.ts";
 import { remarkBlogEmbeds } from "./src/lib/content/remark-blog-embeds.ts";
 import { RETIRED_SITE_PREFIXES } from "./src/lib/content/retired-paths.ts";
 import { copySlideMedia } from "./src/slides/copy-media.ts";
@@ -155,6 +156,8 @@ export default defineConfig({
 			],
 			rehypePlugins: [
 				[rehypeKatex, { strict: "ignore" }],
+				// 数式のある記事だけ KaTeX の CSS を読むための印（TA-2763）
+				rehypeMarkMath,
 				rehypeCodeHighlight,
 				// ブログの h2 / h3 に共有リンクを付ける（TA-2762）
 				rehypeBlogHeadingAnchors,
