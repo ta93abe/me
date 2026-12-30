@@ -42,6 +42,29 @@ Parquet なので SQL で簡単にアクセスできます。時刻は timestamp
 
 JSONL を自前で Parquet に変換すればいいのですが、それを dbt v2 がやってくれると言っているのです。
 
+### 履歴があると答えられる問い
+
+1 回分のテレメトリだけなら、dbt の画面出力や `run_results.json` でもほぼ足ります。Parquet をためておく意味が出てくるのは、複数回の実行を比べるときです。「いつから」「どれくらい」「どこが」変わったかを、後から SQL で答えられるようになります。
+
+この記事で確認した列で答えられるものを挙げます。
+
+|問い|使う列|
+| --- | --- |
+| このモデルはいつから遅くなったか | NodeEvaluated（RUN フェーズ）の長さを日付ごとに並べる |
+| 遅くなった原因は SQL の変更か、データ量か、待ち時間か | `content_hash`（定義が変わった日）、`rows_affected`、`idle_time_ms` |
+| よく落ちるモデルやテストはどれか。毎回同じ理由か | `node_outcome`、`node_error_type`、`test_outcome`、`failing_rows` |
+| 失敗は再実行すれば直る種類か | `node_error_type`（`EXTERNAL` なら再実行、`USER` なら修正が必要） |
+| テストの失敗件数は増えているか | `failing_rows` の推移 |
+| ジョブ全体の時間はどこで延びたか | フェーズごとの長さ（PARSE・RENDER・RUN） |
+| SAO やキャッシュでどれだけ省けているか | `node_skip_reason = NODE_SKIP_REASON_CACHED`、`sao_enabled` |
+| どのモデルにいくらかかっているか | `adapter_response`（BigQuery の `bytes_billed` など）や、`query_id` をウェアハウスのクエリ履歴と結合する |
+
+`content_hash` を使うと、「SQL は変わっていないのに遅くなった」ことを見分けられます。その場合、原因はデータ量かウェアハウスの側にあります。
+
+`idle_time_ms`、`adapter_response`、`test_outcome`、`failing_rows` は `attributes` の列ではなく、`attributes.json_payload` の中に入っています。取り出し方は付録にまとめました。
+
+{/* TODO: 実際に複数回実行した履歴で、このうちいくつかの問いに答えるクエリと結果を載せる。adapter_response と query_id は DuckDB では値が入らないので、BigQuery や Snowflake で確認する。 */}
+
 ## DuckDB で中を見てみる
 
 早速 Parquet を生成し、中身をのぞいてみましょう。
@@ -151,22 +174,35 @@ dt=$(date -u +%Y-%m-%d)
 f="telemetry-${ts}.parquet"
 
 set +e
-dbt build --otel-parquet-file-name "$f"
+dbt build --otel-parquet-file-name "$f" --generate-info-schema
 rc=$?
 
-cf r2 objects put "dt=${dt}/${f}" \
+# テレメトリ
+cf r2 objects put "telemetry/dt=${dt}/${f}" \
   --bucket-name dbt-telemetry \
   --file "target/metadata/${f}" \
   --content-type application/vnd.apache.parquet
 
+# info schema（ファイルごとに 1 回ずつ送る）
+for p in target/info_schema/v1/*.parquet; do
+  cf r2 objects put "info_schema/dt=${dt}/run=${ts}/$(basename "$p")" \
+    --bucket-name dbt-telemetry \
+    --file "$p" \
+    --content-type application/vnd.apache.parquet
+done
+
 exit $rc
 ```
+
+テレメトリと info schema は、バケットの中で `telemetry/` と `info_schema/` に分けて置きます。`--generate-info-schema` を付けると、build と同時に `target/info_schema/v1/` へ info schema が書き出されます。
 
 dbt が失敗しても、アップロードは必ず実行します。後から調べたいのは、失敗した回のテレメトリだからです。dbt の終了コードを取っておき、アップロードの後に返すので、ジョブ自体は失敗として扱われます。
 
 `dt=YYYY-MM-DD` のように日付でパスを分けておくと、DuckDB の hive partitioning で期間を絞って読めます。各行に `trace_id` が入っているので、ファイル名に実行 ID を入れなくても実行は区別できます。ファイル名を変えるのは、上書きを避けるためだけです。
 
-`cf r2 objects put` で一度に送れるのは 300MB までです。1 回分は約 110KB なので、気にしなくて大丈夫です。
+`cf r2 objects put` で一度に送れるのは 300MB までです。1 回分はテレメトリが約 110KB、info schema が 39 ファイルで合計約 340KB なので、気にしなくて大丈夫です。`cf` にはディレクトリをまとめて送るコマンドがないので、info schema はファイルごとにループで送ります。
+
+info schema のうち `dbt.*` のビュー（モデルやカラムなど）は、その時点のプロジェクトのスナップショットです。実行ごとに残しておくと、説明やオーナー、カラムの型がいつ変わったかを後から追えます。
 
 Airflow や Dagster で dbt を動かしている場合は、ファイル名にオーケストレーターの run ID を入れると、オーケストレーターの実行とテレメトリを結び付けられます。アップロードは、dbt を実行するのと同じタスクの中で行います。タスクを分けると、別のワーカーで動いたときに `target/` を共有できないからです。
 
@@ -185,12 +221,29 @@ select dt,
        trace_id,
        min(start_time_unix_nano) as started_at,
        count(*) filter (where attributes.node_outcome = 'NODE_OUTCOME_ERROR') as errors
-from read_parquet('r2://dbt-telemetry/*/*.parquet', hive_partitioning = true)
+from read_parquet('r2://dbt-telemetry/telemetry/*/*.parquet', hive_partitioning = true)
 where event_type like '%NodeProcessed'
   and record_type = 'SpanEnd'
 group by all
 order by started_at;
 ```
+
+info schema も同じように読めます。
+
+```sql
+-- 実行ごとの結果。target/ を消さずに実行していると過去の分も入るので、重複を除く
+select distinct on (invocation_id, unique_id)
+       invocation_id, unique_id, status, execution_time, created_at
+from read_parquet('r2://dbt-telemetry/info_schema/*/*/dbt_rt.run_results.parquet', hive_partitioning = true)
+order by invocation_id, unique_id, run desc;
+
+-- モデルの説明が、いつ・どう変わったか
+select dt, run, unique_id, description
+from read_parquet('r2://dbt-telemetry/info_schema/*/*/dbt.models.parquet', hive_partitioning = true)
+order by unique_id, dt, run;
+```
+
+`dbt_rt.invocations` と `dbt_rt.run_results` は、`target/` が残っているかぎり過去の実行も含めてたまっていきます。手元で続けて実行すると、アップロードのたびに同じ実行が重複して入ります。CI のように毎回まっさらな環境で動かすなら、その回の実行だけが入ります。どちらの場合でも読めるように、`invocation_id` で重複を除いています。
 
 1 回分の Parquet は、jaffle-shop の全件 build で約 110KB でした。同じ実行の JSONL は約 1.3MB で、12 倍ほどの差があります。毎日実行して何か月分ためても、R2 のストレージ代はほとんどかかりません。
 
