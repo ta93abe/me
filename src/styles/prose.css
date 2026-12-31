@@ -587,3 +587,34 @@
 		width: 10.5rem;
 	}
 }
+
+/* 見出しの共有リンク（rehype-blog-heading-anchors）。中身は空で、# は CSS で出す */
+.prose :is(h2, h3) {
+	scroll-margin-top: 1.5rem;
+}
+
+.prose .heading-anchor {
+	margin-left: 0.4em;
+	color: var(--text-muted);
+	text-decoration: none;
+	opacity: 0;
+	transition: opacity 0.15s ease;
+}
+
+.prose .heading-anchor::before {
+	content: "#";
+}
+
+.prose :is(h2, h3):hover .heading-anchor {
+	opacity: 1;
+}
+
+.prose .heading-anchor:hover {
+	color: var(--primary-color);
+}
+
+@media (hover: none) {
+	.prose .heading-anchor {
+		opacity: 1;
+	}
+}
