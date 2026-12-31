@@ -1,0 +1,47 @@
+.agent/
+        .agents/skills/.gitignore
+        .claude/skills/.gitignore
+        .cursor/skills/
+        .gemini/
+        .github/skills/
+
+---
+
+問題なければマージして
+
+---
+
+切り替えられる？
+
+---
+
+やって
+
+---
+
+サインインしたよ
+
+---
+
+iiyo
+
+---
+
+ta-2744 のブログを書きたい。Scaffdogで雛形作れる？
+
+---
+
+R2に保存する予定なんだけど、なんの情報が必要？
+
+---
+
+なんでdraft においた？
+
+---
+
+記事ごとの draft: true はサポートしていません。
+サポートしてよ
+
+---
+
+clear
