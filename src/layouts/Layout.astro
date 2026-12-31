@@ -33,7 +33,7 @@ interface Props {
 	flushTop?: boolean;
 	/** true のときビューポートに固定しスクロールを無効化 */
 	lockViewport?: boolean;
-	/** true のとき `/` 用の紫トークン（`data-theme="home"`） */
+	/** true のとき `/` 用の表示（`data-theme="home"`）。配色は全ページ共通 */
 	homeTheme?: boolean;
 	ogImageWidth?: number;
 	ogImageHeight?: number;
@@ -95,7 +95,7 @@ const discoveryLinks = htmlDiscoveryLinks(Astro.site?.href || SITE.url);
 		<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="color-scheme" content="light" />
-		<meta name="theme-color" content="#ffffff" />
+		<meta name="theme-color" content="#f5f1e8" />
 		<!-- @font-face は外部 CSS のままにする。インラインだとサブセット後に
 		     style-src ハッシュが壊れ、日本語 woff2 URL も HTML に出る（TA-2173 / TA-2674）。 -->
 		<link rel="stylesheet" href={fontsHref} />

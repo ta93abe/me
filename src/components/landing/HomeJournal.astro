@@ -84,8 +84,8 @@ function formatJapaneseDate(date: Date | string): string {
 
 <style>
 	.home-journal {
-		background: var(--home-paper, var(--bg-primary));
-		color: var(--home-ink, var(--text-primary));
+		background: var(--bg-primary);
+		color: var(--text-primary);
 		padding-bottom: 5.5rem;
 		scroll-margin-top: calc(var(--header-height) + 1rem);
 	}
@@ -109,7 +109,7 @@ function formatJapaneseDate(date: Date | string): string {
 		gap: 1rem;
 		padding-top: 2rem;
 		padding-bottom: 1.25rem;
-		border-top: 1px solid var(--home-rule, var(--border-color));
+		border-top: 1px solid var(--border-color);
 	}
 
 	.home-chapter-title {
@@ -118,7 +118,7 @@ function formatJapaneseDate(date: Date | string): string {
 		font-size: 0.9375rem;
 		font-weight: 400;
 		letter-spacing: 0.16em;
-		color: var(--home-ink-muted, var(--text-muted));
+		color: var(--text-muted);
 	}
 
 	.home-chapter-more {
@@ -127,13 +127,13 @@ function formatJapaneseDate(date: Date | string): string {
 		min-height: 2.5rem;
 		font-size: 0.875rem;
 		text-decoration: none;
-		color: var(--home-ink-muted, var(--text-muted));
+		color: var(--text-muted);
 		transition: color 0.2s ease;
 	}
 
 	.home-chapter-more:hover,
 	.home-chapter-more:focus-visible {
-		color: var(--home-primary, var(--primary-color));
+		color: var(--primary-color);
 	}
 
 	.home-lead-essay {
@@ -148,7 +148,7 @@ function formatJapaneseDate(date: Date | string): string {
 		font-size: 0.8125rem;
 		letter-spacing: 0.06em;
 		font-variant-numeric: tabular-nums;
-		color: var(--home-ink-muted, var(--text-muted));
+		color: var(--text-muted);
 	}
 
 	.home-lead-title {
@@ -163,13 +163,13 @@ function formatJapaneseDate(date: Date | string): string {
 
 	.home-lead-link {
 		text-decoration: none;
-		color: var(--home-ink, var(--text-primary));
+		color: var(--text-primary);
 		transition: color 0.2s ease;
 	}
 
 	.home-lead-link:hover,
 	.home-lead-link:focus-visible {
-		color: var(--home-primary, var(--primary-color));
+		color: var(--primary-color);
 	}
 
 	.home-lead-excerpt {
@@ -177,7 +177,7 @@ function formatJapaneseDate(date: Date | string): string {
 		font-size: 0.96875rem;
 		line-height: 2.05;
 		letter-spacing: 0.03em;
-		color: var(--home-ink-soft, var(--text-secondary));
+		color: var(--text-secondary);
 	}
 
 	.home-read-link {
@@ -187,13 +187,9 @@ function formatJapaneseDate(date: Date | string): string {
 		min-height: 2.5rem;
 		font-size: 0.875rem;
 		text-decoration: none;
-		color: var(--home-primary, var(--primary-color));
+		color: var(--primary-color);
 		border-bottom: 1px solid
-			color-mix(
-				in srgb,
-				var(--home-primary, var(--primary-color)) 45%,
-				transparent
-			);
+			color-mix(in srgb, var(--primary-color) 45%, transparent);
 		transition:
 			color 0.2s ease,
 			border-color 0.2s ease;
@@ -201,19 +197,19 @@ function formatJapaneseDate(date: Date | string): string {
 
 	.home-read-link:hover,
 	.home-read-link:focus-visible {
-		color: var(--home-primary-hover, var(--primary-hover));
-		border-bottom-color: var(--home-primary-hover, var(--primary-hover));
+		color: var(--primary-hover);
+		border-bottom-color: var(--primary-hover);
 	}
 
 	.home-essay-list {
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		border-top: 1px solid var(--home-rule, var(--border-color));
+		border-top: 1px solid var(--border-color);
 	}
 
 	.home-essay-row {
-		border-bottom: 1px solid var(--home-rule, var(--border-color));
+		border-bottom: 1px solid var(--border-color);
 	}
 
 	.home-essay-link {
@@ -236,7 +232,7 @@ function formatJapaneseDate(date: Date | string): string {
 		font-size: 0.8125rem;
 		letter-spacing: 0.05em;
 		font-variant-numeric: tabular-nums;
-		color: var(--home-ink-muted, var(--text-muted));
+		color: var(--text-muted);
 	}
 
 	.home-essay-row-body {
@@ -252,19 +248,19 @@ function formatJapaneseDate(date: Date | string): string {
 		font-weight: 400;
 		line-height: 1.6;
 		letter-spacing: 0.02em;
-		color: var(--home-ink, var(--text-primary));
+		color: var(--text-primary);
 		transition: color 0.2s ease;
 	}
 
 	.home-essay-row-excerpt {
 		font-size: 0.875rem;
 		line-height: 1.85;
-		color: var(--home-ink-soft, var(--text-secondary));
+		color: var(--text-secondary);
 	}
 
 	.home-essay-link:hover .home-essay-row-title,
 	.home-essay-link:focus-visible .home-essay-row-title {
-		color: var(--home-primary, var(--primary-color));
+		color: var(--primary-color);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

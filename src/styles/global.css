@@ -1,30 +1,29 @@
 @import "tailwindcss";
 
-/* Monochrome color system
+/* 配色（全ページ共通）
  *
- * 白黒（無彩色のグレー）だけで組み、色はアクセントの紫ひとつにする。
- * - ページ地は白。区切りは薄いグレーの面で作る
- * - 本文はほぼ黒（純黒は避ける）
- * - 紫はリンク・強調・トップのシェーダーだけ。ほかの色相は使わない
+ * 生成りの書籍用紙と墨インキ、差し色は古代紫ひとつにする。
+ * - ページ地は生成り。区切りは一段濃い紙色の面と罫線で作る
+ * - 紫はリンク・強調だけ。ほかの色相は使わない
  *   （例外: コードのシンタックスハイライトと、YouTube などの他社ロゴ）
  */
 :root {
 	--header-height: 4rem;
-	--primary-color: #6b4c9a; /* 紫（唯一のアクセント） */
-	--primary-hover: #543a7d;
-	--bg-primary: #ffffff;
-	--bg-secondary: #f5f5f5;
-	--bg-tertiary: #ebebeb;
-	--bg-elevated: #ffffff;
-	--text-primary: #1a1a1a;
-	--text-secondary: #555555;
-	/* WCAG 2.2 AA 4.5:1 on #fff / #f5f5f5 / #ebebeb */
-	--text-muted: #666666;
-	--border-color: #e5e5e5;
-	--link-color: #6b4c9a;
-	--link-hover-color: #543a7d;
-	--blockquote-bg: rgba(107, 76, 154, 0.06);
-	--blockquote-border: #6b4c9a;
+	--primary-color: #6b4358; /* 古代紫（唯一のアクセント） */
+	--primary-hover: #4f2f40;
+	--bg-primary: #f5f1e8;
+	--bg-secondary: #ece6da;
+	--bg-tertiary: #e4ddcf;
+	--bg-elevated: #faf7f0;
+	--text-primary: #24211c;
+	--text-secondary: #544e45;
+	/* WCAG 2.2 AA 4.5:1 on bg-primary / secondary / tertiary */
+	--text-muted: #665f55;
+	--border-color: #d8d0c2;
+	--link-color: #6b4358;
+	--link-hover-color: #4f2f40;
+	--blockquote-bg: rgba(107, 67, 88, 0.06);
+	--blockquote-border: #6b4358;
 	--code-bg: #1e1e1e;
 	--code-text: #f0f0f0;
 	/* 書体は役割ごとに 1 webfont。フォールバックに別 webfont を積むと
@@ -32,28 +31,6 @@
 	--font-sans: "Inter", system-ui, sans-serif;
 	--font-body: "Noto Serif JP", "Georgia", serif;
 	--font-display: "Shippori Mincho", "Georgia", serif;
-}
-
-/* Top `/` only — 生成りの書籍用紙と墨インキ、古代紫の差し色 */
-body[data-theme="home"] {
-	--home-paper: #f5f1e8;
-	--home-paper-elevated: #faf7f0;
-	--home-paper-tint: #ece6da;
-	--home-rule: #d8d0c2;
-	--home-rule-strong: #2c2822;
-	--home-ink: #24211c;
-	--home-ink-soft: #544e45;
-	--home-ink-muted: #665f55;
-	--home-primary: #6b4358;
-	--home-primary-hover: #4f2f40;
-
-	--bg-primary: var(--home-paper);
-	--text-primary: var(--home-ink);
-	--text-secondary: var(--home-ink-soft);
-	--link-color: var(--home-primary);
-	--link-hover-color: var(--home-primary-hover);
-	--primary-color: var(--home-primary);
-	--primary-hover: var(--home-primary-hover);
 }
 
 body[data-theme="home"]:not(.lock-viewport)::before {
@@ -65,8 +42,8 @@ body[data-theme="home"]:not(.lock-viewport)::after {
 }
 
 body[data-theme="home"] footer {
-	border-top: 1px solid var(--home-rule);
-	background-color: var(--home-paper);
+	border-top: 1px solid var(--border-color);
+	background-color: var(--bg-primary);
 }
 
 /* Base */
@@ -252,6 +229,6 @@ main header p,
 
 /* Selection（淡い紫） */
 ::selection {
-	background: rgba(107, 76, 154, 0.18);
+	background: rgba(107, 67, 88, 0.18);
 	color: var(--text-primary);
 }
