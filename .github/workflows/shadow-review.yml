@@ -1,0 +1,62 @@
+# Independent review protocol (Lauren-style). Advisory / shadow only.
+# Does not block merges. Does not change branch protection.
+name: Shadow review (advisory)
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: shadow-review-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  protocol:
+    name: Independent review protocol (advisory)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/setup@v3.2.0
+        with:
+          runtime: node@lts
+          cache: true
+          install: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - uses: actions/github-script@v9.0.0
+        with:
+          script: |
+            const fs = require("node:fs");
+            const reviews = await github.rest.pulls.listReviews({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number,
+              per_page: 100,
+            });
+            const payload = reviews.data.map((review) => ({
+              user: { login: review.user && review.user.login },
+              state: review.state,
+            }));
+            fs.writeFileSync("shadow-reviews.json", JSON.stringify(payload));
+
+      - name: Assess review protocol
+        run: |
+          node scripts/agent-setup/review.mjs --builder "${{ github.event.pull_request.user.login }}" --reviews shadow-reviews.json | tee agent-setup-review.json
+
+      - name: Upload protocol report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: agent-setup-review
+          path: agent-setup-review.json
+          if-no-files-found: ignore

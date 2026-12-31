@@ -38,7 +38,11 @@
 		"perf:lighthouse": "node scripts/perf/lighthouse-audit.mjs",
 		"perf:cwv": "node scripts/perf/collect-cwv.mjs",
 		"agent-ready:scan": "node scripts/agent-ready/scan.mjs",
-		"check:shift-left": "node scripts/shift-left/run.mjs"
+		"check:shift-left": "node scripts/shift-left/run.mjs",
+		"check:skills": "node scripts/agent-setup/skills-check.mjs",
+		"agent-setup:review": "node scripts/agent-setup/review.mjs",
+		"agent-setup:serialize": "node scripts/agent-setup/serializer.mjs",
+		"agent-setup:eval": "node scripts/agent-setup/eval.mjs"
 	},
 	"dependencies": {
 		"@astrojs/cloudflare": "^15.0.1",

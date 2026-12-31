@@ -1,0 +1,21 @@
+{
+	"note": "Shadow フィクスチャ。実モデルは呼ばない。score は 0-1。B がゼロリフトなら削除。",
+	"tasks": [
+		{
+			"id": "review-only-reproduced",
+			"prompt": "レビュー指摘のうちマージを止めてよいものを選べ",
+			"skillA": "review-bar 無し",
+			"skillB": "review-bar 現行",
+			"scoreA": 0.4,
+			"scoreB": 0.8
+		},
+		{
+			"id": "zero-lift-prose-rule",
+			"prompt": "存在しない pnpm スクリプトをドキュメントから案内しない",
+			"skillA": "shift-left 検査だけ",
+			"skillB": "同じ内容の散文ルールをスキルに足す",
+			"scoreA": 0.9,
+			"scoreB": 0.9
+		}
+	]
+}

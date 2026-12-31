@@ -1,5 +1,7 @@
 # ゴール（下書き）
 
+短い判断版は [`.agents/skills/project-goals/SKILL.md`](../.agents/skills/project-goals/SKILL.md)。エージェントは毎回そちらを読む。段階移行は [`docs/agent-setup.md`](./agent-setup.md)。
+
 Takumi Abe（ta93abe）の個人サイト [ta93abe.com](https://ta93abe.com) のソース（GitHub: `ta93abe/me`）。データ基盤と CI を書くソフトウェアエンジニアで、絵と音楽も置く、という自己紹介の正本を、静的サイトとして公開する。
 
 この文書は判断用の下書きである。決定の正は Linear の me プロジェクト（[P-TA-2](https://linear.app/ta93abe/project/me-4331fb8d3cef)）と [ADR 一覧](https://linear.app/ta93abe/document/adr-一覧-07b836fe1a33)。git に ADR 本文は置かない。

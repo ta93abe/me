@@ -40,6 +40,9 @@ jobs:
       - name: Encode AGENTS.md / CONTRIBUTING rules as checks
         run: pnpm check:shift-left
 
+      - name: Judgment skills are short and linked
+        run: pnpm check:skills
+
   build:
     name: Production build (advisory)
     runs-on: ubuntu-latest

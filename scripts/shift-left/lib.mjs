@@ -260,6 +260,7 @@ export function checkProseRules(root) {
 		"CLAUDE.md",
 		"docs/ARCHITECTURE.md",
 		"docs/goals.md",
+		"docs/agent-setup.md",
 		"docs/hsts-cloudflare.md",
 		"docs/slides-authoring.md",
 		"docs/slides-pdf.md",
