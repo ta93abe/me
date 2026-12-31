@@ -1,0 +1,44 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MB67TXEWB2A32KZGW70KPM4Z",
+  "strategy": "manual-commit",
+  "branch": "fix/talks-thumb-gadget-image",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "src/__tests__/content/talks.test.ts",
+    "src/components/TalkCard.astro",
+    "src/content/talks/frosty-friday-live-challenge-vol56.mdx",
+    "src/lib/content/site-data.ts",
+    "src/lib/talks/talks.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 22,
+    "cache_creation_tokens": 21410,
+    "cache_read_tokens": 3774858,
+    "output_tokens": 8909,
+    "api_call_count": 11
+  },
+  "redaction": {
+    "replacements": 39,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 39,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
