@@ -24,6 +24,11 @@ export function youtubeThumbnailUrl(id: string): string {
 	return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 }
 
+/** 16:9 の大きいサムネイル。動画によっては存在しない（404）。 */
+export function youtubeWideThumbnailUrl(id: string): string {
+	return `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
+}
+
 function normalizeHost(host: string): string {
 	return host.toLowerCase().replace(/^www\./, "");
 }

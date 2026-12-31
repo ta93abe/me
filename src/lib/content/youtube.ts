@@ -11,6 +11,7 @@ import {
 	parseYoutubeRef,
 	youtubeThumbnailUrl,
 	youtubeWatchUrl,
+	youtubeWideThumbnailUrl,
 } from "./youtube-url.ts";
 
 const OEMBED_URL = "https://www.youtube.com/oembed";
@@ -36,7 +37,7 @@ function playSvg(): string {
 }
 
 function thumbHtml(src: string, alt: string): string {
-	return `<span class="youtube-embed-media"><img class="youtube-embed-thumb" src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" width="480" height="360" loading="lazy" decoding="async" referrerpolicy="no-referrer" /><span class="youtube-embed-play" aria-hidden="true">${playSvg()}</span></span>`;
+	return `<span class="youtube-embed-media"><img class="youtube-embed-thumb" src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" width="1280" height="720" loading="lazy" decoding="async" referrerpolicy="no-referrer" /><span class="youtube-embed-play" aria-hidden="true">${playSvg()}</span></span>`;
 }
 
 function thumbnailFor(id: string, candidate?: string): string {
@@ -118,6 +119,26 @@ function oembedRequestUrl(id: string): string {
 	return url.toString();
 }
 
+/**
+ * カードの枠は 16:9。hqdefault は 4:3 なので、元が 4:3 の動画だと上下が切れる。
+ * 16:9 に収めてある maxresdefault があればそちらを使う。
+ */
+async function wideThumbnail(
+	fetchImpl: typeof fetch,
+	id: string,
+): Promise<string | undefined> {
+	const url = youtubeWideThumbnailUrl(id);
+	try {
+		const response = await fetchImpl(url, {
+			method: "HEAD",
+			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+		});
+		return response.ok ? url : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 function fromOembed(id: string, data: unknown): YoutubeEmbedData | null {
 	if (!isRecord(data)) {
 		return null;
@@ -145,10 +166,12 @@ export async function fetchYoutubeEmbed(
 	}
 	const fetchImpl = options.fetch ?? fetch;
 	try {
-		return fromOembed(
-			id,
-			await readJson(fetchImpl, oembedRequestUrl(id), FETCH_TIMEOUT_MS),
-		);
+		const [data, wide] = await Promise.all([
+			readJson(fetchImpl, oembedRequestUrl(id), FETCH_TIMEOUT_MS),
+			wideThumbnail(fetchImpl, id),
+		]);
+		const video = fromOembed(id, data);
+		return video && wide ? { ...video, thumbnailUrl: wide } : video;
 	} catch {
 		return null;
 	}
