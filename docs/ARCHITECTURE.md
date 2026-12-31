@@ -77,7 +77,7 @@ src/pages/
 
 ブログ（ADR-0003）:
 
-1. 公開本文の正は `src/content/blog/<slug>.mdx`。スキーマは `src/content.config.ts`（`title` / `excerpt` / `tags` / `date` / `updatedDate`、未知キーはビルド失敗）
+1. 記事は `src/content/blog/<slug>.mdx` に置く。スキーマは `src/content.config.ts`（`title` / `excerpt` / `tags` / `date` / `updatedDate` / `published`、未知キーはビルド失敗）。`published: false` は開発時も含めて記事URL・一覧・OG画像・配信用データから除外する。`published: true` または省略で公開する。
 2. `/blog/` と `/blog/:slug/` はビルド時に描画する（SSG）。コードは Prism（クラスベース）
 3. URL だけの段落は `remark-blog-embeds` が `<BlogEmbed />` に置き換え、ビルド時に X / YouTube / Spotify / リンクカードを取得して静的 HTML にする。X のポストは `<Tweet id|url />` でも書ける（スライドと共通。`docs/slides-authoring.md`）。ブログだけ `<Tweet id="..." live />` で、閲覧時に X の widgets.js を読み公式の埋め込みに差し替える（opt-in。`dnt: true`。CSP の script-src はその記事にだけ `https://platform.twitter.com` を足し、frame-src は全体で許可）
 4. `/og/blog/:slug.png` と `/sitemap-blog.xml` はビルド時に生成する。`/rss.xml` は on-demand（Worker のサーバービルドを必ず出すため）
