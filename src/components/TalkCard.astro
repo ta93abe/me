@@ -202,6 +202,15 @@ const slidePdfHref = talk.slideSlug ? slidePdfPath(talk.slideSlug) : undefined;
 		object-fit: cover;
 	}
 
+	/* サムネイル自体の黒帯と枠の境目を見せない */
+	.talk-card-media[data-thumb="standard"] {
+		background: #000;
+	}
+
+	.talk-card-media[data-thumb="standard"] .talk-card-thumb {
+		object-fit: contain;
+	}
+
 	.talk-card-media[data-thumb="square"] .talk-card-thumb {
 		inset: 0 auto 0 50%;
 		width: auto;

@@ -85,6 +85,7 @@ describe("talks collection", () => {
 		);
 		expect(talkThumbnailSrcset(TALKS[1]!)).toContain("mqdefault.jpg 320w");
 		expect(TALK_THUMBNAIL_SIZES).toContain("720px");
+		expect(TALKS[0]?.youtubeThumbnailFit).toBe("standard");
 		expect(TALKS[1]?.youtubeThumbnailFit).toBe("square");
 		expect(
 			TALKS.flatMap((talk) => (talk.links ?? []).map((link) => link.href)),
