@@ -37,7 +37,8 @@
 		"infra:plan": "alchemy plan infra/alchemy.run.ts --stage prod",
 		"perf:lighthouse": "node scripts/perf/lighthouse-audit.mjs",
 		"perf:cwv": "node scripts/perf/collect-cwv.mjs",
-		"agent-ready:scan": "node scripts/agent-ready/scan.mjs"
+		"agent-ready:scan": "node scripts/agent-ready/scan.mjs",
+		"check:shift-left": "node scripts/shift-left/run.mjs"
 	},
 	"dependencies": {
 		"@astrojs/cloudflare": "^15.0.1",

@@ -26,6 +26,9 @@ workflows:
     '.github/workflows/security.yml':
         - 'actions/checkout@v7.0.1'
         - 'pnpm/setup@v3.2.0'
+    '.github/workflows/shift-left.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'pnpm/setup@v3.2.0'
     '.github/workflows/verify-lockfile.yml':
         - 'actions/checkout@v7.0.1'
 dependencies:
