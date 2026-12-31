@@ -24,15 +24,15 @@ dbt v2 ではこのモデル実行が成功したかなどのログを以下の�
 
 [Available output formats](https://docs.getdbt.com/reference/telemetry-observability?version=2#available-output-formats)
 
-3種類あるので使いようではあるのですが、ここでは「実行後の分析、クエリ、長期保存」のユースケースを深ぼっていきます。
+3種類あるので使いようにはなるのですが、ここでは「実行後の分析、クエリ、長期保存」のユースケースを深ぼっていきます。
 
 ## 実行後の分析、クエリ、長期保存したいときなどあるのか
 
-JSONLやOTLP でリアルタイムにログが取れるのに、実行完了してはじめてみれる Parquet 形式のログが必要なのかと問われると、いくつかの回答は用意できます。
+JSONLやOTLP でリアルタイムにログが取れるのに、実行完了してはじめて見れる Parquet 形式のログが必要なのかと問われると、いくつかの回答は用意できます。
 
 1. サイズが小さい。
 
-JSONL もまたファイル形式なのですが、Parquetの方が同じ条件下では一般的にはサイズが小さくなります。これは長期間実行ログを貯めるときにはコストの面で重要な観点になるでしょう。
+JSONL もまたファイル形式なのですが、Parquetの方が同じ条件下では一般的にはサイズが小さくなります。これは長期間実行ログを貯めるときにコストの面で重要な観点になるでしょう。
 
 OTLP についてもオブザーバービリティプラットフォーム側で長期保存するのは筋が悪いです。デフォルトの保持期間はそんなに長くないですし、無理に伸ばしてもコストパフォーマンスは非常に悪いです。
 
@@ -63,7 +63,9 @@ JSONL を自前で Parquet に変換すればいいのですが、それを dbt 
 
 `idle_time_ms`、`adapter_response`、`test_outcome`、`failing_rows` は `attributes` の列ではなく、`attributes.json_payload` の中に入っています。取り出し方は付録にまとめました。
 
-{/* TODO: 実際に複数回実行した履歴で、このうちいくつかの問いに答えるクエリと結果を載せる。adapter_response と query_id は DuckDB では値が入らないので、BigQuery や Snowflake で確認する。 */}
+このうち「いつから遅くなったか」と「原因は SQL の変更かデータ量か」は、後の「履歴から遅くなった日を見つける」で実際に試しています。
+
+{/* TODO: adapter_response と query_id は DuckDB では値が入らないので、BigQuery や Snowflake で確認する。 */}
 
 ## DuckDB で中を見てみる
 
@@ -77,74 +79,6 @@ dbt build --otel-parquet-file-name telemetry.parquet
 
 これで `target/metadata/telemetry.parquet` が生成されます。
 
-
-## Elementary を置き換えられるのではないか
-
-dbt の実行結果を蓄積するといえば、Elementary の dbt パッケージがあります。`on-run-end` フックで dbt の `results` と `graph` を読み、ウェアハウスのテーブルに INSERT していく仕組みです。
-
-dbt v2 には、これと目的が重なる出力が 2 つあります。1 つはここまで見てきたテレメトリの Parquet です。もう 1 つが **dbt information schema** で、プロジェクトのメタデータと実行の履歴を Parquet のテーブルとして持っています。
-
-### dbt information schema
-
-`dbt parse --generate-info-schema` を実行すると、`target/info_schema/v1/` に 40 個ほどの Parquet と、DuckDB 用の `views.sql` が書き出されます。
-
-```bash
-dbt parse --generate-info-schema
-cd target/info_schema/v1
-duckdb -cmd ".read views.sql"
-```
-
-`views.sql` を読み込むと、`dbt.models` や `dbt_rt.run_results` のようなビューとして SQL で問い合わせられます。dbt からも `dbt show --info models` や `{{ info_schema('models') }}` で読めます。
-
-```sql
--- customers モデルのカラムと、推論された型
-select column_name, data_type_inferred, description
-from dbt.node_columns
-where node_unique_id = 'model.dbt_v2_demo.customers';
-```
-
-主なビューは次のとおりです。
-
-|ビュー|中身|
-| --- | --- |
-| `dbt.models` | 説明、materialized、access、group、contract、tags、meta、コンパイル済み SQL など |
-| `dbt.node_columns` | カラムの説明、宣言した型、推論した型 |
-| `dbt.sources` / `dbt.seeds` / `dbt.data_tests` / `dbt.exposures` など | 各リソースのメタデータ |
-| `dbt.groups` | グループと、オーナーの名前・メールアドレス |
-| `dbt.edges` / `dbt.dag_nodes` / `dbt.column_lineage` | DAG とカラム単位のリネージ |
-| `dbt_rt.invocations` | コマンド、引数、target、`git_sha`、`git_branch` など |
-| `dbt_rt.run_results` | ノードごとの実行結果 |
-| `dbt_rt.relations` / `dbt_rt.freshness` / `dbt_rt.adapter_queries` | テーブルの行数・サイズ、source freshness、クエリのスキャン量やコスト |
-
-`dbt_rt.invocations` と `dbt_rt.run_results` には、実行のたびに履歴がたまっていきます。手元では、この記事を書くあいだに実行した 12 回分の invocation と 355 件の実行結果が残っていました。
-
-`views.sql` には「`dbt_internal` スキーマのオブジェクトは公開契約の対象外」と書かれています。`dbt` と `dbt_rt` スキーマのビューは、公開される前提のようです。
-
-### Elementary のモデルとの対応
-
-|Elementary のモデル|dbt v2 での置き場所|置き換え|
-| --- | --- | --- |
-| `dbt_models` / `dbt_sources` / `dbt_columns` など | info schema の `dbt.models`、`dbt.sources`、`dbt.node_columns` など | できる |
-| `dbt_invocations` | info schema の `dbt_rt.invocations`、テレメトリの `Invocation` | できる |
-| `dbt_run_results` / `model_run_results` | info schema の `dbt_rt.run_results`、テレメトリの `NodeProcessed` | できる |
-| `dbt_source_freshness_results` | info schema の `dbt_rt.freshness` | できる |
-| `elementary_test_results` | テレメトリの `NodeTestDetail`（`test_outcome` と `failing_rows`） | 件数まではできる。失敗した行のサンプルは持たない |
-| `data_monitoring_metrics` / `alerts_*` | なし | できない |
-
-メタデータと実行の履歴は info schema に、実行中に何がどれくらいかかったかはテレメトリに入っています。テレメトリにしかないのは、フェーズごとの所要時間、発行した SQL の 1 本ずつ、待ち時間（`idle_time_ms`）、スキップの原因になった上流ノード（`upstream_unique_id`）などです。
-
-Elementary にしかないのは、失敗した行のサンプル、異常検知のテスト、アラート、レポートの画面です。
-
-### 仕組みの違い
-
-- **パッケージを入れなくてよい**: Elementary は dbt パッケージとして入れて、フックで動かします。info schema とテレメトリは dbt 本体が書き出します。
-- **ウェアハウスに書き込まない**: Elementary は実行のたびにウェアハウスへ INSERT します。dbt v2 の出力はファイルなので、その分のクエリやコストがかかりません。
-- **スキーマが決まっている**: テレメトリは protobuf の公開スキーマで定義され、フィールドは追加だけで削除・変更はしない、と互換性が保証されています。info schema もパスに `v1` が入っていて、公開する範囲とそうでない範囲が分けられています。
-- **ファイルは自分で残す**: どちらも `target/` の下に書き出されるので、`dbt clean` を実行すると履歴ごと消えます。Elementary のようにウェアハウスに残したいなら、次の節のように自分で外へ出す必要があります。
-
-「どのモデルが何で、どう実行されてきたか」を見たいなら、info schema とテレメトリで置き換えられます。「データの中身を監視したい」なら、Elementary はまだ必要です。
-
-{/* TODO: info schema の公式ドキュメントを確認する。dbt_rt.relations、dbt_rt.adapter_queries、dbt.column_lineage は手元では 0 行だった。column_lineage は --static-analysis strict が必要。relations と adapter_queries は DuckDB 以外のアダプタで確認する。Elementary が dbt v2 で動くかも未確認。 */}
 
 ## オブジェクトストレージに保存してみる
 
@@ -174,40 +108,26 @@ dt=$(date -u +%Y-%m-%d)
 f="telemetry-${ts}.parquet"
 
 set +e
-dbt build --otel-parquet-file-name "$f" --generate-info-schema
+dbt build --otel-parquet-file-name "$f"
 rc=$?
 
-# テレメトリ
 cf r2 objects put "telemetry/dt=${dt}/${f}" \
   --bucket-name dbt-telemetry \
   --file "target/metadata/${f}" \
   --content-type application/vnd.apache.parquet
 
-# info schema（ファイルごとに 1 回ずつ送る）
-for p in target/info_schema/v1/*.parquet; do
-  cf r2 objects put "info_schema/dt=${dt}/run=${ts}/$(basename "$p")" \
-    --bucket-name dbt-telemetry \
-    --file "$p" \
-    --content-type application/vnd.apache.parquet
-done
-
 exit $rc
 ```
-
-テレメトリと info schema は、バケットの中で `telemetry/` と `info_schema/` に分けて置きます。`--generate-info-schema` を付けると、build と同時に `target/info_schema/v1/` へ info schema が書き出されます。
 
 dbt が失敗しても、アップロードは必ず実行します。後から調べたいのは、失敗した回のテレメトリだからです。dbt の終了コードを取っておき、アップロードの後に返すので、ジョブ自体は失敗として扱われます。
 
 アップロードは dbt の外、`dbt build` が終わった後に行います。dbt の `post-hook` や `on-run-end` では送れません。
 
-- **フックの時点では、まだファイルができていない**: `on-run-end` で `target/` の中を調べたところ、テレメトリの Parquet はファイルだけあって中身は 0 バイトでした。`read_parquet` で読もうとすると「too small to be a Parquet file」というエラーになります。info schema は、まだ 1 つも書き出されていませんでした。どちらも、フックを含めた dbt の実行がすべて終わってから書き出されます。
+- **フックの時点では、まだファイルができていない**: `on-run-end` で `target/` の中を調べたところ、テレメトリの Parquet はファイルだけあって中身は 0 バイトでした。`read_parquet` で読もうとすると「too small to be a Parquet file」というエラーになります。テレメトリは、フックを含めた dbt の実行がすべて終わってから書き出されます。
 - **フックが実行できるのは SQL だけ**: フックはウェアハウスで SQL を実行する仕組みで、`cf` のようなコマンドは呼べません。DuckDB なら SQL からファイルを読んだり R2 に書いたりできますが、1 つ目の理由で、肝心のファイルがまだ読めません。
 
 `dt=YYYY-MM-DD` のように日付でパスを分けておくと、DuckDB の hive partitioning で期間を絞って読めます。各行に `trace_id` が入っているので、ファイル名に実行 ID を入れなくても実行は区別できます。ファイル名を変えるのは、上書きを避けるためだけです。
 
-`cf r2 objects put` で一度に送れるのは 300MB までです。1 回分はテレメトリが約 110KB、info schema が 39 ファイルで合計約 340KB なので、気にしなくて大丈夫です。`cf` にはディレクトリをまとめて送るコマンドがないので、info schema はファイルごとにループで送ります。
-
-info schema のうち `dbt.*` のビュー（モデルやカラムなど）は、その時点のプロジェクトのスナップショットです。実行ごとに残しておくと、説明やオーナー、カラムの型がいつ変わったかを後から追えます。
 
 Airflow や Dagster で dbt を動かしている場合は、ファイル名にオーケストレーターの run ID を入れると、オーケストレーターの実行とテレメトリを結び付けられます。アップロードは、dbt を実行するのと同じタスクの中で行います。タスクを分けると、別のワーカーで動いたときに `target/` を共有できないからです。
 
@@ -233,26 +153,76 @@ group by all
 order by started_at;
 ```
 
-info schema も同じように読めます。
-
-```sql
--- 実行ごとの結果。target/ を消さずに実行していると過去の分も入るので、重複を除く
-select distinct on (invocation_id, unique_id)
-       invocation_id, unique_id, status, execution_time, created_at
-from read_parquet('r2://dbt-telemetry/info_schema/*/*/dbt_rt.run_results.parquet', hive_partitioning = true)
-order by invocation_id, unique_id, run desc;
-
--- モデルの説明が、いつ・どう変わったか
-select dt, run, unique_id, description
-from read_parquet('r2://dbt-telemetry/info_schema/*/*/dbt.models.parquet', hive_partitioning = true)
-order by unique_id, dt, run;
-```
-
-`dbt_rt.invocations` と `dbt_rt.run_results` は、`target/` が残っているかぎり過去の実行も含めてたまっていきます。手元で続けて実行すると、アップロードのたびに同じ実行が重複して入ります。CI のように毎回まっさらな環境で動かすなら、その回の実行だけが入ります。どちらの場合でも読めるように、`invocation_id` で重複を除いています。
-
 1 回分の Parquet は、jaffle-shop の全件 build で約 110KB でした。同じ実行の JSONL は約 1.3MB で、12 倍ほどの差があります。毎日実行して何か月分ためても、R2 のストレージ代はほとんどかかりません。
 
 {/* TODO: cf と DuckDB の r2 secret を実際に動かして確認する。cf のコマンドとオプションは cloudflare/cf のソース（r2 objects put / r2 buckets create）で確認しただけ。 */}
+
+## 履歴から遅くなった日を見つける
+
+履歴があると本当に「いつから遅くなったか」がわかるのか、手元で再現してみました。
+
+1 日 1 回 `dbt build` する運用を、12/24 から 12/30 までの 7 日分まねます。デモ用に、イベントを集計する `customer_daily_events` というモデルを足しました。
+
+```sql
+-- models/demo/customer_daily_events.sql
+{{ config(materialized='table') }}
+
+select
+    customer_id,
+    date_trunc('day', event_at) as event_date,
+    count(*) as event_count,
+    sum(amount) as total_amount
+from {{ source('demo', 'events') }}
+group by 1, 2
+```
+
+7 日のあいだに、次の 2 つを起こします。
+
+- **データが増える**: ソースの `demo.events` を、100 万行から 500 万行まで日ごとに増やす
+- **SQL が重くなる**: 5 日目（12/28）に、`median(amount)` と `count(distinct date_trunc('hour', event_at))` を足す
+
+毎日の build で出たテレメトリは、R2 に置くときと同じ `telemetry/dt=YYYY-MM-DD/` の構成で保存しました。
+
+この履歴に対して、モデルの RUN フェーズの時間と `content_hash` を日付順に並べます。
+
+```sql
+select dt,
+       round((epoch_ns(end_time_unix_nano) - epoch_ns(start_time_unix_nano)) / 1e6) as run_ms,
+       left(attributes.content_hash, 12) as content_hash,
+       left(attributes.content_hash, 12)
+         <> left(lag(attributes.content_hash) over (order by dt), 12) as sql_changed,
+       round(run_ms / lag(run_ms) over (order by dt), 2) as vs_prev
+from read_parquet('history/telemetry/*/*.parquet', hive_partitioning = true)
+where event_type like '%NodeEvaluated'
+  and record_type = 'SpanEnd'
+  and attributes.phase = 'EXECUTION_PHASE_RUN'
+  and attributes.unique_id = 'model.dbt_v2_demo.customer_daily_events'
+order by dt;
+```
+
+|dt|events の行数|run_ms|content_hash|sql_changed|vs_prev|
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-24 | 100 万 | 17 | `2d32c0803757` | | |
+| 2026-12-25 | 150 万 | 20 | `2d32c0803757` | false | 1.18 |
+| 2026-12-26 | 200 万 | 20 | `2d32c0803757` | false | 1.0 |
+| 2026-12-27 | 300 万 | 31 | `2d32c0803757` | false | 1.55 |
+| 2026-12-28 | 350 万 | 116 | `6f44c30871a4` | true | 3.74 |
+| 2026-12-29 | 400 万 | 133 | `6f44c30871a4` | false | 1.15 |
+| 2026-12-30 | 500 万 | 157 | `6f44c30871a4` | false | 1.18 |
+
+events の行数は、テレメトリから取った値ではなく、再現のために与えた値です。DuckDB では、モデルの `rows_affected` に値が入りませんでした。
+
+表から、次のことが読み取れます。
+
+- **12/24〜12/27**: `content_hash` は変わらず、データの増加に合わせて時間が延びている。SQL は同じでデータが増えた
+- **12/28**: 実行時間が前日の 3.74 倍になり、同じ日に `content_hash` が変わっている。原因は SQL の変更
+- **12/29 以降**: ハッシュは変わらず、データの増加に合わせて延びている
+
+日ごとに RUN フェーズで一番時間のかかったノードを見ても、12/27 までは seed の `raw_orders` でしたが、12/28 からは `customer_daily_events` に入れ替わっていました。
+
+一方で、ジョブ全体の時間は 7 日間ずっと約 3 秒で、ほとんど変わりませんでした。大半が PARSE などの固定のコストだからです。RUN フェーズだけを見ると 125ms から 232ms に延びています。遅くなったことは、ジョブ全体の時間ではわからず、フェーズやノードの単位まで下りて初めて見えます。
+
+7 回の build は実際には同じ日に続けて実行したので、`start_time_unix_nano` には実行した時刻が入っています。`dt` は、日付をまねるために付けたラベルです。数字の大きさは実行環境によって変わりますが、傾向は 2 回試して同じでした。
 
 ## この Parquet のフォーマットでやらないこと
 
