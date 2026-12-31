@@ -1,0 +1,23 @@
+マージして
+
+---
+
+wsを上げるPR作って
+
+---
+
+youtube のカードが変
+
+---
+
+<task-notification>
+<task-id>bi57rpkj7</task-id>
+<tool-use-id>toolu_01Kz3szrotDw6chyduMYe5FM</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-ta93abe-Developer-github-com-ta93abe-me/f260f5d2-5b3f-4051-9f2c-9c783cb35eb2/tasks/bi57rpkj7.output</output-file>
+<status>completed</status>
+<summary>Background command "Raise the ws override, reinstall, and run audit, tests, type check and build" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+目次はいらないな

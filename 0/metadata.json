@@ -1,0 +1,50 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MB66TJ75N433M0TC95FFY0X6",
+  "session_id": "f260f5d2-5b3f-4051-9f2c-9c783cb35eb2",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-31T14:07:26.381662Z",
+  "branch": "fix/ws-audit",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-6",
+  "turn_id": "ed3944691b52",
+  "checkpoint_transcript_start": 546,
+  "transcript_lines_at_start": 546,
+  "compact_transcript_start": 58,
+  "token_usage": {
+    "input_tokens": 34,
+    "cache_creation_tokens": 30737,
+    "cache_read_tokens": 3557073,
+    "output_tokens": 7132,
+    "api_call_count": 14
+  },
+  "session_token_usage": {
+    "input_tokens": 104,
+    "cache_creation_tokens": 254548,
+    "cache_read_tokens": 10132951,
+    "output_tokens": 31822,
+    "api_call_count": 48
+  },
+  "redaction": {
+    "replacements": 27,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 27,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 10
+  }
+}
