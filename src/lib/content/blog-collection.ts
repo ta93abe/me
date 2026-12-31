@@ -15,9 +15,9 @@ export function blogEntryToListItem(entry: BlogEntry): BlogListItem {
 	};
 }
 
-/** 公開日の新しい順。 */
+/** 公開記事のみ。記事ルート・一覧・フィード・マニフェストで共通。 */
 export async function getBlogEntries(): Promise<BlogEntry[]> {
-	const entries = await getCollection("blog");
+	const entries = await getCollection("blog", ({ data }) => data.published);
 	const order = new Map(
 		sortBlogList(entries.map(blogEntryToListItem)).map((item, index) => [
 			item.slug,
