@@ -8,6 +8,15 @@
 - このファイルは、このリポジトリで作業するエージェント向け。
 - 内部設計は `docs/`。決定（ADR）は Linear の me プロジェクト文書に書く。git に ADR 本文は置かない。一覧: https://linear.app/ta93abe/document/adr-一覧-07b836fe1a33
 
+## 判断スキル（毎回読み直す）
+
+手続きは型・テスト・CI に置く。判断は短いスキルを毎回読む。セットアップの段階移行は `docs/agent-setup.md`。
+
+- `.agents/skills/design-principles/SKILL.md`
+- `.agents/skills/project-goals/SKILL.md`
+- `.agents/skills/review-bar/SKILL.md`
+- `.agents/skills/skill-eval/SKILL.md`
+
 ## プロジェクト概要
 
 このプロジェクトは、モダンなスタティックサイトジェネレータ(Astro)を使用した個人ウェブサイトです。高速なページロード、優れた開発体験、そしてCloudflareエッジネットワークでのグローバル配信を実現しています。
@@ -30,8 +39,9 @@
 
 ```
 /
-├── .github/workflows/         # CI (perf / playwright / infra)
-├── docs/                      # アーキテクチャ・スライドなどの設計ノート
+├── .agents/skills/            # 判断スキル（原則 / ゴール / レビュー合格線 / 評価）
+├── .github/workflows/         # CI (perf / playwright / infra / shadow agent-setup)
+├── docs/                      # アーキテクチャ・スライド・agent-setup などの設計ノート
 ├── infra/                     # Alchemy による Cloudflare インフラ
 ├── perf/                      # Lighthouse / CWV budgets
 ├── public/                    # favicon, media

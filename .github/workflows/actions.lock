@@ -26,6 +26,22 @@ workflows:
     '.github/workflows/security.yml':
         - 'actions/checkout@v7.0.1'
         - 'pnpm/setup@v3.2.0'
+    '.github/workflows/shadow-eval.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/upload-artifact@v7.0.2'
+        - 'pnpm/setup@v3.2.0'
+    '.github/workflows/shadow-review.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/github-script@v9.0.0'
+        - 'actions/upload-artifact@v7.0.2'
+        - 'pnpm/setup@v3.2.0'
+    '.github/workflows/shadow-serializer.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/upload-artifact@v7.0.2'
+        - 'pnpm/setup@v3.2.0'
+    '.github/workflows/shift-left.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'pnpm/setup@v3.2.0'
     '.github/workflows/verify-lockfile.yml':
         - 'actions/checkout@v7.0.1'
 dependencies:

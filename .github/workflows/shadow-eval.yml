@@ -1,0 +1,48 @@
+# Blinded A/B harness for skill edits. Advisory / shadow only.
+# Fixture graders only — no live model calls, no extra runner OS.
+name: Shadow skill eval (advisory)
+
+on:
+  pull_request:
+    paths:
+      - ".agents/skills/**"
+      - "scripts/agent-setup/**"
+      - ".github/workflows/shadow-eval.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shadow-eval-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    name: Blinded skill eval fixtures (advisory)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/setup@v3.2.0
+        with:
+          runtime: node@lts
+          cache: true
+          install: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run fixture eval
+        run: pnpm agent-setup:eval | tee agent-setup-eval.json
+
+      - name: Upload eval report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: agent-setup-eval
+          path: agent-setup-eval.json
+          if-no-files-found: ignore

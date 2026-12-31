@@ -44,7 +44,7 @@ pnpm dev
 
 - コードを書く前に、既存のコードを必ず読んでください
 - 小さく、意味のある単位でコミットを作成してください
-- コミット前に必ず `pnpm assist` を実行してください
+- コミット前に `pnpm lint` と `pnpm format` を実行してください
 
 ### 4. テスト
 
@@ -232,7 +232,7 @@ docs: ドキュメントの更新
 
 PR作成前に以下を確認してください:
 
-- [ ] コードが正しくフォーマットされている（`pnpm assist`）
+- [ ] コードが正しくフォーマットされている（`pnpm lint` / `pnpm format`）
 - [ ] テストが通る（`pnpm test`、`pnpm test:e2e`）
 - [ ] ビルドが成功する（`pnpm build`）
 - [ ] コミットメッセージが Conventional Commits に従っている
@@ -240,7 +240,7 @@ PR作成前に以下を確認してください:
 
 ## 質問・サポート
 
-質問や提案がある場合は、GitHub Issues で新しい Issue を作成してください。
+このリポジトリは GitHub Issues を使いません。質問や提案は [Contact](https://ta93abe.com/contact/) から連絡してください。
 
 ## ライセンス
 

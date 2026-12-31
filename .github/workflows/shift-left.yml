@@ -1,0 +1,67 @@
+# Advisory shift-left checks (Lauren-style pilot).
+#
+# lint / format / unit tests / astro check は quality.yml が blocking で回す。
+# この workflow はまだ Quality に無い検査だけを足し、失敗してもマージは止めない。
+# ブランチプロテクションや ruleset は変更しない。
+name: Shift left (advisory)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shift-left-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prose-rules:
+    name: Prose rules (advisory)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/setup@v3.2.0
+        with:
+          runtime: node@lts
+          cache: true
+          install: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Encode AGENTS.md / CONTRIBUTING rules as checks
+        run: pnpm check:shift-left
+
+      - name: Judgment skills are short and linked
+        run: pnpm check:skills
+
+  build:
+    name: Production build (advisory)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/setup@v3.2.0
+        with:
+          runtime: node@lts
+          cache: true
+          install: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Production build
+        run: pnpm build

@@ -1,0 +1,60 @@
+# Single-writer serializer prototype. Advisory / shadow only.
+# Never pushes, never writes main, never changes Cloudflare or repo settings.
+name: Shadow serializer (advisory)
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      exact_sha:
+        description: "Batch tip SHA to verify (defaults to the checked-out HEAD)"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shadow-serializer-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  serialize:
+    name: Exact-SHA batch plan (advisory)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || inputs.exact_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Fetch main for the batch window
+        run: git fetch --no-tags origin main
+
+      - uses: pnpm/setup@v3.2.0
+        with:
+          runtime: node@lts
+          cache: true
+          install: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Plan batches (no write to main)
+        env:
+          EXACT_SHA: ${{ inputs.exact_sha || github.event.pull_request.head.sha || github.sha }}
+        run: |
+          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "${EXACT_SHA}")"
+          node scripts/agent-setup/serializer.mjs --mode shadow --base origin/main --head HEAD --exact-sha "${EXACT_SHA}" --out agent-setup-serializer.json
+          node --input-type=module -e 'import { readFileSync } from "node:fs"; const report = JSON.parse(readFileSync("agent-setup-serializer.json", "utf8")); if (report.wroteMain) { console.error("shadow serializer wrote main"); process.exit(1); } console.log("shadow serializer ok; wroteMain=false");'
+
+      - name: Upload serializer report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: agent-setup-serializer
+          path: agent-setup-serializer.json
+          if-no-files-found: ignore
