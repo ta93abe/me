@@ -131,4 +131,16 @@ describe("blog article prose", () => {
 			"flex-shrink: 0",
 		);
 	});
+
+	it("pins the link card thumbnail to the top of its frame", () => {
+		// prose-lg の img マージンが残ると画像の上に帯が出る
+		expect(declarations(".prose .embed-card-thumb img")).toContain(
+			"margin: 0",
+		);
+	});
+
+	it("lets the blog body fill the article column instead of 65ch", () => {
+		expect(blogPage).toContain('class="prose prose-lg blog-body"');
+		expect(declarations(".prose.blog-body")).toContain("max-width: none");
+	});
 });
