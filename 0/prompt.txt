@@ -1,0 +1,43 @@
+2026-wrapped.mdx を書きたい。Scaffdogで用意して。
+
+---
+
+main からブランチを切った形にして欲しい。
+
+---
+
+published 対応だけをmainにマージして欲しい
+
+---
+
+ta-2827 やろう
+
+---
+
+ブログの中身はIssueを見ながらこっちでかく
+
+---
+
+<task-notification>
+<task-id>b8e2ohr1h</task-id>
+<tool-use-id>toolu_01GUdXDuknknPc4juXnqPAzA</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-ta93abe-Developer-github-com-ta93abe-me/f260f5d2-5b3f-4051-9f2c-9c783cb35eb2/tasks/b8e2ohr1h.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for PR #455 checks to finish" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+いいよ
+
+---
+
+画像ってどういう扱い？
+
+---
+
+R2におきたい。
+
+---
+
+Pushして
