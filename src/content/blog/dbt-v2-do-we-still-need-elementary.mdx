@@ -1,0 +1,88 @@
+---
+title: >-
+  dbt v2 に Elementary はまだ必要か
+excerpt: >-
+  dbt v2 のテレメトリと dbt information schema で、Elementary が担ってきた実行履歴とメタデータの蓄積をどこまで置き換えられるかを調べる。
+tags:
+  - dbt
+  - Elementary
+  - DuckDB
+date: 2026-12-31
+published: false
+---
+
+## はじめに
+
+dbt の実行結果を蓄積するといえば、Elementary の dbt パッケージがあります。`on-run-end` フックで dbt の `results` と `graph` を読み、ウェアハウスのテーブルに INSERT していく仕組みです。
+
+dbt v2 には、これと目的が重なる出力が 2 つあります。1 つは、`--otel-parquet-file-name` を付けると出力されるテレメトリの Parquet です。もう 1 つが **dbt information schema** で、プロジェクトのメタデータと実行の履歴を Parquet のテーブルとして持っています。
+
+テレメトリの Parquet の中身と R2 への保存方法は、別の記事「dbt v2のOTelトレースをParquetで出してDuckDBで見て、Cloudflare R2に置く」にまとめています。この記事では、Elementary と比べてどこまで置き換えられるかに絞ります。
+
+## 試したこと
+
+### dbt information schema を読む
+
+`dbt parse --generate-info-schema` を実行すると、`target/info_schema/v1/` に 40 個ほどの Parquet と、DuckDB 用の `views.sql` が書き出されます。
+
+```bash
+dbt parse --generate-info-schema
+cd target/info_schema/v1
+duckdb -cmd ".read views.sql"
+```
+
+`views.sql` を読み込むと、`dbt.models` や `dbt_rt.run_results` のようなビューとして SQL で問い合わせられます。dbt からも `dbt show --info models` や `{{ info_schema('models') }}` で読めます。
+
+```sql
+-- customers モデルのカラムと、推論された型
+select column_name, data_type_inferred, description
+from dbt.node_columns
+where node_unique_id = 'model.dbt_v2_demo.customers';
+```
+
+主なビューは次のとおりです。
+
+|ビュー|中身|
+| --- | --- |
+| `dbt.models` | 説明、materialized、access、group、contract、tags、meta、コンパイル済み SQL など |
+| `dbt.node_columns` | カラムの説明、宣言した型、推論した型 |
+| `dbt.sources` / `dbt.seeds` / `dbt.data_tests` / `dbt.exposures` など | 各リソースのメタデータ |
+| `dbt.groups` | グループと、オーナーの名前・メールアドレス |
+| `dbt.edges` / `dbt.dag_nodes` / `dbt.column_lineage` | DAG とカラム単位のリネージ |
+| `dbt_rt.invocations` | コマンド、引数、target、`git_sha`、`git_branch` など |
+| `dbt_rt.run_results` | ノードごとの実行結果 |
+| `dbt_rt.relations` / `dbt_rt.freshness` / `dbt_rt.adapter_queries` | テーブルの行数・サイズ、source freshness、クエリのスキャン量やコスト |
+
+`dbt_rt.invocations` と `dbt_rt.run_results` には、実行のたびに履歴がたまっていきます。手元では、この記事を書くあいだに実行した 12 回分の invocation と 355 件の実行結果が残っていました。
+
+`views.sql` には「`dbt_internal` スキーマのオブジェクトは公開契約の対象外」と書かれています。`dbt` と `dbt_rt` スキーマのビューは、公開される前提のようです。
+
+## わかったこと
+
+### Elementary のモデルとの対応
+
+|Elementary のモデル|dbt v2 での置き場所|置き換え|
+| --- | --- | --- |
+| `dbt_models` / `dbt_sources` / `dbt_columns` など | info schema の `dbt.models`、`dbt.sources`、`dbt.node_columns` など | できる |
+| `dbt_invocations` | info schema の `dbt_rt.invocations`、テレメトリの `Invocation` | できる |
+| `dbt_run_results` / `model_run_results` | info schema の `dbt_rt.run_results`、テレメトリの `NodeProcessed` | できる |
+| `dbt_source_freshness_results` | info schema の `dbt_rt.freshness` | できる |
+| `elementary_test_results` | テレメトリの `NodeTestDetail`（`test_outcome` と `failing_rows`） | 件数まではできる。失敗した行のサンプルは持たない |
+| `data_monitoring_metrics` / `alerts_*` | なし | できない |
+
+メタデータと実行の履歴は info schema に、実行中に何がどれくらいかかったかはテレメトリに入っています。テレメトリにしかないのは、フェーズごとの所要時間、発行した SQL の 1 本ずつ、待ち時間（`idle_time_ms`）、スキップの原因になった上流ノード（`upstream_unique_id`）などです。
+
+Elementary にしかないのは、失敗した行のサンプル、異常検知のテスト、アラート、レポートの画面です。
+
+### 仕組みの違い
+
+- **パッケージを入れなくてよい**: Elementary は dbt パッケージとして入れて、フックで動かします。info schema とテレメトリは dbt 本体が書き出します。
+- **ウェアハウスに書き込まない**: Elementary は実行のたびにウェアハウスへ INSERT します。dbt v2 の出力はファイルなので、その分のクエリやコストがかかりません。
+- **スキーマが決まっている**: テレメトリは protobuf の公開スキーマで定義され、フィールドは追加だけで削除・変更はしない、と互換性が保証されています。info schema もパスに `v1` が入っていて、公開する範囲とそうでない範囲が分けられています。
+- **ファイルは自分で残す**: どちらも `target/` の下に書き出されるので、`dbt clean` を実行すると履歴ごと消えます。Elementary のように履歴を残し続けたいなら、R2 などに自分で外へ出す必要があります。
+
+## まとめ
+
+「どのモデルが何で、どう実行されてきたか」を見たいなら、info schema とテレメトリで置き換えられます。「データの中身を監視したい」なら、Elementary はまだ必要です。
+
+{/* TODO: Elementary が dbt v2 で動くかは未確認。試すなら packages.yml に入れて build する。info schema の公式ドキュメントも確認する。 */}

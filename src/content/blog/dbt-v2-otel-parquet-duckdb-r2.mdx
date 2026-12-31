@@ -1,0 +1,482 @@
+---
+title: >-
+  dbt v2のOTelトレースをParquetで出してDuckDBで見て、Cloudflare R2に置く
+excerpt: >-
+  dbt v2のOpenTelemetryトレースをParquetで残し、DuckDBで分析する。Cloudflare R2に履歴をためて、モデルの遅延や失敗がいつから起きたかを調べる。
+tags:
+  - dbt
+  - OpenTelemetry
+  - DuckDB
+  - Cloudflare
+date: 2026-12-29
+published: false
+---
+
+dbt v2 からログを OpenTelemetry の形式で扱えるようになりました。dbt v1 では独自の構造化ログになっていました。デフォルトで `logs/dbt.log` に書き出されていたものです。
+
+dbt v2 ではこのモデル実行が成功したかなどのログを以下のフォーマットで扱えます。
+
+|フォーマット|ユースケース|利用可能タイミング|
+| --- | --- | --- |
+| JSONL | リアルタイムモニタリング、下流システムへのストリーミング | イベントの発生のたび |
+| Parquet | 実行後の分析、クエリ、長期保存 | ジョブ実行が完了したとき |
+| OTLP | オブザーバービリティプラットフォームへの統合 | リアルタイムストリーミング |
+
+[Available output formats](https://docs.getdbt.com/reference/telemetry-observability?version=2#available-output-formats)
+
+3種類あるので使いようにはなるのですが、ここでは「実行後の分析、クエリ、長期保存」のユースケースを深ぼっていきます。
+
+## 実行後の分析、クエリ、長期保存したいときなどあるのか
+
+JSONLやOTLP でリアルタイムにログが取れるのに、実行完了してはじめて見れる Parquet 形式のログが必要なのかと問われると、いくつかの回答は用意できます。
+
+1. サイズが小さい。
+
+JSONL もまたファイル形式なのですが、Parquetの方が同じ条件下では一般的にはサイズが小さくなります。これは長期間実行ログを貯めるときにコストの面で重要な観点になるでしょう。
+
+OTLP についてもオブザーバービリティプラットフォーム側で長期保存するのは筋が悪いです。デフォルトの保持期間はそんなに長くないですし、無理に伸ばしてもコストパフォーマンスは非常に悪いです。
+
+2. SQL でのアクセスがしやすい
+
+Parquet なので SQL で簡単にアクセスできます。時刻は timestamp として、attributes は struct として。
+
+JSONL を自前で Parquet に変換すればいいのですが、それを dbt v2 がやってくれると言っているのです。
+
+### 履歴があると答えられる問い
+
+1 回分のテレメトリだけなら、dbt の画面出力や `run_results.json` でもほぼ足ります。Parquet をためておく意味が出てくるのは、複数回の実行を比べるときです。「いつから」「どれくらい」「どこが」変わったかを、後から SQL で答えられるようになります。
+
+この記事で確認した列で答えられるものを挙げます。
+
+|問い|使う列|
+| --- | --- |
+| このモデルはいつから遅くなったか | NodeEvaluated（RUN フェーズ）の長さを日付ごとに並べる |
+| 遅くなった原因は SQL の変更か、データ量か、待ち時間か | `content_hash`（定義が変わった日）、`rows_affected`、`idle_time_ms` |
+| よく落ちるモデルやテストはどれか。毎回同じ理由か | `node_outcome`、`node_error_type`、`test_outcome`、`failing_rows` |
+| 失敗は再実行すれば直る種類か | `node_error_type`（`EXTERNAL` なら再実行、`USER` なら修正が必要） |
+| テストの失敗件数は増えているか | `failing_rows` の推移 |
+| ジョブ全体の時間はどこで延びたか | フェーズごとの長さ（PARSE・RENDER・RUN） |
+| SAO やキャッシュでどれだけ省けているか | `node_skip_reason = NODE_SKIP_REASON_CACHED`、`sao_enabled` |
+| どのモデルにいくらかかっているか | `adapter_response`（BigQuery の `bytes_billed` など）や、`query_id` をウェアハウスのクエリ履歴と結合する |
+
+`content_hash` を使うと、「SQL は変わっていないのに遅くなった」ことを見分けられます。その場合、原因はデータ量かウェアハウスの側にあります。
+
+`idle_time_ms`、`adapter_response`、`test_outcome`、`failing_rows` は `attributes` の列ではなく、`attributes.json_payload` の中に入っています。取り出し方は付録にまとめました。
+
+このうち「いつから遅くなったか」と「原因は SQL の変更かデータ量か」は、後の「履歴から遅くなった日を見つける」で実際に試しています。
+
+{/* TODO: adapter_response と query_id は DuckDB では値が入らないので、BigQuery や Snowflake で確認する。 */}
+
+## DuckDB で中を見てみる
+
+早速 Parquet を生成し、中身をのぞいてみましょう。
+
+`--otel-parquet-file-name <file_name>` のパラメーターが必要です。このパラメーターがないと出力されません。ファイルは `target/metadata/<file_name>` に出力されます。
+
+```bash
+dbt build --otel-parquet-file-name telemetry.parquet
+```
+
+これで `target/metadata/telemetry.parquet` が生成されます。
+
+
+## オブジェクトストレージに保存してみる
+
+この Parquet は実行のたびに上書きされます。同じファイル名で 2 回実行すると、2 回目のファイルには 2 回目の実行（trace）しか残りません。しかも `target/` の下にあるので、`dbt clean` を実行すると消えます。
+
+履歴としてためるには、実行ごとにファイル名を変えて、`target/` の外に出す必要があります。dbt はこれをやってくれないので、自分で用意します。
+
+ここでは Cloudflare の CLI である [`cf`](https://github.com/cloudflare/cf) を使って、R2 にアップロードします。
+
+```bash
+# インストール（Node.js 22.19 以上が必要）
+brew install cloudflare-cli   # または npm i -g cf
+
+# 認証。CI では環境変数で渡す
+export CLOUDFLARE_API_TOKEN=...   # R2 の書き込み権限を付けたトークン
+export CLOUDFLARE_ACCOUNT_ID=...
+
+# 最初に 1 回だけバケットを作る
+cf r2 buckets create --name dbt-telemetry
+```
+
+dbt を実行したら、日付ごとにパスを分けて置きます。
+
+```bash
+ts=$(date -u +%Y%m%dT%H%M%SZ)
+dt=$(date -u +%Y-%m-%d)
+f="telemetry-${ts}.parquet"
+
+set +e
+dbt build --otel-parquet-file-name "$f"
+rc=$?
+
+cf r2 objects put "telemetry/dt=${dt}/${f}" \
+  --bucket-name dbt-telemetry \
+  --file "target/metadata/${f}" \
+  --content-type application/vnd.apache.parquet
+
+exit $rc
+```
+
+dbt が失敗しても、アップロードは必ず実行します。後から調べたいのは、失敗した回のテレメトリだからです。dbt の終了コードを取っておき、アップロードの後に返すので、ジョブ自体は失敗として扱われます。
+
+アップロードは dbt の外、`dbt build` が終わった後に行います。dbt の `post-hook` や `on-run-end` では送れません。
+
+- **フックの時点では、まだファイルができていない**: `on-run-end` で `target/` の中を調べたところ、テレメトリの Parquet はファイルだけあって中身は 0 バイトでした。`read_parquet` で読もうとすると「too small to be a Parquet file」というエラーになります。テレメトリは、フックを含めた dbt の実行がすべて終わってから書き出されます。
+- **フックが実行できるのは SQL だけ**: フックはウェアハウスで SQL を実行する仕組みで、`cf` のようなコマンドは呼べません。DuckDB なら SQL からファイルを読んだり R2 に書いたりできますが、1 つ目の理由で、肝心のファイルがまだ読めません。
+
+`dt=YYYY-MM-DD` のように日付でパスを分けておくと、DuckDB の hive partitioning で期間を絞って読めます。各行に `trace_id` が入っているので、ファイル名に実行 ID を入れなくても実行は区別できます。ファイル名を変えるのは、上書きを避けるためだけです。
+
+
+Airflow や Dagster で dbt を動かしている場合は、ファイル名にオーケストレーターの run ID を入れると、オーケストレーターの実行とテレメトリを結び付けられます。アップロードは、dbt を実行するのと同じタスクの中で行います。タスクを分けると、別のワーカーで動いたときに `target/` を共有できないからです。
+
+DuckDB からは R2 をそのまま読めます。ただし、`cf` で使う Cloudflare API トークンとは別に、R2 の S3 互換 API 用のトークン（Access Key ID と Secret Access Key）が必要です。
+
+```sql
+create secret r2 (
+  type r2,
+  key_id '<ACCESS_KEY_ID>',
+  secret '<SECRET_ACCESS_KEY>',
+  account_id '<ACCOUNT_ID>'
+);
+
+-- 実行ごとの開始時刻と、失敗したノードの数
+select dt,
+       trace_id,
+       min(start_time_unix_nano) as started_at,
+       count(*) filter (where attributes.node_outcome = 'NODE_OUTCOME_ERROR') as errors
+from read_parquet('r2://dbt-telemetry/telemetry/*/*.parquet', hive_partitioning = true)
+where event_type like '%NodeProcessed'
+  and record_type = 'SpanEnd'
+group by all
+order by started_at;
+```
+
+1 回分の Parquet は、jaffle-shop の全件 build で約 110KB でした。同じ実行の JSONL は約 1.3MB で、12 倍ほどの差があります。毎日実行して何か月分ためても、R2 のストレージ代はほとんどかかりません。
+
+{/* TODO: cf と DuckDB の r2 secret を実際に動かして確認する。cf のコマンドとオプションは cloudflare/cf のソース（r2 objects put / r2 buckets create）で確認しただけ。 */}
+
+## 履歴から遅くなった日を見つける
+
+履歴があると本当に「いつから遅くなったか」がわかるのか、手元で再現してみました。
+
+1 日 1 回 `dbt build` する運用を、12/24 から 12/30 までの 7 日分まねます。デモ用に、イベントを集計する `customer_daily_events` というモデルを足しました。
+
+```sql
+-- models/demo/customer_daily_events.sql
+{{ config(materialized='table') }}
+
+select
+    customer_id,
+    date_trunc('day', event_at) as event_date,
+    count(*) as event_count,
+    sum(amount) as total_amount
+from {{ source('demo', 'events') }}
+group by 1, 2
+```
+
+7 日のあいだに、次の 2 つを起こします。
+
+- **データが増える**: ソースの `demo.events` を、100 万行から 500 万行まで日ごとに増やす
+- **SQL が重くなる**: 5 日目（12/28）に、`median(amount)` と `count(distinct date_trunc('hour', event_at))` を足す
+
+毎日の build で出たテレメトリは、R2 に置くときと同じ `telemetry/dt=YYYY-MM-DD/` の構成で保存しました。
+
+この履歴に対して、モデルの RUN フェーズの時間と `content_hash` を日付順に並べます。
+
+```sql
+select dt,
+       round((epoch_ns(end_time_unix_nano) - epoch_ns(start_time_unix_nano)) / 1e6) as run_ms,
+       left(attributes.content_hash, 12) as content_hash,
+       left(attributes.content_hash, 12)
+         <> left(lag(attributes.content_hash) over (order by dt), 12) as sql_changed,
+       round(run_ms / lag(run_ms) over (order by dt), 2) as vs_prev
+from read_parquet('history/telemetry/*/*.parquet', hive_partitioning = true)
+where event_type like '%NodeEvaluated'
+  and record_type = 'SpanEnd'
+  and attributes.phase = 'EXECUTION_PHASE_RUN'
+  and attributes.unique_id = 'model.dbt_v2_demo.customer_daily_events'
+order by dt;
+```
+
+|dt|events の行数|run_ms|content_hash|sql_changed|vs_prev|
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-24 | 100 万 | 17 | `2d32c0803757` | | |
+| 2026-12-25 | 150 万 | 20 | `2d32c0803757` | false | 1.18 |
+| 2026-12-26 | 200 万 | 20 | `2d32c0803757` | false | 1.0 |
+| 2026-12-27 | 300 万 | 31 | `2d32c0803757` | false | 1.55 |
+| 2026-12-28 | 350 万 | 116 | `6f44c30871a4` | true | 3.74 |
+| 2026-12-29 | 400 万 | 133 | `6f44c30871a4` | false | 1.15 |
+| 2026-12-30 | 500 万 | 157 | `6f44c30871a4` | false | 1.18 |
+
+events の行数は、テレメトリから取った値ではなく、再現のために与えた値です。DuckDB では、モデルの `rows_affected` に値が入りませんでした。
+
+表から、次のことが読み取れます。
+
+- **12/24〜12/27**: `content_hash` は変わらず、データの増加に合わせて時間が延びている。SQL は同じでデータが増えた
+- **12/28**: 実行時間が前日の 3.74 倍になり、同じ日に `content_hash` が変わっている。原因は SQL の変更
+- **12/29 以降**: ハッシュは変わらず、データの増加に合わせて延びている
+
+日ごとに RUN フェーズで一番時間のかかったノードを見ても、12/27 までは seed の `raw_orders` でしたが、12/28 からは `customer_daily_events` に入れ替わっていました。
+
+一方で、ジョブ全体の時間は 7 日間ずっと約 3 秒で、ほとんど変わりませんでした。大半が PARSE などの固定のコストだからです。RUN フェーズだけを見ると 125ms から 232ms に延びています。遅くなったことは、ジョブ全体の時間ではわからず、フェーズやノードの単位まで下りて初めて見えます。
+
+7 回の build は実際には同じ日に続けて実行したので、`start_time_unix_nano` には実行した時刻が入っています。`dt` は、日付をまねるために付けたラベルです。数字の大きさは実行環境によって変わりますが、傾向は 2 回試して同じでした。
+
+## この Parquet のフォーマットでやらないこと
+
+dbt のモデル実行がこけたら、すぐに知りたいはずです。でも、この Parquet では間に合いません。Parquet は実行が終わったときにまとめて書き出されるので、実行中には何も読めないからです。
+
+失敗の通知やリアルタイムの監視には、ほかの 2 つの形式を使います。
+
+- **OTLP**: Honeycomb や Datadog に送り、`node_outcome = NODE_OUTCOME_ERROR` の span でアラートを出す
+- **JSONL**: `--log-format otel` の標準出力を受け取り、失敗した行を拾って Slack に通知する
+
+Parquet は、実行が終わった後に「いつから」「どれくらい」「どこが」変わったかを調べるためのものです。役割を分けて、3 つの出力を同時に有効にしておくのがよいと思います。
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:4318" \
+  dbt build --export-to-otlp --otel-parquet-file-name "telemetry-${ts}.parquet"
+```
+
+ほかにも、この Parquet に向かないことがあります。
+
+- **ログを読むこと**: LogRecord の大半は `reader.schema() took 42ns` のような DEBUG レベルの内部計測です。人が読むエラーメッセージは、ERROR レベルの LogRecord と span の `status_message` に入っています。
+- **データの中身を監視すること**: 件数や NULL 率など、テーブルの中身の情報は入っていません。
+
+{/* TODO: dbt のプロセスが途中で落ちたり kill されたりしたとき、Parquet が書き出されるかを確認する。 */}
+
+## 補足：JSONLとOTLPの使い分け
+
+JSONL と OTLP の中身は同じで、どちらも OTel の span とログです。違うのは届け方で、ファイルに書き出すか、ネットワークで送るかです。
+
+|観点|JSONL|OTLP|
+| --- | --- | --- |
+| 出し方 | `--otel-file-name x.jsonl`（`logs/` に出力）または `--log-format otel`（標準出力） | `--export-to-otlp` と `OTEL_EXPORTER_OTLP_ENDPOINT` |
+| 届け方 | ローカルのファイルまたは標準出力 | HTTP（例: `:4318`）で外部に送信 |
+| 受け取り側 | 何でもよい（jq、tail、Fluent Bit、自作スクリプト） | OTLP に対応したもの（OTel Collector、Datadog、Honeycomb、Grafana Tempo、Jaeger など） |
+| 準備 | 不要 | エンドポイントと、場合によっては認証ヘッダ |
+| 強み | 手軽で、ファイルが証跡として残り、加工しやすい | フェーズ・ノード・クエリの入れ子を trace の UI で見られる。アラートや既存の監視と一緒に扱える |
+| 弱み | 集約や可視化は自分で作る必要がある | 受け取る基盤が必要。送信に失敗するとデータが残らない |
+
+OTLP を受け取る基盤がすでにあれば OTLP、なければ JSONL を選びます。3 つの出力は同時に有効にできます。本番では OTLP で Collector に送り、事後分析や送信失敗に備えて Parquet も残しておく、という組み合わせが扱いやすいです。
+
+## 補足：telemetry.parquetのカラム
+
+`dbt build --otel-parquet-file-name telemetry.parquet` で出力したファイルを DuckDB で調べた結果です。jaffle-shop を全件 build した 1 回分で、1,731 行ありました。
+
+### トップレベルの列
+
+表の記号は、●＝常に値あり、△＝一部のみ、−＝常に NULL です。
+
+|列|型|SpanStart / SpanEnd / LogRecord|説明|
+| --- | --- | --- | --- |
+| `record_type` | VARCHAR | ● ● ● | レコードの種類。`SpanStart`（span の開始）、`SpanEnd`（span の終了。開始時刻も持つ）、`LogRecord`（span の途中で出たログ） |
+| `trace_id` | VARCHAR | ● ● ● | 1 回の dbt コマンドに付く ID。invocation_id からハイフンを除いたもの |
+| `span_id` | UBIGINT | ● ● ● | span の ID。LogRecord では、そのログが属する span の ID |
+| `event_id` | VARCHAR | − − ● | ログ 1 件ごとの一意な ID（UUIDv7） |
+| `span_name` | VARCHAR | ● ● ● | 表示用の名前。例: `Node evaluated (model.dbt_v2_demo.customers)` |
+| `parent_span_id` | UBIGINT | △ △ − | 親の span。NULL は Process と Invocation の 2 つだけで、どちらも親を持たない |
+| `links` | LIST(STRUCT) | − △ − | 親子以外のつながり。NodeEvaluated が、同じノードの NodeProcessed を指していた |
+| `start_time_unix_nano` | TIMESTAMP_NS | ● ● − | span の開始時刻（UTC） |
+| `end_time_unix_nano` | TIMESTAMP_NS | − ● − | span の終了時刻（UTC） |
+| `time_unix_nano` | TIMESTAMP_NS | − − ● | ログが出た時刻（UTC） |
+| `severity_number` / `severity_text` | INTEGER / VARCHAR | ● ● ● | 重要度。5 が `DEBUG`、9 が `INFO` |
+| `body` | VARCHAR | − − ● | ログの本文 |
+| `status_code` | UINTEGER | − △ − | span の成否。OTel では 0 が未設定、1 が OK、2 が ERROR。エラーになったノードは 2、スキップされたノードは 1 |
+| `status_message` | VARCHAR | − △ − | 失敗したときのメッセージ。例: `Executed with errors`、`2 nodes errored`、ウェアハウスのエラー全文。成功時は NULL |
+| `event_type` | VARCHAR | ● ● ● | イベントの種類。例: `v1.public.events.fusion.node.NodeEvaluated`。`v1` はスキーマのバージョンで、dbt v1 とは関係ない |
+| `attributes` | STRUCT | ● ● ● | イベントごとの詳細（38 項目） |
+
+`SpanEnd` は開始と終了の両方の時刻を持つので、分析では `SpanEnd` と `LogRecord` だけを使えば足ります。時刻は UTC なので、日別に集計するときはタイムゾーンをそろえます。
+
+### attributes の主な項目
+
+イベントの種類ごとに、使われる項目が決まっています。項目の意味は、dbt のリポジトリで公開されている protobuf スキーマ（`crates/dbt-telemetry/include/dbtlabs/proto/public/v1/events/fusion/`）と、Parquet に変換する Rust コード（`crates/dbt-telemetry/src/serialize/arrow.rs`）で確認しました。
+
+[dbt-labs/dbt の telemetry proto](https://github.com/dbt-labs/dbt/tree/main/crates/dbt-telemetry/include/dbtlabs/proto/public/v1/events/fusion)
+
+|項目|主なイベント|説明・値の例|
+| --- | --- | --- |
+| `unique_id` | Node、Query、Log | `model.dbt_v2_demo.customers` |
+| `name` | Node、AssetParsed、CompiledCode | ノード名。例: `customers` |
+| `node_type` | Node | `NODE_TYPE_MODEL`、`NODE_TYPE_TEST` など |
+| `materialization` | Node | `NODE_MATERIALIZATION_TABLE`、`NODE_MATERIALIZATION_VIEW` など |
+| `custom_materialization` | Node | `materialization` が `NODE_MATERIALIZATION_CUSTOM` のときの、自作 materialization の名前 |
+| `database` / `schema` / `identifier` | Node | 作られたテーブルの場所 |
+| `node_outcome` | Node | `NODE_OUTCOME_SUCCESS`、`ERROR`、`SKIPPED`、`CANCELED` |
+| `node_error_type` | Node | エラーの分類。`INTERNAL`（dbt のバグ）、`EXTERNAL`（DB 停止やネットワーク。再実行で直る可能性がある）、`USER`（SQL の誤りなど、ユーザーが直す） |
+| `node_skip_reason` | Node | スキップの理由。`UPSTREAM`、`CACHED`、`PHASE_DISABLED`、`NO_OP`、`PHASE_SKIPPED`、`FAIL_FAST` |
+| `node_cancel_reason` | Node | キャンセルの理由。今は `NODE_CANCEL_REASON_USER_CANCELLED`（Ctrl-C）だけ |
+| `sao_enabled` | Node | そのノードで SAO（state-aware orchestration）が有効だったか。NodeEvaluated では RUN フェーズのときだけ入る |
+| `group` | Node | ノードが属する dbt group。モデル単位の通知に使う |
+| `phase` | ほぼすべて | `EXECUTION_PHASE_RENDER`、`EXECUTION_PHASE_RUN` など |
+| `duration_ms` | NodeProcessed | NodeEvaluated の長さの合計。上流を待つ時間は含まない |
+| `rows_affected` | Node | `main` 文が影響を与えた行数。今回は seed だけに値があった |
+| `content_hash` | Node、Query | Node はノード定義のチェックサム（`node_checksum`）、Query は SQL 文字列の Blake3 ハッシュ（`sql_hash`） |
+| `dbt_core_event_code` | Node、Query、Log | v1 のイベントコード（`Q012`、`E017` など） |
+| `relative_path` | Node、Asset、Artifact、Log | プロジェクト内のファイルのパス |
+| `code_line` / `code_column` | Log | ログを出したプロジェクト内のファイルの行（1 始まり）と列（0 始まり） |
+| `code` / `code_name` | LogMessage | dbt 自身のエラー・警告コード。例: `1308` / `DbDriverFailed` |
+| `original_severity_number` / `original_severity_text` | LogMessage | ユーザー設定でログレベルを上げ下げする前の、元のレベル |
+| `adapter_type` / `query_outcome` | QueryExecuted | `duckdb`、`QUERY_OUTCOME_SUCCESS` |
+| `query_id` | QueryExecuted | ウェアハウスが発行するクエリ ID。DuckDB は返さないので NULL |
+| `query_error_vendor_code` | QueryExecuted | ウェアハウスが定義するエラーコード（int32） |
+| `artifact_type` | ArtifactWritten | `ARTIFACT_TYPE_MANIFEST` など |
+| `output_format` / `content` | ShowResult、CompiledCode など | `dbt show` や `dbt list` の表示形式と内容。CompiledCode の `content` はコンパイル済みの SQL |
+| `file` / `line` | Log、CallTrace | dbt 本体（Rust）のソースファイルと行番号。debug ビルドのときだけ入り、リリース版では NULL |
+| `dev_name` | CallTrace、Unknown | 開発者向け span の名前。CallTrace は TRACE レベルのときだけ出る。Unknown が出たら dbt 側の計装のバグ |
+| `json_payload` | ほぼすべて | 上の項目に入らない詳細を収めた JSON 文字列。疎な列を増やさないための入れ物で、Query の `sql`、Invocation の `raw_command` などが入る |
+
+値は `success` のような小文字ではなく、`NODE_OUTCOME_SUCCESS` のような enum 名で入っています。
+
+`json_payload` には、proto にあって上の表にない項目が入ります。NodeEvaluated / NodeProcessed なら `idle_time_ms`、`adapter_response`、`compute_mode`、`incremental_strategy`、`contract_enforced`、`access`、`static_analysis` などです。`adapter_response` には、BigQuery なら `bytes_processed`、`bytes_billed`、`slot_ms` が入ります。ウェアハウスのコストを追うときの手がかりになります。
+
+{/* TODO: 照合した proto は main ブランチのコミット b0c5896（2026-12-29）。手元の dbt 2.0.20 に対応するタグはなかった。NodeProcessed の dbt_core_event_code は、proto では「Q024 / Q025 に固定」とあるが、実データでは Q007 / Q012 / Q016 だった。公開前にもう一度確認する。 */}
+
+### 失敗したときに入る項目
+
+全件成功した実行では、13 項目がすべて NULL でした。そこで、わざと失敗を入れて build し直しました。入れた失敗は次の 3 つです。
+
+- **実行時エラー**: `stg_products` に変換エラー（`cast(name as integer)`）を入れた。`stg_products` は view なので、エラーは下流の `products` を作るときに出た
+- **テストの失敗**: `stg_customers` に、必ず落ちる `accepted_values` テストを足した
+- **テストの警告**: 同じテストを `severity: warn` で足した
+
+結果は 51 件中、成功 43、警告 1、エラー 2、スキップ 5 でした。テストが失敗したことで、`customers` とそのテスト 4 件がスキップされています。このとき、13 項目のうち 5 項目と、トップレベルの `status_message` に値が入りました。
+
+|項目|イベント|値|
+| --- | --- | --- |
+| `node_error_type` | NodeProcessed、NodeEvaluated | `NODE_ERROR_TYPE_USER` |
+| `node_skip_reason` | NodeProcessed、NodeEvaluated | `NODE_SKIP_REASON_UPSTREAM` |
+| `query_error_vendor_code` | QueryExecuted | `-2147483648`。int32 の最小値で、DuckDB にエラーコードがないことを表す番兵値だと思われる |
+| `code` / `code_name` | LogMessage（ERROR） | `1308` / `DbDriverFailed`。dbt 側のエラーコード |
+| `status_message`（トップレベル） | 各 span | 上の表を参照 |
+
+`json_payload` には次の詳細が入ります。
+
+- **スキップの原因**: `NodeSkipUpstreamDetail.upstream_unique_id` に、スキップの原因になった上流ノードが入る
+- **テストの結果**: `NodeTestDetail` に `test_outcome`（`TEST_OUTCOME_FAILED` / `TEST_OUTCOME_WARNED`）と `failing_rows`（今回は 128）が入る。通ったテストは `{"NodeTestDetail":{}}` で、`test_outcome` のキー自体がない。proto では `TEST_OUTCOME_PASSED = 0` が既定値で、protobuf は既定値を出力しないため
+
+残りの 8 項目は、このときも NULL のままでした。proto と照らし合わせると、どれも今回の条件では値が入らない項目でした。
+
+|項目|NULL だった理由|
+| --- | --- |
+| `node_cancel_reason` | キャンセルしていない |
+| `custom_materialization` | 自作の materialization を使っていない |
+| `query_id` | DuckDB がクエリ ID を返さない |
+| `file` / `line` | debug ビルドでだけ入る |
+| `dev_name` | TRACE レベルの CallTrace か、計装のバグを示す Unknown でだけ入る |
+| `output_format` | `dbt show` や `dbt list` で使う項目で、build では使わない |
+| `group` | dbt group を設定していない |
+
+{/* TODO: キャンセル時と、Snowflake や BigQuery で query_id と adapter_response を確認する。 */}
+
+### 分析するときの注意
+
+- **NodeProcessed の長さは実行時間ではない**: NodeProcessed は RENDER フェーズの開始と同時に始まり、待ち時間も含みます。ノードの実行時間を見るなら、NodeEvaluated を `phase = 'EXECUTION_PHASE_RUN'` で絞って使います。
+- **テストの失敗は `node_outcome` では拾えない**: 失敗したテストも `node_outcome = NODE_OUTCOME_SUCCESS`、`status_code = 1` で記録されます。「テストは実行できた」という意味です。テストの失敗や警告を数えるときは、`json_payload` の `test_outcome` を使います。
+- **失敗の原因は 3 か所に分かれる**: ノードの span に `node_error_type` と `status_message`、QueryExecuted にウェアハウスのエラー全文、ERROR レベルの LogRecord に dbt のエラーコードとメッセージが入ります。
+- **公開前に伏せる情報がある**: Invocation の `raw_command` や、seed を読み込む SQL には、ローカルの絶対パス（ユーザー名を含む）が入ります。
+
+```sql
+-- ノードごとの実行時間（RUN フェーズ）
+select attributes.unique_id,
+       (epoch_ns(end_time_unix_nano) - epoch_ns(start_time_unix_nano)) / 1e6 as ms
+from 'target/metadata/telemetry.parquet'
+where event_type like '%NodeEvaluated'
+  and record_type = 'SpanEnd'
+  and attributes.phase = 'EXECUTION_PHASE_RUN'
+order by ms desc;
+```
+
+```sql
+-- テストの結果（失敗・警告と該当行数）
+select attributes.unique_id,
+       attributes.node_outcome,
+       -- 通ったテストは test_outcome のキーがないので PASSED で補う。
+       -- スキップやエラーのテストも NodeTestDetail を持たないので、SUCCESS のときだけ補う
+       case when attributes.node_outcome = 'NODE_OUTCOME_SUCCESS'
+            then coalesce(json_extract_string(attributes.json_payload, '$.node_outcome_detail.NodeTestDetail.test_outcome'), 'TEST_OUTCOME_PASSED')
+       end as test_outcome,
+       json_extract(attributes.json_payload, '$.node_outcome_detail.NodeTestDetail.failing_rows') as failing_rows
+from 'target/metadata/telemetry.parquet'
+where event_type like '%NodeProcessed'
+  and record_type = 'SpanEnd'
+  and attributes.node_type = 'NODE_TYPE_TEST';
+```
+
+## 付録：attributesを展開するクエリ
+
+DuckDB 2.0.1 で動くことを確認したクエリです。
+
+### STRUCT を列に展開する
+
+`attributes.*` で 38 項目がそれぞれ 1 列になります。`unnest(attributes)` と書いても同じ結果です。
+
+```sql
+select record_type, event_type, attributes.*
+from 'target/metadata/telemetry.parquet';
+
+-- 元の列も残す場合
+select * exclude (attributes), unnest(attributes)
+from 'target/metadata/telemetry.parquet';
+```
+
+### イベントの種類を絞って、必要な項目だけ取り出す
+
+38 列のほとんどは NULL なので、実際の分析ではこの書き方が扱いやすいです。
+
+```sql
+select attributes.unique_id,
+       attributes.node_type,
+       attributes.node_outcome,
+       attributes.materialization,
+       attributes.duration_ms
+from 'target/metadata/telemetry.parquet'
+where event_type like '%NodeProcessed'
+  and record_type = 'SpanEnd';
+```
+
+### json_payload の中身を取り出す
+
+`->>` は文字列で、`->` は JSON のまま値を返します。
+
+```sql
+select attributes.unique_id,
+       attributes.json_payload ->> '$.node_outcome_detail.NodeTestDetail.test_outcome' as test_outcome,
+       attributes.json_payload ->  '$.node_outcome_detail.NodeTestDetail.failing_rows' as failing_rows,
+       attributes.json_payload ->> '$.node_outcome_detail.NodeSkipUpstreamDetail.upstream_unique_id' as skipped_by
+from 'target/metadata/telemetry.parquet'
+where event_type like '%NodeProcessed'
+  and record_type = 'SpanEnd';
+```
+
+どんなキーがあるかは `json_keys` で調べられます。
+
+```sql
+select distinct unnest(json_keys(attributes.json_payload)) as key
+from 'target/metadata/telemetry.parquet'
+where event_type like '%Invocation';
+```
+
+### 縦持ち（key / value）にする
+
+UNPIVOT は NULL の行を除くので、イベントごとに値が入っている項目だけが残ります。結果を `group by ev, key` で集計すれば、どのイベントがどの項目を使うかの一覧になります。
+
+```sql
+with flat as (
+  select span_id, record_type,
+         replace(event_type, 'v1.public.events.fusion.', '') as ev,
+         columns(attributes.*)::varchar  -- 型をそろえるため varchar にする
+  from 'target/metadata/telemetry.parquet'
+  where record_type <> 'SpanStart'
+)
+unpivot flat
+on columns(* exclude (span_id, record_type, ev))
+into name key value value;
+```
+
+LogRecord の `span_id` は、そのログが属する span の ID です。ログを 1 件ずつ見分けたいときは `event_id` もキーに加えます。
+
+DuckDB 2.0 では、`columns(c -> ...)` のような `->` のラムダ式は非推奨になり、エラーになります。`lambda c: ...` の構文を使います。
