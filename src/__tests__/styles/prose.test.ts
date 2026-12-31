@@ -134,9 +134,7 @@ describe("blog article prose", () => {
 
 	it("pins the link card thumbnail to the top of its frame", () => {
 		// prose-lg の img マージンが残ると画像の上に帯が出る
-		expect(declarations(".prose .embed-card-thumb img")).toContain(
-			"margin: 0",
-		);
+		expect(declarations(".prose .embed-card-thumb img")).toContain("margin: 0");
 	});
 
 	it("lets the blog body fill the article column instead of 65ch", () => {
