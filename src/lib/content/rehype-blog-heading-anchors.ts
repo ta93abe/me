@@ -12,9 +12,9 @@ export const HEADING_ANCHOR_CLASS = "heading-anchor";
  * ブログ記事（`src/content/blog/`）の h2 / h3 に、共有できる `#` リンクを付ける（TA-2762）。
  * Astro の rehypeHeadingIds はユーザープラグインの後に走るので、ここで先に id を振る
  * （Astro 側は既存の id をそのまま使い、`headings` の slug も一致する）。
- * リンクは中身を空にして `#` を CSS で出す。見出しの text（目次・`headings`）に `#` が混ざらない。
+ * リンクは中身を空にして `#` を CSS で出す。見出しの text（`headings`）に `#` が混ざらない。
  * マウスでアドレスを取るための補助なので、支援技術とキーボードからは隠す
- * （見出しの読み上げ名を変えない。キーボードでは目次から飛べる）。
+ * （見出しの読み上げ名を変えない）。
  */
 type HeadingIdsTransformer = (tree: Root, file: VFile) => void;
 

@@ -2,7 +2,6 @@
 import { render } from "astro:content";
 
 import BlogEmbed from "@/components/blog/BlogEmbed.astro";
-import TableOfContents from "@/components/blog/TableOfContents.astro";
 import Divider from "@/components/embeds/Divider.astro";
 import Tweet from "@/components/embeds/Tweet.astro";
 import PostNavigation from "@/components/PostNavigation.astro";
@@ -53,7 +52,7 @@ type Props = {
 const { entry, allPosts } = Astro.props;
 const post = blogEntryToListItem(entry);
 const slug = post.slug;
-const { Content, headings, remarkPluginFrontmatter } = await render(entry);
+const { Content, remarkPluginFrontmatter } = await render(entry);
 // 数式のある記事だけ KaTeX の CSS を読む（TA-2763）。全記事に足すと CSS が重くなる
 const hasMath = remarkPluginFrontmatter?.[HAS_MATH_KEY] === true;
 // hr（Markdown の ---）も手書き風の区切り線にする
@@ -172,9 +171,7 @@ const itemListSchema = generateArticleItemListSchema(body);
 				)}
 			</header>
 
-			<TableOfContents headings={headings} />
-
-			<div class="prose prose-lg">
+			<div class="prose prose-lg blog-body">
 				<Content components={components} />
 			</div>
 		</article>

@@ -42,9 +42,9 @@ import { SITE } from "@/config/site";
 
 <style>
 	.home-colophon {
-		background: var(--home-paper-tint, var(--bg-secondary));
-		color: var(--home-ink, var(--text-primary));
-		border-top: 1px solid var(--home-rule, var(--border-color));
+		background: var(--bg-secondary);
+		color: var(--text-primary);
+		border-top: 1px solid var(--border-color);
 		padding-block: 4.5rem 5rem;
 		scroll-margin-top: calc(var(--header-height) + 1rem);
 	}
@@ -71,7 +71,7 @@ import { SITE } from "@/config/site";
 		font-size: 0.9375rem;
 		font-weight: 400;
 		letter-spacing: 0.16em;
-		color: var(--home-ink-muted, var(--text-muted));
+		color: var(--text-muted);
 	}
 
 	.home-manifesto-lede {
@@ -79,7 +79,7 @@ import { SITE } from "@/config/site";
 		font-size: 1.0625rem;
 		line-height: 1.95;
 		letter-spacing: 0.02em;
-		color: var(--home-ink, var(--text-primary));
+		color: var(--text-primary);
 	}
 
 	.home-manifesto-body {
@@ -87,7 +87,7 @@ import { SITE } from "@/config/site";
 		font-size: 0.9375rem;
 		line-height: 2;
 		letter-spacing: 0.02em;
-		color: var(--home-ink-soft, var(--text-secondary));
+		color: var(--text-secondary);
 	}
 
 	.home-colophon-nav {
@@ -101,7 +101,7 @@ import { SITE } from "@/config/site";
 		gap: 0.25rem 0;
 		margin: 1.75rem 0 0;
 		padding: 1.5rem 0 0;
-		border-top: 1px solid var(--home-rule, var(--border-color));
+		border-top: 1px solid var(--border-color);
 		list-style: none;
 	}
 
@@ -113,7 +113,7 @@ import { SITE } from "@/config/site";
 	.home-secondary-item + .home-secondary-item::before {
 		content: "・";
 		margin-inline: 0.45rem;
-		color: var(--home-ink-muted, var(--text-muted));
+		color: var(--text-muted);
 	}
 
 	.home-secondary-link {
@@ -124,13 +124,13 @@ import { SITE } from "@/config/site";
 		font-size: 0.875rem;
 		letter-spacing: 0.05em;
 		text-decoration: none;
-		color: var(--home-ink-muted, var(--text-muted));
+		color: var(--text-muted);
 		transition: color 0.2s ease;
 	}
 
 	.home-secondary-link:hover,
 	.home-secondary-link:focus-visible {
-		color: var(--home-primary, var(--primary-color));
+		color: var(--primary-color);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

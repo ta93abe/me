@@ -17,7 +17,8 @@ export type Talk = {
 	readonly youtubeId: string;
 	/** 公開デッキ `/slides/<slug>/` への slug。unlisted デッキは不可。あるときだけ TalkCard に Slides を出す。 */
 	readonly slideSlug?: string;
-	readonly youtubeThumbnailFit?: "wide" | "square";
+	/** 元動画の比率。`standard`（4:3）は切り抜かず全体を収める。省略時は `wide`（16:9）。 */
+	readonly youtubeThumbnailFit?: "wide" | "standard" | "square";
 	readonly links?: readonly TalkLink[];
 };
 

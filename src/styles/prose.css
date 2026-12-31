@@ -12,6 +12,13 @@
 	text-wrap: balance;
 }
 
+/* ブログ本文は記事ヘッダーと同じ幅（main の max-w-3xl）いっぱいに流す。
+ * typography プラグインの .prose { max-width: 65ch } が残ると、本文だけ左に寄り
+ * 右が空く（iPad 幅で目立つ）。ガジェット詳細は自前の幅指定があるので対象外。 */
+.prose.blog-body {
+	max-width: none;
+}
+
 /* Editorial article body */
 .prose {
 	font-family: var(--font-display);
@@ -575,6 +582,9 @@
 	position: absolute;
 	inset: 0;
 	display: block;
+	/* prose-lg の img の上下マージン（約 1.78em）が効くと、absolute でも画像が
+	 * その分下にずれ、枠の上に背景色の帯が出る */
+	margin: 0;
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
@@ -585,5 +595,36 @@
 @media (min-width: 640px) {
 	.prose .embed-card-thumb {
 		width: 10.5rem;
+	}
+}
+
+/* 見出しの共有リンク（rehype-blog-heading-anchors）。中身は空で、# は CSS で出す */
+.prose :is(h2, h3) {
+	scroll-margin-top: 1.5rem;
+}
+
+.prose .heading-anchor {
+	margin-left: 0.4em;
+	color: var(--text-muted);
+	text-decoration: none;
+	opacity: 0;
+	transition: opacity 0.15s ease;
+}
+
+.prose .heading-anchor::before {
+	content: "#";
+}
+
+.prose :is(h2, h3):hover .heading-anchor {
+	opacity: 1;
+}
+
+.prose .heading-anchor:hover {
+	color: var(--primary-color);
+}
+
+@media (hover: none) {
+	.prose .heading-anchor {
+		opacity: 1;
 	}
 }

@@ -62,7 +62,7 @@ export const talkFrontmatterSchema = z
 			.string()
 			.regex(/^[a-z][a-z0-9-]*$/)
 			.optional(),
-		youtubeThumbnailFit: z.enum(["wide", "square"]).optional(),
+		youtubeThumbnailFit: z.enum(["wide", "standard", "square"]).optional(),
 		links: z
 			.array(z.object({ label: nonEmpty, href: z.url() }).strict())
 			.optional(),

@@ -5,39 +5,7 @@ import { unified } from "unified";
 import { VFile } from "vfile";
 import { describe, expect, it } from "vitest";
 
-import { buildBlogToc } from "@/lib/content/blog-toc";
 import { rehypeBlogHeadingAnchors } from "@/lib/content/rehype-blog-heading-anchors";
-
-const h = (depth: number, text: string, slug = text) => ({ depth, text, slug });
-
-describe("buildBlogToc (TA-2762)", () => {
-	it("nests h3 under the preceding h2", () => {
-		expect(
-			buildBlogToc([
-				h(2, "a"),
-				h(3, "a1"),
-				h(2, "b"),
-				h(2, "c"),
-				h(3, "c1"),
-				h(4, "c1x"),
-			]),
-		).toEqual([
-			{ slug: "a", text: "a", children: [{ slug: "a1", text: "a1" }] },
-			{ slug: "b", text: "b", children: [] },
-			{ slug: "c", text: "c", children: [{ slug: "c1", text: "c1" }] },
-		]);
-	});
-
-	it("returns nothing for short posts", () => {
-		expect(buildBlogToc([h(2, "a"), h(2, "b"), h(3, "b1")])).toEqual([]);
-	});
-
-	it("drops h3 before the first h2", () => {
-		const toc = buildBlogToc([h(3, "x"), h(2, "a"), h(2, "b"), h(2, "c")]);
-		expect(toc.map((item) => item.slug)).toEqual(["a", "b", "c"]);
-		expect(toc[0]?.children).toEqual([]);
-	});
-});
 
 async function compile(markdown: string, path: string): Promise<string> {
 	const file = new VFile({ path, value: markdown });

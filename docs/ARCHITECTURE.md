@@ -121,7 +121,7 @@ src/pages/
 - 記事・MDX 本文の `.prose`（`@tailwindcss/typography` 含む）は `src/styles/prose.css`。ブログ記事と Gadget 詳細だけが読む
 - `build.inlineStylesheets: "always"`。webfont の `@font-face` だけ Layout / SlideDeck が `?url` で外部 CSS のまま読む（日本語サブセットと SHA-256 CSP）
 - コンポーネントスコープの `<style>`
-- `/` の見た目とモーションは [ADR-0001](https://linear.app/ta93abe/document/adr-0001-トップは紫基調のスクロール物語にする-5f56f22268fc)（紫基調のスクロール物語。他ページの紙白は維持。正は Linear）
+- `/` の見た目とモーションは [ADR-0001](https://linear.app/ta93abe/document/adr-0001-トップは紫基調のスクロール物語にする-5f56f22268fc)（紫基調のスクロール物語。正は Linear）。配色は全ページで共通で、`src/styles/global.css` の `:root` に置く
 
 ### 4. Worker 拡張
 

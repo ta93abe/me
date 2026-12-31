@@ -86,8 +86,8 @@ function formatJapaneseDate(date: string): string {
 
 <style>
 	.home-archive {
-		background: var(--home-paper, var(--bg-primary));
-		color: var(--home-ink, var(--text-primary));
+		background: var(--bg-primary);
+		color: var(--text-primary);
 		padding-bottom: 5.5rem;
 		scroll-margin-top: calc(var(--header-height) + 1rem);
 	}
@@ -125,7 +125,7 @@ function formatJapaneseDate(date: string): string {
 		gap: 1rem;
 		padding-top: 2rem;
 		padding-bottom: 1.25rem;
-		border-top: 1px solid var(--home-rule, var(--border-color));
+		border-top: 1px solid var(--border-color);
 	}
 
 	.home-chapter-title {
@@ -134,7 +134,7 @@ function formatJapaneseDate(date: string): string {
 		font-size: 0.9375rem;
 		font-weight: 400;
 		letter-spacing: 0.16em;
-		color: var(--home-ink-muted, var(--text-muted));
+		color: var(--text-muted);
 	}
 
 	.home-chapter-more {
@@ -143,24 +143,24 @@ function formatJapaneseDate(date: string): string {
 		min-height: 2.5rem;
 		font-size: 0.875rem;
 		text-decoration: none;
-		color: var(--home-ink-muted, var(--text-muted));
+		color: var(--text-muted);
 		transition: color 0.2s ease;
 	}
 
 	.home-chapter-more:hover,
 	.home-chapter-more:focus-visible {
-		color: var(--home-primary, var(--primary-color));
+		color: var(--primary-color);
 	}
 
 	.home-list {
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		border-top: 1px solid var(--home-rule, var(--border-color));
+		border-top: 1px solid var(--border-color);
 	}
 
 	.home-list-row {
-		border-bottom: 1px solid var(--home-rule, var(--border-color));
+		border-bottom: 1px solid var(--border-color);
 	}
 
 	.home-work-link,
@@ -190,21 +190,21 @@ function formatJapaneseDate(date: string): string {
 		font-weight: 400;
 		line-height: 1.5;
 		letter-spacing: 0.02em;
-		color: var(--home-ink, var(--text-primary));
+		color: var(--text-primary);
 		transition: color 0.2s ease;
 	}
 
 	.home-external-mark {
 		font-size: 0.75rem;
 		font-weight: 400;
-		color: var(--home-ink-muted, var(--text-muted));
+		color: var(--text-muted);
 	}
 
 	.home-talk-date {
 		font-size: 0.8125rem;
 		letter-spacing: 0.05em;
 		font-variant-numeric: tabular-nums;
-		color: var(--home-ink-muted, var(--text-muted));
+		color: var(--text-muted);
 	}
 
 	.home-talk-body {
@@ -220,27 +220,27 @@ function formatJapaneseDate(date: string): string {
 		font-weight: 400;
 		line-height: 1.6;
 		letter-spacing: 0.02em;
-		color: var(--home-ink, var(--text-primary));
+		color: var(--text-primary);
 		transition: color 0.2s ease;
 	}
 
 	.home-talk-event {
 		font-size: 0.8125rem;
 		line-height: 1.6;
-		color: var(--home-ink-muted, var(--text-muted));
+		color: var(--text-muted);
 	}
 
 	.home-row-excerpt {
 		font-size: 0.90625rem;
 		line-height: 1.85;
-		color: var(--home-ink-soft, var(--text-secondary));
+		color: var(--text-secondary);
 	}
 
 	.home-work-link:hover .home-work-name,
 	.home-work-link:focus-visible .home-work-name,
 	.home-talk-link:hover .home-talk-title,
 	.home-talk-link:focus-visible .home-talk-title {
-		color: var(--home-primary, var(--primary-color));
+		color: var(--primary-color);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

@@ -73,6 +73,17 @@ describe("youtubeEmbedHtml", () => {
 	});
 });
 
+/** oEmbed は payload、maxresdefault は wide の有無で返す。 */
+function youtubeFetch(payload: Record<string, unknown>, wide: boolean) {
+	return vi.fn(async (input: RequestInfo | URL) =>
+		String(input).includes("/oembed")
+			? new Response(JSON.stringify(payload), {
+					headers: { "content-type": "application/json" },
+				})
+			: new Response(null, { status: wide ? 200 : 404 }),
+	);
+}
+
 describe("fetchYoutubeEmbed", () => {
 	it("does not fetch invalid ids", async () => {
 		const fetchImpl = vi.fn();
@@ -81,23 +92,20 @@ describe("fetchYoutubeEmbed", () => {
 	});
 
 	it("reads a YouTube oEmbed payload", async () => {
-		const fetchImpl = vi.fn(async () => {
-			return new Response(
-				JSON.stringify({
-					title: "Rick Astley - Never Gonna Give You Up",
-					author_name: "Rick Astley",
-					author_url: "https://www.youtube.com/@RickAstleyYT",
-					thumbnail_url: "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
-					provider_name: "YouTube",
-				}),
-				{ headers: { "content-type": "application/json" } },
-			);
-		});
+		const fetchImpl = youtubeFetch(
+			{
+				title: "Rick Astley - Never Gonna Give You Up",
+				author_name: "Rick Astley",
+				author_url: "https://www.youtube.com/@RickAstleyYT",
+				thumbnail_url: "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
+				provider_name: "YouTube",
+			},
+			false,
+		);
 
 		const video = await fetchYoutubeEmbed("dQw4w9WgXcQ", {
 			fetch: fetchImpl,
 		});
-		expect(fetchImpl).toHaveBeenCalledOnce();
 		expect(fetchImpl).toHaveBeenCalledWith(
 			expect.stringContaining("youtube.com/oembed"),
 			expect.anything(),
@@ -110,6 +118,22 @@ describe("fetchYoutubeEmbed", () => {
 		expect(video?.url).toBe("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
 	});
 
+	it("prefers the 16:9 thumbnail when it exists", async () => {
+		const video = await fetchYoutubeEmbed("dQw4w9WgXcQ", {
+			fetch: youtubeFetch(
+				{
+					title: "Title",
+					author_name: "Channel",
+					thumbnail_url: "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
+				},
+				true,
+			),
+		});
+		expect(video?.thumbnailUrl).toBe(
+			"https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
+		);
+	});
+
 	it("returns null when oEmbed fails", async () => {
 		const fetchImpl = vi.fn(async () => new Response("no", { status: 500 }));
 		expect(
@@ -118,16 +142,14 @@ describe("fetchYoutubeEmbed", () => {
 	});
 
 	it("ignores non-https thumbnails", async () => {
-		const fetchImpl = vi.fn(async () => {
-			return new Response(
-				JSON.stringify({
-					title: "Safe title",
-					author_name: "Channel",
-					thumbnail_url: "http://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
-				}),
-				{ headers: { "content-type": "application/json" } },
-			);
-		});
+		const fetchImpl = youtubeFetch(
+			{
+				title: "Safe title",
+				author_name: "Channel",
+				thumbnail_url: "http://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
+			},
+			false,
+		);
 
 		const video = await fetchYoutubeEmbed("dQw4w9WgXcQ", {
 			fetch: fetchImpl,
