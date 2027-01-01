@@ -104,7 +104,7 @@
 		"remark-parse": "^11.0.0",
 		"remark-rehype": "^11.1.2",
 		"subset-font": "^2.10.0",
-		"typescript": "^6.0.3",
+		"typescript": "^7.1.2",
 		"unified": "^11.0.5",
 		"vfile": "^6.0.3",
 		"vite": "8.4.6",
