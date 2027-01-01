@@ -229,8 +229,8 @@ importers:
         specifier: ^6.0.1
         version: 6.0.1
       '@fontsource/noto-serif-jp':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/shippori-mincho':
         specifier: ^5.3.0
         version: 5.3.0
@@ -1234,8 +1234,8 @@ packages:
   '@fontsource/inter@6.0.1':
     resolution: {integrity: sha512-OEfXjNhEHDwkhyLHPWjk3ru0vV65JPP8eL5ga9n28bENQk7YPkkSOzcHwOkuFECruvrKhT1j0a7ezGOVhdIGwg==}
 
-  '@fontsource/noto-serif-jp@5.3.1':
-    resolution: {integrity: sha512-ewMVFXmG1Ip5u1Po1E1M3qqm8hsFqja0/26vkoaNylPXW9pnmEcBREqXxp+Fs03wpmhICE6qyYBN2bbfNtsR9Q==}
+  '@fontsource/noto-serif-jp@6.0.1':
+    resolution: {integrity: sha512-Q/UoeozVd7IuTYR0CIoNG9CZWv3efILJ6hgl0NXYLyzOMRP6TZBGsDPtT7l7trQJ0Pd1+PuGwE9eoZQfaaaKWA==}
 
   '@fontsource/shippori-mincho@5.3.0':
     resolution: {integrity: sha512-S41kRxQuubAaYss+LeXu0IOc02RQwsPaJbR1cWZx4VV15hXaYZViH3WAve9HpDVFqKYd/BVk86Bg7lp9ytV3KQ==}
@@ -6248,7 +6248,7 @@ snapshots:
 
   '@fontsource/inter@6.0.1': {}
 
-  '@fontsource/noto-serif-jp@5.3.1': {}
+  '@fontsource/noto-serif-jp@6.0.1': {}
 
   '@fontsource/shippori-mincho@5.3.0': {}
 
