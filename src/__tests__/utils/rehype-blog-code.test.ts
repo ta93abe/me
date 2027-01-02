@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 
 import { rehypeCodeHighlight } from "@/utils/rehype-code-highlight";
 
+import { htmlToAgentMarkdown } from "../../../worker/html-to-markdown.ts";
+
 /** ブログ記事（スライド以外の MDX）として HTML にする。 */
 async function compileBlog(markdown: string): Promise<string> {
 	const file = new VFile({
@@ -64,5 +66,22 @@ describe("rehypeCodeHighlight for blog posts (TA-2760)", () => {
 		const html = await compileBlog("```nosuchlang\nfoo bar\n```\n");
 		expect(html).not.toMatch(/style="/);
 		expect(html).toContain("foo bar");
+	});
+
+	it("keeps the fence language as a language-* class for the Markdown view", async () => {
+		const html = await compileBlog(
+			"```yaml\na: 1\n```\n\n```\nplain\n```\n\n```nosuchlang\nfoo\n```\n",
+		);
+		expect(html).toMatch(/<code class="[^"]*language-yaml/);
+		expect(html).toMatch(/<code class="[^"]*language-nosuchlang/);
+		expect(html).toContain("<pre><code>plain");
+	});
+
+	it("round-trips the fence language through the Markdown view", async () => {
+		const html = await compileBlog("```yaml\na: 1\n```\n");
+		const { markdown } = htmlToAgentMarkdown(
+			`<html><body><main>${html}</main></body></html>`,
+		);
+		expect(markdown).toContain("```yaml\na: 1\n```");
 	});
 });
