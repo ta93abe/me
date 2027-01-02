@@ -1,4 +1,5 @@
 import { SITE } from "../../config/site";
+import { wordmarkImage } from "../wordmark";
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
@@ -217,17 +218,14 @@ export function buildOgCardElement(options: OgCardOptions): OgCardNode {
 		});
 	}
 
+	const wordmark = wordmarkImage(colors.ink, 22);
 	const topChildren: OgCardNode[] = [
 		{
-			type: "div",
+			type: "img",
 			props: {
-				style: {
-					fontSize: "20px",
-					fontWeight: "400",
-					letterSpacing: "0.14em",
-					color: colors.inkMuted,
-				},
-				children: SITE.handle,
+				src: wordmark.src,
+				width: wordmark.width,
+				height: wordmark.height,
 			},
 		},
 	];

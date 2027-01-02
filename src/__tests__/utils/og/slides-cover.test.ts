@@ -36,6 +36,7 @@ describe("buildSlidesCoverOgElement", () => {
 		expect(json).toContain("ショーケース");
 		expect(json).toContain("2026年9月6日");
 		expect(json).toContain("デザインシステム検証");
+		expect(json).toContain("data:image/svg+xml");
 	});
 
 	it("omits event block when event is absent", () => {
