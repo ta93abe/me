@@ -78,13 +78,19 @@ test.describe("Sitewide SEO", () => {
 			const html = await pageHtml(request, path);
 			expect(html, path).toContain('rel="icon" type="image/png"');
 			expect(html, path).toContain('href="/favicon.png"');
+			expect(html, path).toContain('href="/favicon.svg"');
+			expect(html, path).toContain('href="/favicon.ico"');
 			expect(html, path).toContain('rel="apple-touch-icon"');
 			expect(html, path).toContain('href="/apple-touch-icon.png"');
 		}
 
 		const favicon = await request.get("/favicon.png");
+		const faviconSvg = await request.get("/favicon.svg");
+		const faviconIco = await request.get("/favicon.ico");
 		const apple = await request.get("/apple-touch-icon.png");
 		expect(favicon.ok()).toBe(true);
+		expect(faviconSvg.ok()).toBe(true);
+		expect(faviconIco.ok()).toBe(true);
 		expect(apple.ok()).toBe(true);
 		expect((await favicon.body()).byteLength).toBeLessThanOrEqual(8 * 1024);
 		expect((await apple.body()).byteLength).toBeLessThanOrEqual(32 * 1024);

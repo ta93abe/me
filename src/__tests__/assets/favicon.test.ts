@@ -28,15 +28,32 @@ describe("site favicon assets", () => {
 		expect(statSync(file).size).toBeLessThanOrEqual(32 * 1024);
 		expect(pngDimensions(file)).toEqual({ width: 180, height: 180 });
 	});
+
+	it("ships an SVG favicon and a favicon.ico so /favicon.ico is not missing", () => {
+		const svg = readFileSync(join(root, "public/favicon.svg"), "utf8");
+		expect(svg).toContain("<path ");
+		expect(svg).not.toContain("<text");
+		expect(svg).toContain("#f5f1e8");
+
+		const ico = readFileSync(join(root, "public/favicon.ico"));
+		expect(ico.readUInt16LE(0)).toBe(0);
+		expect(ico.readUInt16LE(2)).toBe(1);
+		expect(ico.readUInt16LE(4)).toBeGreaterThanOrEqual(1);
+		expect(statSync(join(root, "public/favicon.ico")).size).toBeLessThanOrEqual(
+			16 * 1024,
+		);
+	});
 });
 
 describe("favicon HTML", () => {
-	it("points layouts at the small PNG and a separate apple-touch-icon", () => {
+	it("points layouts at the wordmark icons", () => {
 		for (const rel of [
 			"src/layouts/Layout.astro",
 			"src/layouts/SlideDeck.astro",
 		]) {
 			const html = readFileSync(join(root, rel), "utf8");
+			expect(html, rel).toContain('href="/favicon.ico"');
+			expect(html, rel).toContain('href="/favicon.svg"');
 			expect(html, rel).toContain('rel="icon" type="image/png"');
 			expect(html, rel).toContain('href="/favicon.png"');
 			expect(html, rel).toContain('rel="apple-touch-icon"');

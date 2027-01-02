@@ -1,16 +1,16 @@
 ---
-// テキストロゴコンポーネント
+import wordmarkSvg from "@/assets/brand/wordmark.svg?raw";
 ---
 
 <a href="/" class="logo-link">
-	ta93abe
+	<span class="logo-mark" aria-hidden="true" set:html={wordmarkSvg} />
+	<span class="sr-only">ta93abe</span>
 </a>
 
 <style>
 	.logo-link {
-		font-size: 1.25rem;
-		font-weight: 700;
-		letter-spacing: -0.02em;
+		display: inline-flex;
+		align-items: center;
 		color: var(--text-primary);
 		text-decoration: none;
 		transition: opacity 0.2s ease;
@@ -18,5 +18,12 @@
 
 	.logo-link:hover {
 		opacity: 0.7;
+	}
+
+	.logo-mark :global(svg) {
+		display: block;
+		/* Header text was 1.25rem / 700. The outline is the ink box of that setting. */
+		height: 0.94rem;
+		width: auto;
 	}
 </style>

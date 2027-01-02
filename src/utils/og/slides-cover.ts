@@ -1,4 +1,5 @@
 import { SITE } from "../../config/site";
+import { wordmarkImage } from "../wordmark";
 import {
 	measureOgTitleUnits,
 	OG_PADDING,
@@ -51,6 +52,7 @@ export function buildSlidesCoverOgElement(
 	} = options;
 
 	const colors = SLIDES_COVER_OG_COLORS;
+	const wordmark = wordmarkImage(colors.ink, 22);
 	const fontSize = slidesCoverTitleFontSize(title);
 	const displayTitle = wrapOgTitle(
 		title,
@@ -199,10 +201,19 @@ export function buildSlidesCoverOgElement(
 					props: {
 						style: {
 							display: "flex",
-							justifyContent: "flex-end",
+							justifyContent: "space-between",
+							alignItems: "center",
 							width: "100%",
 						},
 						children: [
+							{
+								type: "img",
+								props: {
+									src: wordmark.src,
+									width: wordmark.width,
+									height: wordmark.height,
+								},
+							},
 							{
 								type: "div",
 								props: {
